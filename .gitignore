@@ -1,0 +1,56 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & Django
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite Database & Celery Beat
+db.sqlite3
+db.sqlite3-journal
+celerybeat-schedule*
+
+# Static & Media Uploads
+staticfiles/
+media/
+
+# Node.js, TypeScript & Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Docker Local Overrides
+docker-compose.override.yml
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE Folders
+.vscode/
+.idea/
+
+# Personal Local Learning Guide
+Git_GitHub_Guide_BN.md
