@@ -1,0 +1,159 @@
+# System Architecture and Feature Specification (Portfolio V2)
+
+This document outlines the complete functional design, system architecture, security model, SEO strategy, and implementation plan for Portfolio V2. The platform combines a personal portfolio, an independent editorial blog, and a Python-first scientific and physics Learning Management System under one central Django and Django REST Framework backend, paired with a React, Next.js, TypeScript, Tailwind CSS, and Redux Toolkit frontend.
+
+---
+
+## 1. Platform Vision and Architectural Principles
+
+### 1.1 Three Independent Experiences, One Central Backend
+
+Portfolio V2 separates responsibilities cleanly into three backend Django applications: core, blog, and lms. Each application exposes its own versioned REST API namespace and its own singleton Site Settings model. The four hosted surfaces—main portfolio (root domain), blog (blog subdomain), LMS (lms subdomain), and DRF backend (api subdomain)—all run on subdomains of the same root domain, enabling native cross-subdomain HttpOnly cookie sharing across separate backend and frontend servers.
+
+### 1.2 Backend-Driven Dynamic Content
+
+No brand names, company names, logos, section headings, button labels, project names, or layout preferences are hardcoded in the frontend. All UI text, branding, navigation items, and SEO metadata originate from the database and are managed exclusively by the site owner through the backend administration tools.
+
+### 1.3 Public Portfolio and Email-Gated Learning and Reading
+
+The main portfolio landing page is completely open to the public without requiring login, allowing visitors, clients, and recruiters to explore projects, skills, experience, services, reviews, and previews of the blog and LMS.
+
+Clicking into a blog article or LMS course opens the standalone Blog or LMS application in a new browser tab. Unauthenticated visitors encountering those tabs are presented with a clean email login and registration prompt. Once authenticated via email, learners and readers gain full interactive access to articles, comments, bookmarks, course content, the Python code playground, exercises, quizzes, and progress tracking.
+
+### 1.4 Zero-Leak Administration and Code Optimization
+
+Public interfaces, public navigation bars, sitemaps, and unauthenticated APIs never contain any link, button, or reference to administrative routes. Regular users and learners only see their own profile, progress dashboard, and learning or reading tools. Administrative management is strictly isolated behind obscured, server-verified routes accessible only to the superuser account.
+
+Both backend and frontend follow strict Don't Repeat Yourself (DRY) engineering standards. Shared base models, generic administrative ViewSets, shared TypeScript interfaces, reusable Tailwind UI primitives, and metadata-driven admin builders minimize code duplication across the codebase.
+
+---
+
+## 2. Two-Folder Dockerized Architecture for Separate-Server Deployment
+
+### 2.1 Repository Separation
+
+Because the backend and frontend are designed to be hosted on two independent servers, the repository is divided into two self-contained root folders:
+
+1. Backend Folder (backend/): Contains the Django and DRF project, Gunicorn server configuration, Celery background worker, isolated Python scientific execution sandbox, and its own Dockerfile and environment configuration. It serves REST endpoints under /api/v1/core/, /api/v1/blog/, /api/v1/lms/, an obscured superuser admin API prefix, and a container healthcheck endpoint.
+2. Frontend Folder (frontend/): Contains the Next.js App Router application written in strict TypeScript with Tailwind CSS and Redux Toolkit, packaged with its own standalone Node.js Dockerfile and environment file pointing to the backend API base URL.
+
+### 2.2 Docker Compose Orchestration
+
+From the very first step of implementation, root Docker Compose configurations orchestrate the backend container, frontend container, Redis cache, Celery worker, and a local PostgreSQL container alongside SQLite for development parity. Production compose templates allow the backend and frontend images to deploy independently on separate hosts.
+
+---
+
+## 3. Unified JWT Authentication and Cybersecurity Hardening
+
+### 3.1 JWT Session Flow Across Applications
+
+User authentication uses JSON Web Tokens via djangorestframework-simplejwt with token rotation and blacklisting on logout. Tokens are stored in HttpOnly, Secure, SameSite=Lax cookies scoped to the shared root domain (COOKIE_DOMAIN) so a single email sign-in works natively across the portfolio, blog, LMS, and API subdomains without touching browser localStorage.
+
+Users can sign up and log in using email and password, six-digit email OTP verification via Gmail SMTP (delivered asynchronously via Redis and Celery with a five-minute expiration, preserving the V1 OTP workflow), OTP-based password reset, or Google and Facebook OAuth.
+
+### 3.2 Zero-Leak Role Isolation
+
+1. Regular Users and Learners: Post-login flows keep them strictly within their personal profile, progress dashboard, blog reader, and LMS workspace. No backend or administrative URLs are bundled or displayed.
+2. Superuser Account: Just as Django Admin sits behind a hidden server-configured URL, the React and Redux Custom Admin CRM lives at its own independent hidden secret route (CUSTOM_ADMIN_ROUTE) with a dedicated Superuser Login page. Authenticating there verifies superuser status on both Next.js server middleware and DRF permission guards. Unauthorized requests to administrative routes or APIs return 404 or 403 responses.
+
+### 3.3 Attack Surface Protections
+
+1. Cross-Site Scripting (XSS): All rich HTML and Markdown content in blog posts and LMS lessons is sanitized server-side before saving and rendering. Strict Content-Security-Policy headers restrict script execution, and HttpOnly cookies protect session tokens.
+2. Cross-Site Request Forgery (CSRF) and SQL Injection: State-changing cookie endpoints enforce CSRF validation, and database queries rely strictly on parameterized Django ORM calls.
+3. Brute-Force Rate Limiting: DRF throttling backed by Redis enforces strict request limits and lockouts on login attempts, OTP checks, password resets, contact and booking forms, and access-code redemption attempts.
+4. Insecure Direct Object Reference (IDOR) Prevention: User-facing endpoints strictly scope records to the authenticated request user so no learner can read or modify another learner's profile, exam attempts, or certificates.
+5. Answer-Key and Access-Code Protection: Correct quiz options, pre-submission wrong-answer explanations, automated coding test assertions, and raw access codes are stripped from learner API responses. Grading and code verification always execute on the server.
+6. Isolated Python Sandbox: The Python playground executes learner code inside an isolated non-root container with network access disabled, read-only root filesystem, dropped Linux capabilities, and strict CPU, memory, and execution-time limits.
+7. Secure Checkout and Future Gateway Readiness: Access codes are stored as cryptographic hashes and redeemed inside atomic database transactions with row locking. If an external payment gateway is added later, enrollment upgrades will verify server-side webhook signatures and idempotency keys rather than trusting client callbacks.
+8. Security Headers and Upload Checks: Responses enforce HSTS, X-Content-Type-Options nosniff, and X-Frame-Options protections. File uploads validate MIME types and size limits, and paid video streams use time-limited signed URLs.
+
+---
+
+## 4. Dedicated Three-App Site Settings
+
+Because each web application has its own visual interface and optional subdomain, three independent singleton settings models manage them from the backend:
+
+1. Core Site Settings: Controls portfolio domain links (never storing admin routes), site title, brand name, navbar signature, logo, favicon, hero copy and portrait, resume file, section headings, homepage Blog and LMS preview copy, social icons, SEO metadata, and dynamic NavbarMenu ordering.
+2. Blog Site Settings: Controls standalone blog domain URL, publication title, logo, hero banner copy, search placeholder, pagination count, default dark or light theme, default reading column width, default line height, default paragraph line-count guidance, email authentication gate behavior, and SEO metadata.
+3. LMS Site Settings: Controls standalone LMS domain URL, academy name, logo, hero search banner copy, Courses dropdown and subject bar toggles, default theme, active playground runtimes, preloaded scientific Python packages, KaTeX equation toggle, email authentication gate copy, certificate issuer details (name, title, signature, seal), checkout access-code instructions, and SEO metadata.
+
+---
+
+## 5. Dual Administration: Django Admin and Custom React + Redux CRM
+
+### 5.1 Customized Django Admin
+
+Models in Django Admin are grouped sequentially by business domain rather than alphabetically: Core Branding and Settings, Core Portfolio Showcase, Core Operations and Users, Blog Editorial CMS, and LMS Academy and Assessment. Nested inline editors manage multi-image galleries, skill items, blog post images, lesson diagrams, Python code examples, and quiz questions in one place.
+
+### 5.2 Custom Admin CRM Panel (Full Django Admin Parity)
+
+Built in React, TypeScript, Tailwind CSS, and Redux Toolkit (with RTK Query), the superuser-only Custom Admin panel mirrors every built-in and custom Django Admin facility in a cleaner, responsive interface:
+
+1. Index and Recent Actions Log: Displays models grouped sequentially with live record counts, quick Add and Change links, and a Recent Actions feed backed by django_admin_log.
+2. Complete Changelist Engine: Includes search bars, multi-column sorting, date-hierarchy drill-down (Year, Month, Day), collapsible facet filter sidebars, an inline Quick Edit mode, bulk selection across pages, a Cascade Deletion confirmation tree previewing related child objects, bulk publish/approve actions, and CSV or JSON export.
+3. Full Add and Change Forms: Supports collapsible fieldsets, read-only audit fields, automatic slug generation from titles, searchable ForeignKey and ManyToMany selectors with inline quick-add and quick-edit popups, nested inline formsets, standard Save / Save and add another / Save and continue editing / Delete buttons, and per-object History timelines.
+4. User and Password Administration: Provides user profile editing, group and permission dual-list assignment, activity tabs for blog and LMS records, and an admin password-reset modal.
+5. Specialized Visual Tools: Includes decomposed Site Settings tabs, an outbound App Launcher (Visit Portfolio, Visit Blog, Visit LMS), a Service Booking conflict detector with one-click Accept and Cancel email triggers, a Skill Category comma-separated batch quick-adder, a Blog Paragraph and Image Position Previewer, Visitor and Reader KPI headers, an LMS Curriculum Builder, and an Access Code Generator.
+
+---
+
+## 6. Core Portfolio Features
+
+1. Dynamic Section Ordering and Sliders: Homepage sections render in the order specified in NavbarMenu, featuring interactive swipe and arrow sliders for Featured Projects, Client Reviews, Blog Previews, and Featured LMS Courses.
+2. Glossy Forms and Booking Engine: Contact inquiries, testimonial submissions (held for admin approval), and Service Bookings use glossy glassmorphic forms. Bookings check overlapping time slots for the same service, notify both owner and client by email, and feed the admin notification bell.
+3. Site Visitor Analytics: Middleware records session paths, referrers, user agents, and visit durations across the platform.
+
+---
+
+## 7. Standalone Blog Features
+
+1. Editorial Readability and Paragraph Pacing: Authors configure reading column width, line height, paragraph spacing, drop caps, and automatic table of contents so technical articles avoid dense walls of text.
+2. Precision Image Positioning: Using BlogPostImage, administrators place images after exact paragraph numbers with full-width, centered, left-floated, right-floated, two-column grid, four-column grid, or carousel alignment.
+3. Reader Engagement and Scoped Theme Toggle: Dark Mode and Light Mode switching is provided exclusively on Blog and LMS pages (the main portfolio and Custom Admin CRM stay in Dark Glassmorphism), using calibrated high-contrast background and text palettes for effortless reading. Authenticated blog readers can copy code blocks in one click, like or dislike posts, post nested comments and replies, edit or delete their own comments, react to comments, and bookmark articles.
+
+---
+
+## 8. Python-First Scientific, AI, and Physics LMS Features
+
+### 8.1 Focused Curriculum Scope
+
+Rather than scattering attention across C, C++, or Java initially, the LMS focuses specifically on Core Python, Python scientific and machine learning libraries (NumPy, Pandas, Matplotlib, Seaborn, SciPy, Scikit-learn), Machine Learning and Deep Learning, and physics-integrated courses (Solid State Physics, Quantum Physics, Semiconductor Physics, and Computational Physics).
+
+### 8.2 Structured Course Navigation and Authoring
+
+Each course organizes into Modules and sub-menu Topics displayed in a persistent Course Navigation Pane. Clicking any topic loads its content in the Main Content Pane, combining structured headlines and paragraphs, KaTeX/LaTeX mathematical equations, positioned diagrams (LessonImage), YouTube-hosted video lectures added via link from the admin panel, downloadable notes or notebooks, and runnable Python examples.
+
+### 8.3 Hybrid Python Scientific Playground
+
+Every tutorial example includes a "Try it Yourself" button that opens the split-screen Python playground preloaded with that script. Using a hybrid execution architecture, lightweight Python, NumPy, Pandas, and Matplotlib scripts execute rapidly in the learner's browser via Pyodide WebAssembly, while heavier SciPy, Seaborn, Scikit-learn, deep learning, and computational physics workloads execute inside the isolated server-side Docker Python Scientific Sandbox—returning both console text output and inline Matplotlib or Seaborn charts. The playground uses a modular language-adapter design so scientific languages like Fortran or C++ can be enabled in the future for specialized physics workloads without restructuring the system.
+
+### 8.4 Manual Free vs. Paid Access Control and Access-Code Checkout
+
+1. Manual Tier Control: Administrators assign free or paid access levels manually at the Course, Module, and Topic levels. Free users can read free topics, complete free exercises, and take free practice quizzes, while paid topics, graded exams, and certification remain locked.
+2. Access-Code Checkout (No External Payment Gateway Initially): Clicking a locked paid course or topic opens a glossy Checkout Card modal displaying course details, instructions on obtaining a code from the owner, and an Access Code input field. Entering a valid admin-generated code unlocks full paid access immediately and records the redemption.
+
+### 8.5 Free Exercises, Explained Quizzes, Paid Exams, Progress Dashboard, and Auto-Certificates
+
+1. Free Exercises and Practice Quizzes: Every topic and module can offer fill-in-the-blank, code-fix, or Python problem-solving exercises plus practice quizzes free to all logged-in users. Quiz questions authored in the admin panel include per-option explanations clarifying why the correct answer works and why each wrong option is incorrect.
+2. Dynamic Course and Exam Management with Retakes and Manual Review: Paid subscribers unlock topic, module, and final exams supporting MCQ, Python coding tests, and written analytical responses. For every course and exam, the administrator dynamically configures total marks, per-question mark weights, passing threshold, and question pools. Learners can retake a final exam up to three times, receiving a distinct, non-repeating set of questions on each attempt. Written exams, coding tests, and final exams enter manual review upon submission; once the administrator reviews the answers and submits final marks in the Custom Admin grading console, the backend automatically calculates percentages and pass/fail status.
+3. 100% Completion Rule, Personal Profile, and My Progress Dashboard: Every learner has an editable profile and a W3Schools-style My Progress dashboard showing enrolled courses with linear percentage completion bars, module exam scores, retake attempt history, and bookmarked topics. To qualify for certification in a paid course, the learner must complete 100 percent of all course topics and required tasks and pass all graded exams.
+4. Automatic Certificates: Once 100 percent topic/task completion and final manual exam grading pass, the system automatically generates a verifiable certificate showing topic and module percentage breakdowns alongside the overall score, accessible at a public verification URL.
+
+---
+
+## 9. Hybrid Next.js Server-Side Rendering (SSR), SEO, and Auth-Gate Balance
+
+1. Hybrid SSR Preview + Email Gate for SEO Indexing: The main portfolio landing page renders fully via Next.js SSR. For the blog and LMS subdomains, server-side rendering outputs full SEO metadata, Open Graph and Twitter Cards, Schema.org JSON-LD (Person, BlogPosting, and Course schemas), article titles, cover images, and the opening 1 to 2 paragraphs (for Blog) as well as course syllabi, descriptions, and free topic titles (for LMS) so Google indexes every page effectively—while locking full article reading, comments, YouTube video lectures, the Python playground, exercises, and quizzes behind the frosted-glass Email Login Gate.
+2. Sitemap, Robots, and Fresh V2 Database: Dynamic sitemap.ts indexes published public routes across subdomains, while robots.ts disallows API paths, private learner routes, and obscured admin routes. Portfolio V2 begins cleanly with a fresh database without migrating legacy V1 records.
+
+---
+
+## 10. Step-by-Step Implementation and Verification Plan
+
+Development proceeds strictly one phase at a time upon owner approval, verifying every requirement after each step:
+
+1. Step 1 — Two-Folder Scaffolding and Dockerization: Create backend/ and frontend/ directories, DRY common modules, Dockerfiles, and docker-compose.yml (SQLite dev, PostgreSQL, Redis, Celery). Verify container builds and healthchecks.
+2. Step 2 — Backend Schemas, JWT Security, and Core APIs: Implement core, blog, and lms models, migrations on SQLite and PostgreSQL, HttpOnly JWT auth, OTP, OAuth, rate limiting, HTML sanitization, obscured Django Admin, and all DRF endpoints. Run automated API and security-leak tests.
+3. Step 3 — Obscured Custom Admin CRM (React, TypeScript, Tailwind, Redux Toolkit): Implement full Django Admin parity, three Site Settings editors, Booking Conflict Resolver, Blog Image Position Previewer, LMS Curriculum Builder, and Access Code Generator. Verify strict superuser-only enforcement.
+4. Step 4 — SSR Portfolio and Standalone New-Tab Blog: Build the mobile-first glassmorphic portfolio with sliders, glossy forms, scroll-spy nav, SSR SEO tags, and the new-tab Blog app with email auth gate and paragraph image positioning. Verify zero admin exposure and full mobile responsiveness.
+5. Step 5 — Python-First LMS, Sandbox Playground, Access-Code Checkout, and Auto-Certificates: Build the streamlined LMS navbar, Course Navigation Pane, KaTeX rendering, isolated Python scientific playground with plot output, free exercises/quizzes, access-code checkout, paid multi-format exams, My Progress dashboard, and automatic certificates. Execute full end-to-end Dockerized testing before separate-server deployment.

@@ -1,0 +1,165 @@
+# Frontend and UI Design Specification (Portfolio V2)
+
+This document defines the visual design system, responsive behavior, and page-by-page user interface architecture for Portfolio V2. The frontend is built with React, Next.js App Router, strict TypeScript, Tailwind CSS, and Redux Toolkit (with RTK Query for the Custom Admin CRM). It carries forward the Modern Cyberpunk Dark Glassmorphism identity of Portfolio V1 while introducing standalone reading and learning experiences for the Blog and the Python-first Scientific, AI, and Physics LMS.
+
+---
+
+## 1. Foundational UI Principles
+
+### 1.1 Backend-Driven Dynamic Interfaces
+
+Every visible brand name, company or academy title, logo, favicon, section heading, button label, and navigation link is fetched dynamically from the central DRF backend through three dedicated settings models: CoreSiteSettings for the main portfolio, BlogSiteSettings for the standalone blog, and LMSSiteSettings for the LMS. Zero copy or branding is hardcoded in the frontend components.
+
+### 1.2 Theme Scope and High-Readability Dark and Light Modes
+
+The Main Portfolio landing page and the Custom Admin CRM use the signature Dark Glassmorphism theme exclusively without a light mode toggle. By contrast, the Dark Mode and Light Mode toggle is available strictly on the Blog and LMS pages, where users spend long periods reading articles, studying physics or ML formulas, and writing Python code.
+
+In both Dark Mode and Light Mode on Blog and LMS pages, background, surface, border, accent, and text colors are carefully paired to meet high-contrast readability standards (minimum WCAG AA 4.5:1 contrast for prose and code) while preventing harsh eye strain. Users switch themes smoothly from the Blog or LMS header, and their preference persists per application alongside defaults set in BlogSiteSettings and LMSSiteSettings.
+
+### 1.3 Multi-Tab Hosting and Strict Zero-Leak Isolation
+
+Blog and LMS previews live cleanly inside the main portfolio homepage. Clicking a preview card or portal button opens the Blog or LMS application in a new browser tab, whether hosted under combined paths (/blog, /lms) or dedicated subdomains.
+
+Public interfaces, public navigation bars, footers, sitemaps, and regular learner accounts never render any link, button, or route hint pointing to Django Admin or the Custom Admin CRM. Regular users only ever see their personal profile, My Progress dashboard, saved bookmarks, and learning or reading tools. The Custom Admin panel exists solely behind an obscured, server-verified environment route accessible only to the superuser.
+
+### 1.4 DRY Component Architecture
+
+To keep the TypeScript and Tailwind CSS codebase lean and free of duplication, shared UI primitives live under a central design-system directory. Reusable components—including GlassCard, GlossyInput, GlossyTextarea, GlossySelect, GlossyButton, SliderCarousel, BottomSheetModal, ThreeDotMenu, ProgressBar, DataTable, ThemeToggle, AuthGateModal, and RichMediaRenderer—serve the Core, Blog, LMS, and Admin surfaces alike. On the Custom Admin side, a single metadata-driven AdminChangelist and AdminFormBuilder render all backend models dynamically instead of duplicating separate CRUD pages.
+
+---
+
+## 2. Design Tokens, Glassmorphism, Glossy Forms, and Motion
+
+### 2.1 Color System and High-Contrast Mode Pairings (Blog and LMS)
+
+| Role | Dark Mode (All Apps + Blog/LMS Dark) | Light Mode (Blog and LMS Only) | Readability and Usage Notes |
+| :--- | :--- | :--- | :--- |
+| Primary Accent | #f97316 / #fb923c (Luminous Orange) | #c2410c / #ea580c (Deep Burnt Orange) | High-contrast buttons, active tabs, and links on both dark and light canvases |
+| Secondary Accent | #ec4899 / #f472b6 (Soft Pink) | #be185d / #db2777 (Rich Rose) | Gradient accents and secondary highlights |
+| LMS Action Green | #10b981 / #34d399 (Bright Emerald) | #047857 / #04aa6d (Deep Forest Emerald) | Try It Yourself buttons, completion ticks, and Run buttons with crisp white text |
+| Page Canvas Background | #0f172a (Deep Slate) | #f8fafc (Soft Cool Off-White) | Calibrated base canvas avoiding pure black or blinding pure white glare |
+| Card and Tutorial Surface | #1e293b / rgba(30, 41, 59, 0.85) | #ffffff (Pure Crisp White) | Cards, tutorial boxes, and sidebar panels clearly separated from the canvas |
+| Subtle Callout and Code Surface | #0b1120 (Midnight Slate) | #f1f5f9 (Soft Slate Tint) | Code blocks, Python playground editor, and Note/Example boxes |
+| Subtle Divider and Border | #334155 / rgba(255, 255, 255, 0.14) | #cbd5e1 / #e2e8f0 | Clean card outlines and section dividers in each mode |
+| Primary Heading Text | #f8fafc (Crisp Off-White) | #0f172a (Deep Ink Slate) | Strong headline contrast without harsh halation |
+| Body Prose Text | #e2e8f0 (Cool Light Slate) | #1e293b (Dark Charcoal Slate) | Optimal reading contrast (~13:1 dark, ~14:1 light) for long articles and tutorials |
+| Muted Metadata and Captions | #94a3b8 (Slate 400) | #475569 (Slate 600) | Timestamps, breadcrumbs, and captions tuned to stay clearly legible in Light Mode |
+| Paid / Warning Accent | #fbbf24 (Amber) | #b45309 (Deep Amber) | Paid badges and star ratings |
+| Danger / Conflict | #f87171 / #ef4444 | #b91c1c / #dc2626 | Error alerts, wrong-option explanations, and cancel controls |
+
+### 2.2 Fluid Typography System
+
+All font sizes scale smoothly using responsive CSS clamp rules and Tailwind scales so text fits naturally from 320px phones up to 1536px widescreens without awkward wrapping:
+
+| Text Role | Font Family | Fluid Scale (Mobile to Desktop) | Purpose |
+| :--- | :--- | :--- | :--- |
+| Display / Hero | Outfit / Raleway | 1.875rem to 3.25rem | Hero greeting and landing headlines |
+| Section Headings | Outfit | 1.5rem to 2.25rem | Section titles and Blog or LMS banners |
+| Editorial Prose | Raleway / Inter | 0.95rem to 1.0625rem | Article paragraphs and LMS lesson explanations |
+| Brand Signature | Dancing Script | 1.25rem to 1.875rem | Navbar brand text |
+| UI Controls | Outfit | 0.875rem to 1rem | Buttons, form labels, pills, card titles |
+| Code and Playground | JetBrains Mono / Fira Code | 0.8125rem to 0.9375rem | Python code boxes, playground editor, blog code blocks |
+
+### 2.3 Glass-Morphism, Glossy Input Forms, and Subtle Animations
+
+1. Glass-Morphism Surfaces: Cards, navigation bars, modals, and drawers use semi-transparent backgrounds paired with backdrop blur (16px to 24px), crisp 1px translucent borders, and subtle top-edge light highlights. Ambient gradient orbs sit softly behind sections for visual depth.
+2. Glossy Input Forms: All interactive forms—including Email Login and Registration, Service Booking, Client Reviews, Contact Inquiries, Search Bars, Access-Code Checkout, and Admin CRM Forms—feature a polished glossy finish. Inputs combine translucent glass surfaces with a subtle top inset sheen, rounded corners, glowing orange-to-pink gradient focus rings, animated inline labels or icons, smooth validation badges, and glossy gradient submit buttons with hover light-sweep transitions.
+3. Subtle Motion: Lightweight CSS transitions and Framer Motion (respecting user reduced-motion preferences) provide staggered scroll-reveal card entrances, gentle hover elevation, sliding active-navigation indicators, and animated hero typewriter skills.
+
+---
+
+## 3. Main Portfolio Landing Page (Core App)
+
+The main portfolio landing page is publicly open without login and uses Next.js Server-Side Rendering (SSR) with dynamic metadata and Schema.org JSON-LD for strong search engine ranking.
+
+### 3.1 Contemporary Navigation
+
+The sticky glassmorphic top bar displays the dynamic brand logo and signature on the left. The center holds dynamic section links (Home, About, Experience, Expertise, Projects, Services, Contact) enhanced with a scroll-spy sliding active pill indicator, alongside two distinct glossy links for Blog and LMS that open in new browser tabs. On the right, guests see a glossy Sign In button, while signed-in regular users see their avatar menu containing My Profile, My Progress, Saved Blogs, and Sign Out. A thin top scroll-progress bar and a mobile glass drawer complete the navigation experience.
+
+### 3.2 Interactive Sections and Sliders
+
+Every section renders in the order defined in NavbarMenu:
+
+1. Hero Section: Displays the dynamic greeting, name, animated skill typewriter, glossy Hire Me and My Resume buttons, and portrait photo with ambient aura.
+2. About, Experience, and Expertise: Cleanly presents academic milestones, career timelines, professional trainings, global certifications, and grouped technical skill tags.
+3. Featured Projects Slider: A swipe-friendly glass carousel showcasing project cover images, tech-stack pills, live and repository links, and a multi-screenshot gallery modal.
+4. Services and Glossy Booking Modal: Clicking Book Now on a service card opens a frosted-glass modal with glossy date, time, and contact inputs that submit asynchronously with instant toast feedback.
+5. Client Reviews Slider: An auto-playing (pause-on-hover) testimonial slider with glowing five-star ratings and a glossy Write a Review modal.
+6. Homepage Blog Preview Slider: Displays featured articles with instant glossy search, pagination controls, engagement counters, and a button opening the standalone Blog in a new tab.
+7. Homepage LMS Preview and Live Python Teaser: Features a slider of featured Free, Hybrid, and Paid Python, ML, and Physics courses paired with a compact live Python code snippet teaser where visitors can click Run Code right on the homepage or launch the full LMS in a new tab.
+8. Contact Section and Footer: Glossy contact form and dynamic social links.
+
+---
+
+## 4. Standalone Blog Application (New Tab)
+
+### 4.1 Blog Landing and Email Gate
+
+Opening the Blog in a new tab presents a distraction-free magazine layout driven by BlogSiteSettings, including a header with publication branding, a Back to Portfolio link, category quick-filters, a glossy search input, Dark/Light theme toggle, and user profile menu.
+
+When require_login_for_access is active, SSR still renders the SEO-friendly article title, cover image, metadata, and opening one to two paragraphs for search engines, while unauthenticated human visitors encounter a frosted-glass Email Sign-In and Registration overlay locking the full article body, reactions, comments, and bookmarks until authenticated.
+
+### 4.2 Editorial Article Reader and Precision Image Positioning
+
+The article reading view prioritizes legibility and visual polish:
+
+1. Reading Progress and Width: A thin gradient reading-progress bar tracks scroll depth at the top of the viewport, while the main article column honors the configured reading width (narrow 720px, standard 820px, or wide 960px).
+2. Balanced Paragraph Pacing: Line height presets, paragraph spacing, optional drop-caps on the opening paragraph, and balanced paragraph lengths keep technical articles inviting to read.
+3. Positioned Interleaved Images: Images attached via BlogPostImage render at exact paragraph slots according to their alignment mode: full_width for wide diagrams, center with italic captions, left_float or right_float alongside desktop prose (stacking cleanly on mobile), grid_2col or grid_4col for grouped screenshots, and carousel for swipeable step-by-step visuals.
+4. Reader Tools and Engagement: Large screens display a sticky Table of Contents outline; code blocks include one-click Copy buttons; and the footer houses Like/Dislike reactions, Bookmarking, and a nested threaded Comment section with inline reply, edit, and delete controls.
+
+---
+
+## 5. Standalone Python-First Scientific, AI, and Physics LMS (New Tab)
+
+### 5.1 Streamlined Header and Subject Bar
+
+The LMS header avoids unnecessary clutter—omitting References, Spaces, and App Upgrade links—while focusing cleanly on learning workflows:
+
+1. Primary Header Bar: Displays LMSSiteSettings logo and academy name, a Courses dropdown menu that opens a multi-column panel displaying available courses as interactive cards, direct links for Paid Courses, Exercises, Certificates, and My Progress, a glossy Search bar, Dark/Light theme toggle, a Back to Portfolio link, and the learner's Profile dropdown.
+2. Scrollable Subject Bar: Directly beneath the primary header sits a horizontal scrollable bar listing active courses and libraries (such as PYTHON, NUMPY, PANDAS, MATPLOTLIB, SEABORN, SCIPY, SCIKIT-LEARN, ML/DL, SOLID STATE, QUANTUM, and SEMICONDUCTOR) for one-click navigation.
+3. Email Authentication Gate and Hybrid SSR Preview: SSR renders full SEO metadata, course syllabus, overview, and free topic titles for Google indexing, while unauthenticated visitors clicking into the LMS from the portfolio encounter a frosted-glass Email Sign-In and Registration gate before accessing video lectures, the Python playground, exercises, quizzes, exams, or progress tracking.
+
+### 5.2 Course Catalog and Access-Code Checkout Modal
+
+The LMS home page pairs a dynamic search hero with filter tabs (All Courses, Free, Free + Paid, and Paid Courses) and category filters. Clicking a locked Paid Course or Paid Topic opens a glossy Checkout Card modal displaying course details, instructions on obtaining an access code, and a glossy Access Code input field. Entering a valid admin-generated code immediately unlocks the paid content.
+
+### 5.3 Course Navigation Pane and Main Content Workspace
+
+Modeled cleanly after W3Schools' Python tutorial layout:
+
+1. Course Navigation Pane: A fixed scrollable sidebar displays the Course Title at the top followed by Modules and sub-menu Topics. Completed topics display green checkmarks, free topics display a Free label, and unpurchased paid topics show a lock icon. Clicking any topic loads its content smoothly inside the main content pane without jarring reloads.
+2. Main Content Pane: Top and bottom Previous and Next buttons frame the topic body. Content combines clear headlines, balanced paragraphs, KaTeX/LaTeX equations for ML and physics formulas, positioned LessonImage diagrams, an embedded privacy-enhanced YouTube Video Lecture player (from the admin-entered YouTube link), downloadable notes, and highlighted Python Example boxes with a Try it Yourself button.
+3. Inline Exercises, Explained Quizzes, and Dynamic Paid Exams: Free topic-end Exercises (fill-in-the-blank, code-fix, Python problem solving) and Practice Quizzes appear inline with instant feedback explaining both why the right answer is correct and why each wrong option is incorrect. Paid subscribers also access dynamic module and final Exams (with course-specific total marks, pass thresholds, and up to three unique-question retakes) supporting MCQ, live Python Coding tests, and Written analytical responses, along with a Mark as Complete button. For Final, Coding, and Written exams, the UI displays a Pending Instructor Review status until the admin submits final marks, triggering automatic score calculation.
+
+### 5.4 Split-Screen Hybrid Python Scientific Playground
+
+The playground features a clean toolbar with a Hybrid Python 3 Scientific Stack selector (running lightweight NumPy, Pandas, and Matplotlib fast in-browser via Pyodide and routing heavy SciPy, Seaborn, Scikit-learn, and Physics jobs to the isolated server Docker sandbox—extensible to Fortran or C++ later), a prominent Run button, a layout split toggle, a theme toggle, and Reset. The left pane hosts a syntax-highlighted Python code editor, and the right pane renders both console text output and inline Matplotlib or Seaborn visual plots.
+
+### 5.5 Personal Profile, My Progress Dashboard, and Automatic Certificates
+
+1. Personal Profile: Learners can edit their personal info, avatar (with cropper), profession, organization, and password.
+2. My Progress Dashboard: Inspired by W3Schools Pathfinder my-progress, this dashboard displays every enrolled course with a clean linear completion percentage bar (0% to 100%), module-by-module exam scores, retake attempt counters (e.g., Attempt 1 of 3), manual review status badges, bookmarked topics, and Continue Learning shortcuts.
+3. Automatic Certificates and Public Verification: Once 100 percent of course topics and tasks are completed and all final exams pass after manual review, the certificate page renders an automatically generated printable/PDF credential featuring the academy name, student name, topic and module percentage score breakdown, overall score, digital signature, official seal, and unique verification ID at /lms/verify/[code].
+
+---
+
+## 6. Custom Admin and CRM Panel (Hidden Secret Route, Dedicated Superuser Login)
+
+Accessible exclusively through an independent hidden secret server-configured URL (separate from Django Admin's hidden URL) featuring its own dedicated Superuser Login page, the Custom Admin panel mirrors Django's default Admin Panel in a glossy, organized React and Redux Toolkit interface:
+
+1. Top Admin Bar and Outbound App Launcher: Displays outbound Visit Portfolio, Visit Blog, and Visit LMS buttons so the owner can inspect live sites in new tabs, plus the real-time Notification Bell aggregating unread Service Bookings, Contact Messages, Reviews, Pending Exam Reviews, and Access Code Redemptions.
+2. Organized Sequential Sidebar and Recent Actions: Groups models cleanly under Dashboard Overview, Three Dedicated App Site Settings (Core, Blog, LMS), Core Portfolio and CRM, Blog CMS, and LMS Academy and Assessment, paired with a Recent Actions audit log.
+3. Complete Changelist Engine: Provides live search, Year/Month/Day date-hierarchy drill-down, collapsible facet filters, column sorting, inline Quick Edit mode, cross-page bulk selection, a Cascade Deletion confirmation tree, CSV/JSON export, and Service Booking conflict alerts with one-click Accept/Cancel actions.
+4. Full Add/Change Form Builder and Exam Grading Console: Features collapsible fieldsets, auto-slug prepopulation, searchable ForeignKey/ManyToMany selectors with inline quick-add/edit popups, nested inline builders (including Blog Image Position Previewer, Skill Batch Entry, and dynamic Course/Module/Topic/Exam/Question-Pool builders with per-question marks and wrong-option explanations), a dedicated Exam Manual Review Queue to grade written, coding, and final exam submissions (triggering automatic final score calculation and certificate issuance), standard Save / Save and add another / Save and continue editing / Delete controls, per-object History timelines, and Admin Change Password tools.
+
+---
+
+## 7. Mobile-First Multi-Level Web Responsiveness
+
+Every page across Core, Blog, LMS, and the Custom Admin CRM is designed mobile-first from 320px smartphones upward:
+
+1. Zero Unintended Horizontal Overflow: Code blocks, LaTeX equations, and wide data tables scroll smoothly inside contained glass wrappers without stretching the page width.
+2. Touch Targets and Three-Dot Overflow Menus: Interactive controls maintain a minimum 44x44px tap area. On compact mobile screens, secondary header links, card actions (share, bookmark, copy link), LMS topic utilities, and Admin table row actions group cleanly into modern glossy Three-Dot overflow menus.
+3. Bottom-Sheet Modals and Mobile Bottom Dock: Filters, auth prompts, booking forms, and three-dot action trays slide up as bottom sheets on mobile. On small screens, the LMS and Blog readers offer a compact bottom quick-action bar (Previous, Chapters Drawer, Run, More, Next) and the Python Playground switches to clean tabbed Editor and Output/Plot views.
+4. Breakpoint Progression: Base mobile viewports (<640px) use single-column fluid layouts, 1-card swipe sliders, and stacked admin cards; tablets (640px–768px) expand to 2-column grids and paired form fields; laptops (1024px) activate desktop scroll-spy navbars, floated blog images, 3-column LMS workspaces, and side-by-side playgrounds; and desktop/ultra-wide screens (1280px–1536px+) expand to 4-column catalogs and balanced reading widths.
