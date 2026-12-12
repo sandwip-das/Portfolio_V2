@@ -1,0 +1,349 @@
+import datetime
+import json
+import re
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.admin.models import LogEntry
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from .models import (
+    ContactMessage,
+    CoreSiteSettings,
+    PendingRegistration,
+    Project,
+    Review,
+    Service,
+    ServiceBooking,
+    SiteVisitorTrack,
+    SkillCategory,
+    SkillItem,
+    User,
+)
+
+
+class CoreSecurityAuthAndCRMTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.admin_prefix = f'/{settings.CUSTOM_ADMIN_API_PREFIX}'
+        self.django_admin_prefix = f'/{settings.DJANGO_ADMIN_URL}'
+        self.superuser = User.objects.create_superuser(
+            username='sandwip',
+            email='sandipdas050@gmail.com',
+            password='StrongPassword123!',
+        )
+        self.regular_user = User.objects.create_user(
+            username='learner_one',
+            email='learner@example.com',
+            password='StrongPassword123!',
+        )
+        self.site_settings = CoreSiteSettings.get_solo()
+        self.service = Service.objects.create(
+            settings=self.site_settings,
+            title='Physics Simulation Consulting',
+            short_summary='Custom scientific Python simulation modeling.',
+            is_active=True,
+        )
+
+    def _get_csrf_headers(self, client: APIClient) -> dict:
+        resp = client.get('/api/v1/auth/csrf/')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        token = resp.json()['csrfToken']
+        return {'HTTP_X_CSRFTOKEN': token}
+
+    def test_singleton_and_user_profile_signal_and_3nf(self):
+        # UserProfile created automatically via signal
+        self.assertTrue(hasattr(self.regular_user, 'profile'))
+        # Singleton prevents duplicate settings or delete
+        deleted = self.site_settings.delete()
+        self.assertEqual(deleted, (0, {}))
+        self.assertEqual(CoreSiteSettings.objects.count(), 1)
+        # SiteVisitorTrack excludes duplicated profile snapshot fields
+        field_names = {f.name for f in SiteVisitorTrack._meta.fields}
+        self.assertNotIn('email', field_names)
+        self.assertNotIn('contact_number', field_names)
+
+    def test_otp_signup_httponly_jwt_refresh_rotation_and_logout(self):
+        mail.outbox.clear()
+        reg_resp = self.client.post(
+            '/api/v1/auth/register/',
+            {
+                'username': 'new_learner',
+                'email': 'new_learner@example.com',
+                'password': 'StrongPassword123!',
+                'full_name': 'Alice Researcher',
+            },
+            format='json',
+        )
+        self.assertEqual(reg_resp.status_code, status.HTTP_201_CREATED)
+        reg_data = reg_resp.json()
+        self.assertIn('verification_token', reg_data)
+        self.assertNotIn('otp', reg_data)
+        self.assertEqual(len(mail.outbox), 1)
+
+        match = re.search(r'(\d{6})', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        otp_code = match.group(1)
+
+        # Wrong OTP fails
+        bad_verify = self.client.post(
+            '/api/v1/auth/verify-otp/',
+            {'verification_token': reg_data['verification_token'], 'otp': '000000'},
+            format='json',
+        )
+        self.assertEqual(bad_verify.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Correct OTP verifies, creates user, sets HttpOnly cookies
+        verify_resp = self.client.post(
+            '/api/v1/auth/verify-otp/',
+            {'verification_token': reg_data['verification_token'], 'otp': otp_code},
+            format='json',
+        )
+        self.assertEqual(verify_resp.status_code, status.HTTP_201_CREATED)
+        self.assertIn('pv2_access', verify_resp.cookies)
+        self.assertIn('pv2_refresh', verify_resp.cookies)
+        self.assertTrue(verify_resp.cookies['pv2_access']['httponly'])
+        self.assertTrue(verify_resp.cookies['pv2_refresh']['httponly'])
+
+        # Zero-leak: user payload has no admin hints
+        user_payload = verify_resp.json()['user']
+        self.assertNotIn('is_superuser', user_payload)
+        self.assertNotIn('is_staff', user_payload)
+
+        # Cookie auth works on GET /me/
+        me_resp = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(me_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(me_resp.json()['email'], 'new_learner@example.com')
+
+        # CSRF required for unsafe cookie-authenticated PATCH /me/
+        csrf_client = APIClient(enforce_csrf_checks=True)
+        csrf_client.cookies = self.client.cookies.copy()
+        unprotected_patch = csrf_client.patch(
+            '/api/v1/auth/me/',
+            {'profession': '<script>xss()</script>Physicist'},
+            format='json',
+        )
+        self.assertEqual(unprotected_patch.status_code, status.HTTP_403_FORBIDDEN)
+
+        csrf_headers = self._get_csrf_headers(csrf_client)
+        protected_patch = csrf_client.patch(
+            '/api/v1/auth/me/',
+            {'profession': '<script>xss()</script>Physicist'},
+            format='json',
+            **csrf_headers,
+        )
+        self.assertEqual(protected_patch.status_code, status.HTTP_200_OK)
+        self.assertEqual(protected_patch.json()['profile']['profession'], 'xss()Physicist')
+
+        # Refresh token rotation blacklists consumed token (CSRF checked on cookie refresh)
+        unprotected_refresh = csrf_client.post('/api/v1/auth/refresh/')
+        self.assertEqual(unprotected_refresh.status_code, status.HTTP_403_FORBIDDEN)
+
+        old_refresh = csrf_client.cookies['pv2_refresh'].value
+        refresh_resp = csrf_client.post('/api/v1/auth/refresh/', **csrf_headers)
+        self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
+        self.assertNotEqual(csrf_client.cookies['pv2_refresh'].value, old_refresh)
+
+        # Replaying old refresh token fails (token is blacklisted)
+        replay_client = APIClient()
+        replay_client.cookies['pv2_refresh'] = old_refresh
+        replay_resp = replay_client.post('/api/v1/auth/refresh/')
+        self.assertEqual(replay_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Logout clears cookies and blacklists active token
+        logout_resp = csrf_client.post('/api/v1/auth/logout/', **csrf_headers)
+        self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(csrf_client.get('/api/v1/auth/me/').status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_password_reset_otp_flow(self):
+        mail.outbox.clear()
+        req = self.client.post(
+            '/api/v1/auth/password-reset/request/',
+            {'email': 'learner@example.com'},
+            format='json',
+        )
+        self.assertEqual(req.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        otp = re.search(r'(\d{6})', mail.outbox[0].body).group(1)
+
+        confirm = self.client.post(
+            '/api/v1/auth/password-reset/confirm/',
+            {
+                'email': 'learner@example.com',
+                'otp': otp,
+                'new_password': 'UpdatedSecurePassword789!',
+            },
+            format='json',
+        )
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
+
+        login = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': 'learner@example.com', 'password': 'UpdatedSecurePassword789!'},
+            format='json',
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+
+    def test_public_bootstrap_zero_leak_and_sanitized_forms(self):
+        Approved = Review.objects.create(
+            reviewer_name='Approved Client',
+            reviewer_email='secret@client.com',
+            rating=5,
+            comment='Excellent research.',
+            is_approved=True,
+        )
+        Review.objects.create(
+            reviewer_name='Pending Client',
+            reviewer_email='hidden@client.com',
+            rating=4,
+            comment='Waiting moderation.',
+            is_approved=False,
+        )
+
+        resp = self.client.get('/api/v1/core/bootstrap/')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        body_text = json.dumps(resp.json())
+        self.assertNotIn(settings.DJANGO_ADMIN_URL.rstrip('/'), body_text)
+        self.assertNotIn(settings.CUSTOM_ADMIN_API_PREFIX.rstrip('/'), body_text)
+        self.assertNotIn('secret@client.com', body_text)
+        self.assertNotIn('Pending Client', body_text)
+        self.assertEqual(len(resp.json()['reviews']), 1)
+        self.assertEqual(resp.json()['reviews'][0]['id'], Approved.pk)
+
+        # XSS payload sanitized on public contact form
+        contact_resp = self.client.post(
+            '/api/v1/core/contact/',
+            {
+                'sender_name': '<b>Bob</b>',
+                'sender_email': 'bob@example.com',
+                'subject': '<script>alert(1)</script>Inquiry',
+                'message': '<img src=x onerror=alert(1)>Hello world',
+            },
+            format='json',
+        )
+        self.assertEqual(contact_resp.status_code, status.HTTP_201_CREATED)
+        msg = ContactMessage.objects.get(pk=contact_resp.json()['id'])
+        self.assertNotIn('<script>', msg.subject)
+        self.assertNotIn('<img', msg.message)
+
+    def test_booking_conflict_and_superuser_crm_isolation(self):
+        # Regular user cannot log into Custom Admin CRM
+        forbidden_login = self.client.post(
+            f'{self.admin_prefix}auth/login/',
+            {'identifier': 'learner@example.com', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(forbidden_login.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Regular authenticated user cannot access CRM schema or Django Admin URL
+        self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': 'learner@example.com', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(self.client.get(f'{self.admin_prefix}schema/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(f'{self.admin_prefix}notifications/').status_code, status.HTTP_403_FORBIDDEN)
+
+        # Superuser logs into hidden Custom Admin CRM
+        admin_client = APIClient()
+        admin_login = admin_client.post(
+            f'{self.admin_prefix}auth/login/',
+            {'identifier': 'sandwip', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(admin_login.status_code, status.HTTP_200_OK)
+        csrf_headers = self._get_csrf_headers(admin_client)
+
+        # Sequential model ordering in schema
+        schema_resp = admin_client.get(f'{self.admin_prefix}schema/')
+        self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)
+        core_models = [m['object_name'] for m in schema_resp.json()['apps']['core']]
+        self.assertEqual(core_models[0], 'CoreSiteSettings')
+        self.assertLess(core_models.index('NavbarMenu'), core_models.index('Project'))
+
+        # Create Project with nested inline ProjectImage and check LogEntry
+        create_proj = admin_client.post(
+            f'{self.admin_prefix}models/core/project/',
+            {
+                'settings': self.site_settings.pk,
+                'title': 'Quantum Tunneling Simulator',
+                'description': 'Numerical solver for 1D potentials.',
+                'is_featured': True,
+                'display_order': 1,
+            },
+            format='json',
+            **csrf_headers,
+        )
+        self.assertEqual(create_proj.status_code, status.HTTP_201_CREATED)
+        proj_id = create_proj.json()['id']
+
+        # Detail includes _history timeline from django_admin_log
+        detail = admin_client.get(f'{self.admin_prefix}models/core/project/{proj_id}/')
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(detail.json()['_history']), 1)
+
+        # Quick edit & Cascade preview & CSV export
+        quick = admin_client.post(
+            f'{self.admin_prefix}models/core/project/quick-edit/',
+            {'rows': [{'id': proj_id, 'is_featured': False, 'display_order': 3}]},
+            format='json',
+            **csrf_headers,
+        )
+        self.assertEqual(quick.status_code, status.HTTP_200_OK)
+        self.assertFalse(Project.objects.get(pk=proj_id).is_featured)
+
+        cascade = admin_client.get(f'{self.admin_prefix}models/core/project/{proj_id}/?cascade_preview=1')
+        self.assertEqual(cascade.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(len(cascade.json()['cascade_objects']), 1)
+
+        csv_resp = admin_client.get(f'{self.admin_prefix}models/core/project/?export=csv')
+        self.assertEqual(csv_resp.status_code, status.HTTP_200_OK)
+        self.assertIn('Quantum Tunneling Simulator', csv_resp.content.decode('utf-8'))
+
+        # Batch-add comma-separated skills
+        cat = SkillCategory.objects.create(settings=self.site_settings, name='Scientific Python', display_order=1)
+        batch_resp = admin_client.post(
+            f'{self.admin_prefix}skills/batch-add/',
+            {'category_id': cat.pk, 'skills_csv': 'NumPy, Pandas, SciPy, NumPy'},
+            format='json',
+            **csrf_headers,
+        )
+        self.assertEqual(batch_resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(SkillItem.objects.filter(category=cat).count(), 3)
+
+        # Create two overlapping bookings and test conflict + Accept action
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        b1 = ServiceBooking.objects.create(
+            service=self.service,
+            client_name='Client A',
+            client_email='a@example.com',
+            date_from=tomorrow,
+            date_to=tomorrow,
+            time_from=datetime.time(10, 0),
+            time_to=datetime.time(12, 0),
+        )
+        b2 = ServiceBooking.objects.create(
+            service=self.service,
+            client_name='Client B',
+            client_email='b@example.com',
+            date_from=tomorrow,
+            date_to=tomorrow,
+            time_from=datetime.time(11, 0),
+            time_to=datetime.time(13, 0),
+        )
+        self.assertEqual(b1.get_conflicting_bookings().count(), 1)
+        bell = admin_client.get(f'{self.admin_prefix}notifications/').json()
+        self.assertEqual(bell['booking_conflicts'], 2)
+
+        mail.outbox.clear()
+        accept_resp = admin_client.post(f'{self.admin_prefix}bookings/{b1.pk}/accept/', **csrf_headers)
+        self.assertEqual(accept_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(accept_resp.json()['status'], ServiceBooking.Status.ACCEPTED)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertTrue(LogEntry.objects.exists())

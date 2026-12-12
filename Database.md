@@ -28,7 +28,7 @@ Every table in this schema strictly satisfies First, Second, and Third Normal Fo
 
 1. First Normal Form (1NF — Atomic Columns and No Repeating Groups): Repeating column groups and comma-separated lists from Portfolio V1 have been eliminated. Social links move out of site settings into core_social_link. Project tech stacks move out of comma-separated text into core_technology and core_project_technology. Service bullet features move into core_service_feature. Quiz options and per-option explanations move into lms_question_option. Python playground libraries move into lms_python_library and lms_example_library.
 2. Second Normal Form (2NF — Full Functional Dependency): Every non-key attribute in composite or junction tables depends on the entire key. Junction tables carry only the foreign keys and relationship metadata.
-3. Third Normal Form (3NF — Zero Transitive Dependencies): Redundant snapshot columns that depend on another non-key attribute have been removed. Visitor tracking tables (core_site_visitor_track and blog_view_track) no longer duplicate name, email, or phone alongside user_id; those values resolve cleanly through core_user and core_user_profile. Code redemptions link directly to enrollment_id rather than duplicating user_id and course_id. Certificate recipient names and module breakdowns resolve through user_id and lms_certificate_module_score.
+3. Third Normal Form (3NF — Zero Transitive Dependencies): Redundant snapshot columns that depend on another non-key attribute have been removed. Visitor tracking tables (core_site_visitor_track and blog_view_track) no longer duplicate name, email, or phone alongside user_id; those values resolve cleanly through core_user and core_user_profile. Cart items and wishlists reference user_id and course_id (with nullable promo_code_id on lms_cart_item) so course titles and mutable fee calculations remain normalized without duplicate columns. Code redemptions link directly to enrollment_id rather than duplicating user_id and course_id, recording optional checkout fee snapshots strictly for historical financial auditability. Certificate recipient names and module breakdowns resolve through user_id and lms_certificate_module_score.
 
 ---
 
@@ -312,7 +312,7 @@ Indexes: Composite index on (post_id, created_at), index on user_id.
 
 Singleton configuration controlling the standalone LMS domain, academy branding, email authentication gate, streamlined navigation toggles, LaTeX math rendering, checkout instructions, and certificate issuer metadata.
 
-Fields: id (PK, always 1), app_base_url, custom_domain, portfolio_home_url, require_login_for_access, auth_gate_heading, auth_gate_message, lms_title, academy_name, logo, favicon, hero_heading, hero_subtitle, search_placeholder, show_courses_dropdown, show_tech_topbar, default_theme, allow_theme_toggle, enable_code_playground, enable_latex_math, enable_xp_and_streak, certificate_issuer_name, certificate_issuer_title, certificate_signature_image, certificate_seal_image, default_currency, checkout_code_instructions_text, back_to_portfolio_label, footer_text, seo_meta_description, seo_og_image, ui_config_json, updated_at, updated_by
+Fields: id (PK, always 1), app_base_url, custom_domain, portfolio_home_url, require_login_for_access, auth_gate_heading, auth_gate_message, lms_title, academy_name, logo, favicon, hero_heading, hero_subtitle, search_placeholder, show_courses_dropdown, show_tech_topbar, enable_wishlist, enable_cart_and_promo, default_theme, allow_theme_toggle, enable_code_playground, enable_latex_math, enable_xp_and_streak, certificate_issuer_name, certificate_issuer_title, certificate_signature_image, certificate_seal_image, default_currency, checkout_code_instructions_text, back_to_portfolio_label, footer_text, seo_meta_description, seo_og_image, ui_config_json, updated_at, updated_by
 
 ### lms_programming_language
 
@@ -418,6 +418,30 @@ Fields: id (PK), question_id (FK to lms_assessment_question), option_text, is_co
 
 Indexes: Composite index on (question_id, display_order), index on (question_id, is_correct).
 
+### lms_wishlist
+
+Stores courses saved by LMS visitors or logged-in learners to their personal Wishlist for quick access and future enrollment.
+
+Fields: id (PK), user_id (FK to core_user), course_id (FK to lms_course), created_at
+
+Indexes: Unique composite index on (user_id, course_id), composite index on (user_id, created_at).
+
+### lms_promo_code
+
+Stores promotional discount codes maintained alongside course fees from both Django Admin and the Custom Admin CRM. Supports course-specific codes (editable inline alongside course fee on lms_course) as well as global paid-course codes, specifying percentage discount, validity dates, and usage caps.
+
+Fields: id (PK), code (unique), description, course_id (FK to lms_course, nullable), applies_to_all_courses, discount_percentage, max_uses, used_count, is_active, valid_from, valid_until, created_by (FK to core_user), created_at, updated_at
+
+Indexes: Unique index on code, composite index on (is_active, valid_from, valid_until), composite index on (course_id, is_active).
+
+### lms_cart_item
+
+Stores paid or hybrid courses added to a learner's cart along with an optional applied promo code. Course fee, discount percentage, discount amount, and final payable fee compute dynamically on the server from lms_course and lms_promo_code without storing redundant price attributes.
+
+Fields: id (PK), user_id (FK to core_user), course_id (FK to lms_course), promo_code_id (FK to lms_promo_code, nullable), added_at, updated_at
+
+Indexes: Unique composite index on (user_id, course_id), index on promo_code_id, composite index on (user_id, added_at).
+
 ### lms_access_code
 
 Stores cryptographically hashed admin-generated unlock codes used to grant paid course access at checkout without an external payment gateway.
@@ -436,11 +460,11 @@ Indexes: Unique composite index on (user_id, course_id), composite index on (use
 
 ### lms_code_redemption
 
-Audit record connecting a redeemed access code directly to the resulting enrollment in 3NF without repeating user or course foreign keys.
+Audit record connecting a redeemed access code directly to the resulting enrollment in 3NF without repeating user or course foreign keys, while optionally storing the applied promo code and immutable transaction snapshots (original fee, discount percentage, and final payable fee) captured at checkout time.
 
-Fields: id (PK), access_code_id (FK to lms_access_code), enrollment_id (FK to lms_enrollment), ip_address, redeemed_at
+Fields: id (PK), access_code_id (FK to lms_access_code), enrollment_id (FK to lms_enrollment), promo_code_id (FK to lms_promo_code, nullable), original_fee_snapshot, discount_percentage_snapshot, final_fee_snapshot, ip_address, redeemed_at
 
-Indexes: Unique composite index on (access_code_id, enrollment_id), index on redeemed_at.
+Indexes: Unique composite index on (access_code_id, enrollment_id), index on promo_code_id, index on redeemed_at.
 
 ### lms_lesson_progress
 
@@ -512,5 +536,5 @@ Indexes: Unique composite index on (certificate_id, module_id).
 
 1. Foreign Key and Slug Coverage: Every foreign key column and public URL slug carries a B-Tree index to keep joins and route lookups fast under both SQLite and PostgreSQL.
 2. Composite Filter Indexes: High-traffic list queries—published blog posts by category and date, published LMS courses by category and type, lessons ordered inside modules, and active enrollments per user—are backed by multi-column composite indexes matching the exact WHERE and ORDER BY clauses.
-3. Conflict and Security Hot-Path Indexes: Service booking conflict checks use a covering composite index on (service_id, date_from, date_to, status). Access-code lookups use a unique index on code_hash inside row-locked transactions, keeping brute-force and race-condition checks instantaneous.
+3. Conflict and Security Hot-Path Indexes: Service booking conflict checks use a covering composite index on (service_id, date_from, date_to, status). Access-code lookups use a unique index on code_hash and promo-code validations use a unique index on code inside row-locked transactions, keeping brute-force checks and concurrent usage-count updates instantaneous. Unique composite indexes on (user_id, course_id) prevent duplicate entries in lms_wishlist, lms_cart_item, and lms_enrollment.
 4. Lifecycle Signals: User creation provisions core_user_profile and lms_learner_stats; user deletion purges OTP caches and revokes refresh tokens. Practice MCQ quizzes auto-grade immediately on the server, while written exams, coding tests, and final exams enter pending_review until the superuser submits final marks in the Custom Admin grading console, at which point percentages and pass/fail status calculate automatically. Once a paid learner completes 100 percent of all course topics and required tasks and passes all required exams, lms_certificate and lms_certificate_module_score rows generate automatically. Portfolio V2 initializes with a fresh clean database rather than migrating legacy V1 records.

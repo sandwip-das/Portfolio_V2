@@ -1,0 +1,177 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import katex from "katex";
+import { Check, Copy, ChevronLeft, ChevronRight } from "lucide-react";
+import type { PositionedImageDTO } from "@/lib/types";
+
+function renderMathInHtml(htmlSegment: string): string {
+  // Replace display math $$...$$ and inline $...$ safely using KaTeX
+  let output = htmlSegment.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr: string) => {
+    try {
+      return `<div class="my-3 overflow-x-auto py-1">${katex.renderToString(expr.trim(), {
+        displayMode: true,
+        throwOnError: false,
+      })}</div>`;
+    } catch {
+      return expr;
+    }
+  });
+  output = output.replace(/\$([^$\n]+?)\$/g, (_, expr: string) => {
+    try {
+      return katex.renderToString(expr.trim(), { displayMode: false, throwOnError: false });
+    } catch {
+      return expr;
+    }
+  });
+  return output;
+}
+
+function ImageGroupBlock({ images }: { images: PositionedImageDTO[] }) {
+  const [carouselIdx, setCarouselIdx] = useState(0);
+  if (!images.length) return null;
+
+  const first = images[0];
+  const align = first.position_alignment;
+
+  if (align === "carousel" && images.length > 1) {
+    const active = images[carouselIdx % images.length];
+    return (
+      <figure className="my-5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+        <div className="relative">
+          <img src={active.image} alt={active.alt_text || active.caption} className="max-h-96 w-full rounded-xl object-cover" />
+          <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span>{active.caption}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCarouselIdx((i) => (i - 1 + images.length) % images.length)}
+                className="rounded-lg border border-[var(--border-subtle)] p-1.5"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCarouselIdx((i) => (i + 1) % images.length)}
+                className="rounded-lg border border-[var(--border-subtle)] p-1.5"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </figure>
+    );
+  }
+
+  if (align === "grid_2col" || align === "grid_4col") {
+    const cols = align === "grid_4col" ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2";
+    return (
+      <div className={`my-5 grid gap-3 ${cols}`}>
+        {images.map((img) => (
+          <figure key={img.id} className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+            <img src={img.image} alt={img.alt_text || img.caption} className="h-48 w-full rounded-lg object-cover" />
+            {img.caption && <figcaption className="mt-1.5 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    );
+  }
+
+  const floatClass =
+    align === "left_float"
+      ? "md:float-left md:mr-6 md:mb-4 md:w-2/5"
+      : align === "right_float"
+      ? "md:float-right md:ml-6 md:mb-4 md:w-2/5"
+      : align === "center"
+      ? "mx-auto max-w-2xl"
+      : "w-full";
+
+  return (
+    <div className="my-5 space-y-4">
+      {images.map((img) => (
+        <figure key={img.id} className={`${floatClass} overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2`}>
+          <img src={img.image} alt={img.alt_text || img.caption} className="w-full rounded-lg object-cover" />
+          {img.caption && <figcaption className="mt-2 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+export function CodeSnippetCard({ title, code }: { title?: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="my-4 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-2 text-xs text-[var(--text-muted)]">
+        <span className="font-semibold text-[var(--text-heading)]">{title || "Python Example"}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 hover:bg-white/10"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+          <span>{copied ? "Copied" : "Copy"}</span>
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+export function RichMediaRenderer({
+  html,
+  images = [],
+  enableMath = true,
+  enableDropCap = false,
+}: {
+  html: string;
+  images?: PositionedImageDTO[];
+  enableMath?: boolean;
+  enableDropCap?: boolean;
+}) {
+  const paragraphs = useMemo(() => {
+    const raw = html.split(/(?<=<\/p>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+    return raw.length ? raw : [html];
+  }, [html]);
+
+  const imagesBySlot = useMemo(() => {
+    const map = new Map<number, PositionedImageDTO[]>();
+    for (const img of images) {
+      const slot = img.insert_after_paragraph || 1;
+      const list = map.get(slot) || [];
+      list.push(img);
+      map.set(slot, list);
+    }
+    return map;
+  }, [images]);
+
+  return (
+    <div className="prose-reading clearfix">
+      {paragraphs.map((chunk, idx) => {
+        const paraIndex = idx + 1;
+        const processed = enableMath ? renderMathInHtml(chunk) : chunk;
+        const slotImages = imagesBySlot.get(paraIndex) || [];
+
+        return (
+          <React.Fragment key={paraIndex}>
+            <div
+              className={idx === 0 && enableDropCap ? "first-letter:float-left first-letter:mr-2 first-letter:text-4xl first-letter:font-bold first-letter:text-orange-500" : ""}
+              dangerouslySetInnerHTML={{ __html: processed }}
+            />
+            {slotImages.length > 0 && <ImageGroupBlock images={slotImages} />}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,306 @@
+"""
+Standalone Blog REST endpoints:
+- Hybrid SSR preview (title, cover, metadata, first 1-2 paragraphs) for unauthenticated SEO crawlers
+- Email-gated full editorial reader, positioned images, nested comments, reactions, bookmarks, and view tracking
+"""
+
+from django.db.models import Q
+from rest_framework import status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.common.pagination import StandardResultsSetPagination
+from apps.common.throttles import AuthenticatedActionThrottle
+
+from .models import (
+    BlogBookmark,
+    BlogCategory,
+    BlogComment,
+    BlogCommentReaction,
+    BlogPost,
+    BlogReaction,
+    BlogSiteSettings,
+    BlogTag,
+    BlogViewTrack,
+)
+from .serializers import (
+    BlogCategorySerializer,
+    BlogCommentSerializer,
+    BlogPostDetailSerializer,
+    BlogPostSummarySerializer,
+    BlogSiteSettingsPublicSerializer,
+    BlogTagSerializer,
+)
+
+
+def _client_ip(request):
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR')
+
+
+class BlogBootstrapView(APIView):
+    """Returns dynamic BlogSiteSettings, categories, tags, and featured article previews."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        site_settings = BlogSiteSettings.get_solo()
+        categories = BlogCategory.objects.filter(is_active=True).order_by('display_order', 'name')
+        tags = BlogTag.objects.order_by('name')[:40]
+        featured_posts = (
+            BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)
+            .select_related('category', 'author')
+            .prefetch_related('tags', 'reactions', 'comments')
+            .order_by('-is_featured_on_home', '-published_at')[:6]
+        )
+
+        return Response(
+            {
+                'site_settings': BlogSiteSettingsPublicSerializer(site_settings, context={'request': request}).data,
+                'categories': BlogCategorySerializer(categories, many=True).data,
+                'tags': BlogTagSerializer(tags, many=True).data,
+                'featured_posts': BlogPostSummarySerializer(featured_posts, many=True, context={'request': request}).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class BlogPostListView(APIView):
+    """Searchable, filterable list of published blog posts."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        qs = (
+            BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)
+            .select_related('category', 'author')
+            .prefetch_related('tags', 'reactions', 'comments')
+            .order_by('-published_at', '-created_at')
+        )
+
+        q = request.query_params.get('q', '').strip()
+        if q:
+            qs = qs.filter(Q(title__icontains=q) | Q(excerpt__icontains=q) | Q(tags__name__icontains=q)).distinct()
+
+        category_slug = request.query_params.get('category', '').strip()
+        if category_slug:
+            qs = qs.filter(category__slug=category_slug)
+
+        tag_slug = request.query_params.get('tag', '').strip()
+        if tag_slug:
+            qs = qs.filter(tags__slug=tag_slug)
+
+        paginator = StandardResultsSetPagination()
+        page = paginator.paginate_queryset(qs, request)
+        serializer = BlogPostSummarySerializer(page, many=True, context={'request': request})
+        return paginator.get_paginated_response(serializer.data)
+
+
+class BlogPostDetailView(APIView):
+    """
+    Hybrid SSR + Email Gate endpoint:
+    - Guests see SEO metadata, title, cover, and opening 1-2 paragraphs when gated.
+    - Authenticated users receive full article content, positioned images, comments, reactions, and bookmark state.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, slug: str):
+        post = (
+            BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED)
+            .select_related('category', 'author')
+            .prefetch_related('tags', 'positioned_images', 'reactions', 'comments')
+            .first()
+        )
+        if not post:
+            return Response({'detail': 'Article not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        site_settings = BlogSiteSettings.get_solo()
+        is_gated = (site_settings.require_login_for_access or site_settings.require_login_for_full_article) and not request.user.is_authenticated
+
+        BlogViewTrack.objects.create(
+            post=post,
+            user=request.user if request.user.is_authenticated else None,
+            ip_address=_client_ip(request),
+            user_agent=request.META.get('HTTP_USER_AGENT', '')[:512],
+            browsing_source=request.META.get('HTTP_REFERER', '')[:512],
+        )
+
+        if is_gated:
+            summary = BlogPostSummarySerializer(post, context={'request': request}).data
+            summary.update({
+                'is_gated': True,
+                'preview_paragraphs': post.get_preview_paragraphs(limit=2),
+                'auth_gate_heading': site_settings.auth_gate_heading,
+                'auth_gate_message': site_settings.auth_gate_message,
+            })
+            return Response(summary, status=status.HTTP_200_OK)
+
+        detail = BlogPostDetailSerializer(post, context={'request': request}).data
+        detail['is_gated'] = False
+        detail['dislike_count'] = post.reactions.filter(reaction_type=BlogReaction.ReactionType.DISLIKE).count()
+
+        user_reaction = None
+        is_bookmarked = False
+        if request.user.is_authenticated:
+            rxn = BlogReaction.objects.filter(post=post, user=request.user).first()
+            user_reaction = rxn.reaction_type if rxn else None
+            is_bookmarked = BlogBookmark.objects.filter(post=post, user=request.user).exists()
+
+        detail['user_reaction'] = user_reaction
+        detail['is_bookmarked'] = is_bookmarked
+        comments = post.comments.select_related('user').prefetch_related('reactions').order_by('created_at')
+        detail['comments'] = BlogCommentSerializer(comments, many=True).data
+        return Response(detail, status=status.HTTP_200_OK)
+
+
+class BlogReactionToggleView(APIView):
+    """Toggle like/dislike reaction on an article."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AuthenticatedActionThrottle]
+
+    def post(self, request, slug: str):
+        post = BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED).first()
+        if not post:
+            return Response({'detail': 'Article not found.'}, status=status.HTTP_404_NOT_FOUND)
+        reaction_type = request.data.get('reaction_type')
+        if reaction_type not in (BlogReaction.ReactionType.LIKE, BlogReaction.ReactionType.DISLIKE):
+            return Response({'detail': 'Invalid reaction_type.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        existing = BlogReaction.objects.filter(post=post, user=request.user).first()
+        if existing and existing.reaction_type == reaction_type:
+            existing.delete()
+            current = None
+        elif existing:
+            existing.reaction_type = reaction_type
+            existing.save(update_fields=['reaction_type'])
+            current = reaction_type
+        else:
+            BlogReaction.objects.create(post=post, user=request.user, reaction_type=reaction_type)
+            current = reaction_type
+
+        return Response(
+            {
+                'user_reaction': current,
+                'like_count': post.reactions.filter(reaction_type=BlogReaction.ReactionType.LIKE).count(),
+                'dislike_count': post.reactions.filter(reaction_type=BlogReaction.ReactionType.DISLIKE).count(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class BlogBookmarkToggleView(APIView):
+    """Toggle article bookmark for the signed-in reader."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug: str):
+        post = BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED).first()
+        if not post:
+            return Response({'detail': 'Article not found.'}, status=status.HTTP_404_NOT_FOUND)
+        bookmark = BlogBookmark.objects.filter(post=post, user=request.user).first()
+        if bookmark:
+            bookmark.delete()
+            return Response({'is_bookmarked': False}, status=status.HTTP_200_OK)
+        BlogBookmark.objects.create(post=post, user=request.user)
+        return Response({'is_bookmarked': True}, status=status.HTTP_201_CREATED)
+
+
+class BlogBookmarkListView(APIView):
+    """List saved blog posts belonging exclusively to request.user."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        bookmarks = BlogBookmark.objects.filter(user=request.user).select_related('post__category', 'post__author').order_by('-created_at')
+        posts = [b.post for b in bookmarks if b.post.status == BlogPost.Status.PUBLISHED]
+        return Response(BlogPostSummarySerializer(posts, many=True, context={'request': request}).data, status=status.HTTP_200_OK)
+
+
+class BlogCommentCreateView(APIView):
+    """Post a top-level comment or nested reply on a published article."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AuthenticatedActionThrottle]
+
+    def post(self, request, slug: str):
+        post = BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED).first()
+        if not post:
+            return Response({'detail': 'Article not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        parent = None
+        parent_id = request.data.get('parent')
+        if parent_id:
+            parent = BlogComment.objects.filter(pk=parent_id, post=post).first()
+            if not parent:
+                return Response({'detail': 'Parent comment not found on this article.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = BlogCommentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(post=post, user=request.user, parent=parent)
+        return Response(BlogCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
+
+
+class BlogCommentDetailView(APIView):
+    """Edit or delete a user's own blog comment (IDOR-safe)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, comment_id: int):
+        comment = BlogComment.objects.filter(pk=comment_id).first()
+        if not comment:
+            return Response({'detail': 'Comment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if comment.user_id != request.user.pk and not request.user.is_superuser:
+            return Response({'detail': 'You can only edit your own comments.'}, status=status.HTTP_403_FORBIDDEN)
+        serializer = BlogCommentSerializer(comment, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(is_edited=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, comment_id: int):
+        comment = BlogComment.objects.filter(pk=comment_id).first()
+        if not comment:
+            return Response({'detail': 'Comment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if comment.user_id != request.user.pk and not request.user.is_superuser:
+            return Response({'detail': 'You can only delete your own comments.'}, status=status.HTTP_403_FORBIDDEN)
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BlogCommentReactionToggleView(APIView):
+    """Toggle like/dislike on a blog comment."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, comment_id: int):
+        comment = BlogComment.objects.filter(pk=comment_id).first()
+        if not comment:
+            return Response({'detail': 'Comment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        reaction_type = request.data.get('reaction_type')
+        if reaction_type not in (BlogCommentReaction.ReactionType.LIKE, BlogCommentReaction.ReactionType.DISLIKE):
+            return Response({'detail': 'Invalid reaction_type.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        existing = BlogCommentReaction.objects.filter(comment=comment, user=request.user).first()
+        if existing and existing.reaction_type == reaction_type:
+            existing.delete()
+            current = None
+        elif existing:
+            existing.reaction_type = reaction_type
+            existing.save(update_fields=['reaction_type'])
+            current = reaction_type
+        else:
+            BlogCommentReaction.objects.create(comment=comment, user=request.user, reaction_type=reaction_type)
+            current = reaction_type
+
+        return Response(
+            {
+                'user_reaction': current,
+                'like_count': comment.reactions.filter(reaction_type=BlogCommentReaction.ReactionType.LIKE).count(),
+                'dislike_count': comment.reactions.filter(reaction_type=BlogCommentReaction.ReactionType.DISLIKE).count(),
+            },
+            status=status.HTTP_200_OK,
+        )
