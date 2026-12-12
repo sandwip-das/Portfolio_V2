@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
+import { fetchCoreBootstrap } from "@/lib/api";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Portfolio V2 — Base Frontend Setup",
-  description: "Containerized Next.js, TypeScript, and Tailwind CSS base shell.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const bootstrap = await fetchCoreBootstrap();
+  const settings = bootstrap?.site_settings;
+
+  return {
+    title: settings?.site_title || "Portfolio V2",
+    description:
+      settings?.seo_meta_description ||
+      settings?.hero_description ||
+      "Modular full-stack Portfolio, Technical Blog, and Python Scientific LMS.",
+    keywords: settings?.seo_keywords || undefined,
+  };
+}
 
 export default function RootLayout({
   children,

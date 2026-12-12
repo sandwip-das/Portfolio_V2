@@ -19,3 +19,9 @@ class BackendSetupSmokeTests(TestCase):
         self.assertEqual(default_admin.status_code, 404)
         configured_admin = self.client.get(f'/{settings.DJANGO_ADMIN_URL}')
         self.assertIn(configured_admin.status_code, (200, 302))
+
+    def test_drf_default_permission_fails_closed(self) -> None:
+        self.assertEqual(
+            settings.REST_FRAMEWORK['DEFAULT_PERMISSION_CLASSES'],
+            ['rest_framework.permissions.IsAuthenticated'],
+        )

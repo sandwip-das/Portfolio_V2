@@ -38,17 +38,52 @@ services:
       - ./backend/.env
     environment:
       INTERNAL_SERVICE: "true"
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://portfolio_user:portfolio_dev_pass@postgres:5432/portfolio_v2}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
       - backend_venv:/app/venv
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
     command: >
       sh -c "python manage.py migrate --noinput &&
+             python manage.py seed_initial_data &&
              python manage.py runserver 0.0.0.0:8000"
+
+  celery:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://portfolio_user:portfolio_dev_pass@postgres:5432/portfolio_v2}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+      - backend_venv:/app/venv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    command: celery -A config worker --loglevel=info
 
   frontend:
     build:
@@ -67,6 +102,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
 
 volumes:
   local_postgres_data:

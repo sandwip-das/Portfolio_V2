@@ -1,0 +1,43 @@
+from django.urls import path
+
+from .views import (
+    LMSAccessCodeRedeemView,
+    LMSAssessmentDetailView,
+    LMSAssessmentSubmitView,
+    LMSBootstrapView,
+    LMSCartAddView,
+    LMSCartApplyPromoView,
+    LMSCartDetailView,
+    LMSCartRemoveView,
+    LMSCertificateVerifyView,
+    LMSCourseDetailView,
+    LMSCourseListView,
+    LMSExerciseSubmitView,
+    LMSLessonCompleteView,
+    LMSLessonDetailView,
+    LMSMyProgressView,
+    LMSWishlistListView,
+    LMSWishlistMoveToCartView,
+    LMSWishlistToggleView,
+)
+
+urlpatterns = [
+    path('bootstrap/', LMSBootstrapView.as_view(), name='lms-bootstrap'),
+    path('courses/', LMSCourseListView.as_view(), name='lms-course-list'),
+    path('courses/<slug:slug>/', LMSCourseDetailView.as_view(), name='lms-course-detail'),
+    path('lessons/<int:lesson_id>/', LMSLessonDetailView.as_view(), name='lms-lesson-detail'),
+    path('lessons/<int:lesson_id>/complete/', LMSLessonCompleteView.as_view(), name='lms-lesson-complete'),
+    path('wishlist/', LMSWishlistListView.as_view(), name='lms-wishlist-list'),
+    path('wishlist/toggle/', LMSWishlistToggleView.as_view(), name='lms-wishlist-toggle'),
+    path('wishlist/<int:course_id>/move-to-cart/', LMSWishlistMoveToCartView.as_view(), name='lms-wishlist-move-cart'),
+    path('cart/', LMSCartDetailView.as_view(), name='lms-cart-detail'),
+    path('cart/add/', LMSCartAddView.as_view(), name='lms-cart-add'),
+    path('cart/remove/<int:course_id>/', LMSCartRemoveView.as_view(), name='lms-cart-remove'),
+    path('cart/apply-promo/', LMSCartApplyPromoView.as_view(), name='lms-cart-apply-promo'),
+    path('checkout/redeem/', LMSAccessCodeRedeemView.as_view(), name='lms-checkout-redeem'),
+    path('exercises/<int:exercise_id>/submit/', LMSExerciseSubmitView.as_view(), name='lms-exercise-submit'),
+    path('assessments/<int:assessment_id>/', LMSAssessmentDetailView.as_view(), name='lms-assessment-detail'),
+    path('assessments/<int:assessment_id>/submit/', LMSAssessmentSubmitView.as_view(), name='lms-assessment-submit'),
+    path('my-progress/', LMSMyProgressView.as_view(), name='lms-my-progress'),
+    path('verify/<str:certificate_code>/', LMSCertificateVerifyView.as_view(), name='lms-certificate-verify'),
+]
