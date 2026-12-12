@@ -235,3 +235,20 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
         self.assertEqual(lms_names[0], 'LMSSiteSettings')
         self.assertIn('PromoCode', lms_names)
         self.assertIn('WishlistItem', lms_names)
+
+        # Sandbox executes safe Python and blocks os/subprocess imports
+        ok_exec = self.client.post(
+            '/api/v1/lms/playground/execute/',
+            {'code': 'x = [i**2 for i in range(4)]\nprint(sum(x))'},
+            format='json',
+        )
+        self.assertEqual(ok_exec.status_code, status.HTTP_200_OK)
+        self.assertEqual(ok_exec.json()['stdout'].strip(), '14')
+
+        blocked_exec = self.client.post(
+            '/api/v1/lms/playground/execute/',
+            {'code': 'import os\nprint(os.listdir("."))'},
+            format='json',
+        )
+        self.assertEqual(blocked_exec.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('Security policy', blocked_exec.json()['stderr'])

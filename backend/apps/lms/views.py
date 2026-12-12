@@ -50,6 +50,7 @@ from .models import (
     WishlistItem,
     hash_access_code,
 )
+from .sandbox import execute_sandbox_code
 from .serializers import (
     AssessmentQuestionSafeSerializer,
     CartItemSerializer,
@@ -842,6 +843,30 @@ class LMSMyProgressView(APIView):
                 'cart_count': CartItem.objects.filter(user=request.user).count(),
             },
             status=status.HTTP_200_OK,
+        )
+
+
+class LMSPlaygroundExecuteView(APIView):
+    """Executes learner code in the hardened Python Scientific Sandbox adapter."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AuthRateThrottle]
+
+    def post(self, request):
+        code = str(request.data.get('code', ''))
+        runtime = str(request.data.get('runtime_identifier', 'python3-scientific')).strip() or 'python3-scientific'
+        if not code.strip():
+            return Response({'detail': 'Code cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
+        result = execute_sandbox_code(code, runtime)
+        return Response(
+            {
+                'ok': result.ok,
+                'stdout': result.stdout,
+                'stderr': result.stderr,
+                'plots': result.plots,
+                'runtime': result.runtime,
+            },
+            status=status.HTTP_200_OK if result.ok else status.HTTP_400_BAD_REQUEST,
         )
 
 

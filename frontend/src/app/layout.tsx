@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { fetchCoreBootstrap } from "@/lib/api";
+import { Providers } from "@/components/Providers";
+import { fetchCoreBootstrap } from "@/lib/clientApi";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

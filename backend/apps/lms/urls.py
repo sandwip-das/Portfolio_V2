@@ -16,6 +16,7 @@ from .views import (
     LMSLessonCompleteView,
     LMSLessonDetailView,
     LMSMyProgressView,
+    LMSPlaygroundExecuteView,
     LMSWishlistListView,
     LMSWishlistMoveToCartView,
     LMSWishlistToggleView,
@@ -38,6 +39,7 @@ urlpatterns = [
     path('exercises/<int:exercise_id>/submit/', LMSExerciseSubmitView.as_view(), name='lms-exercise-submit'),
     path('assessments/<int:assessment_id>/', LMSAssessmentDetailView.as_view(), name='lms-assessment-detail'),
     path('assessments/<int:assessment_id>/submit/', LMSAssessmentSubmitView.as_view(), name='lms-assessment-submit'),
+    path('playground/execute/', LMSPlaygroundExecuteView.as_view(), name='lms-playground-execute'),
     path('my-progress/', LMSMyProgressView.as_view(), name='lms-my-progress'),
     path('verify/<str:certificate_code>/', LMSCertificateVerifyView.as_view(), name='lms-certificate-verify'),
 ]
