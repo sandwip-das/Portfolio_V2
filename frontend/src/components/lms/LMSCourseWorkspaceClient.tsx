@@ -36,6 +36,15 @@ export interface AssessmentOutlineDTO {
   max_attempts: number;
 }
 
+export interface ExerciseDTO {
+  id: number;
+  title: string;
+  prompt: string;
+  exercise_type?: string;
+  code_template: string;
+  access_level?: "free" | "paid";
+}
+
 export interface CourseOutlinePayload {
   id: number;
   title: string;
@@ -50,7 +59,20 @@ export interface CourseOutlinePayload {
   is_gated: boolean;
   auth_gate_heading?: string;
   auth_gate_message?: string;
+  completed_lesson_ids?: number[];
+  solved_exercise_ids?: number[];
+  certificate_code?: string | null;
+  assessment_summaries?: Record<
+    string,
+    {
+      attempts_used: number;
+      latest_score_percentage: string;
+      latest_passed: boolean;
+      latest_grading_status: string;
+    }
+  >;
   assessments?: AssessmentOutlineDTO[];
+  module_exercises?: ExerciseDTO[];
   modules: Array<{
     id: number;
     title: string;
@@ -73,7 +95,7 @@ interface LessonDetailPayload {
   attachment_file?: string | null;
   positioned_images: PositionedImageDTO[];
   code_examples: Array<{ id: number; title: string; description: string; starter_code: string }>;
-  exercises: Array<{ id: number; title: string; prompt: string; exercise_type?: string; code_template: string }>;
+  exercises: ExerciseDTO[];
   is_completed?: boolean;
   is_bookmarked?: boolean;
   personal_note?: string;
@@ -119,13 +141,22 @@ export function LMSCourseWorkspaceClient({
   const [activeAssessmentId, setActiveAssessmentId] = useState<number | null>(null);
   const [lessonData, setLessonData] = useState<LessonDetailPayload | null>(null);
   const [lockedLessonPricing, setLockedLessonPricing] = useState<CoursePricing | null>(null);
-  const [completedIds, setCompletedIds] = useState<Set<number>>(new Set());
+  const [completedIds, setCompletedIds] = useState<Set<number>>(
+    () => new Set(initialCourse?.completed_lesson_ids || [])
+  );
+  const [solvedExerciseIds, setSolvedExerciseIds] = useState<Set<number>>(
+    () => new Set(initialCourse?.solved_exercise_ids || [])
+  );
   const [playgroundCode, setPlaygroundCode] = useState<string | null>(null);
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<number, string>>({});
-  const [exerciseFeedback, setExerciseFeedback] = useState<Record<number, { ok: boolean; msg: string }>>({});
+  const [exerciseFeedback, setExerciseFeedback] = useState<
+    Record<number, { ok: boolean; msg: string; stdout?: string; stderr?: string; plots?: string[] }>
+  >({});
   const [noteText, setNoteText] = useState("");
   const [workspaceNotice, setWorkspaceNotice] = useState<{ msg: string; err: boolean } | null>(null);
-  const [issuedCertCode, setIssuedCertCode] = useState<string | null>(null);
+  const [issuedCertCode, setIssuedCertCode] = useState<string | null>(
+    initialCourse?.certificate_code || null
+  );
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
 
   const watchSecondsRef = useRef(0);
@@ -169,11 +200,20 @@ export function LMSCourseWorkspaceClient({
     }
   };
 
+  const refreshCourseOutline = async () => {
+    if (!course) return;
+    const res = await apiRequest<CourseOutlinePayload>(`/api/v1/lms/courses/${course.slug}/`);
+    if (res.ok) {
+      setCourse(res.data);
+      if (res.data.completed_lesson_ids) setCompletedIds(new Set(res.data.completed_lesson_ids));
+      if (res.data.solved_exercise_ids) setSolvedExerciseIds(new Set(res.data.solved_exercise_ids));
+      if (res.data.certificate_code) setIssuedCertCode(res.data.certificate_code);
+    }
+  };
+
   useEffect(() => {
     if (!userId || !course) return;
-    void apiRequest<CourseOutlinePayload>(`/api/v1/lms/courses/${course.slug}/`).then((res) => {
-      if (res.ok) setCourse(res.data);
-    });
+    void refreshCourseOutline();
     if (activeLessonId) {
       void loadLesson(activeLessonId);
     }
@@ -309,16 +349,29 @@ export function LMSCourseWorkspaceClient({
       dispatch(setAuthModalOpen(true));
       return;
     }
-    const res = await apiRequest<{ is_solved: boolean; hint?: string; detail?: string }>(
-      `/api/v1/lms/exercises/${exerciseId}/submit/`,
-      { method: "POST", body: JSON.stringify({ answer: exerciseAnswers[exerciseId] || "" }) }
-    );
+    const res = await apiRequest<{
+      is_solved: boolean;
+      hint?: string;
+      stdout?: string;
+      stderr?: string;
+      plots?: string[];
+      detail?: string;
+    }>(`/api/v1/lms/exercises/${exerciseId}/submit/`, {
+      method: "POST",
+      body: JSON.stringify({ answer: exerciseAnswers[exerciseId] || "" }),
+    });
     if (res.ok) {
+      if (res.data.is_solved) {
+        setSolvedExerciseIds((prev) => new Set(prev).add(exerciseId));
+      }
       setExerciseFeedback({
         ...exerciseFeedback,
         [exerciseId]: {
           ok: res.data.is_solved,
-          msg: res.data.is_solved ? "Correct! XP awarded." : `Not quite right. ${res.data.hint || "Try again."}`,
+          msg: res.data.is_solved ? "Solved! XP awarded." : `Not quite right. ${res.data.hint || "Try again."}`,
+          stdout: res.data.stdout,
+          stderr: res.data.stderr,
+          plots: res.data.plots,
         },
       });
     } else {
@@ -383,6 +436,7 @@ export function LMSCourseWorkspaceClient({
               .map((assm) => {
                 const locked = assm.access_level === "paid" && !course.has_paid_access;
                 const active = activeAssessmentId === assm.id;
+                const summary = course.assessment_summaries?.[String(assm.id)];
                 return (
                   <button
                     key={`assm_${assm.id}`}
@@ -399,7 +453,17 @@ export function LMSCourseWorkspaceClient({
                       <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
                       {assm.title}
                     </span>
-                    {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
+                    {locked ? (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    ) : summary ? (
+                      <span className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[10px]">
+                        {summary.latest_grading_status === "pending_review"
+                          ? "Pending"
+                          : summary.latest_passed
+                          ? `${summary.latest_score_percentage}%`
+                          : `${summary.attempts_used}/${assm.max_attempts}`}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -492,7 +556,11 @@ export function LMSCourseWorkspaceClient({
               </div>
             </GlassCard>
           ) : activeAssessmentId !== null ? (
-            <AssessmentRunnerPanel assessmentId={activeAssessmentId} onAddToCart={handleAddToCart} />
+            <AssessmentRunnerPanel
+              assessmentId={activeAssessmentId}
+              onAddToCart={handleAddToCart}
+              onSubmitted={() => void refreshCourseOutline()}
+            />
           ) : lockedLessonPricing ? (
             <GlassCard className="space-y-4 border-amber-500/40 text-center">
               <Lock className="mx-auto h-10 w-10 text-amber-400" />
@@ -560,7 +628,14 @@ export function LMSCourseWorkspaceClient({
 
               {lessonData.exercises.map((ex) => (
                 <GlassCard key={ex.id} className="space-y-3 bg-[var(--surface-subtle)]">
-                  <h3 className="font-bold text-[var(--text-heading)]">Exercise: {ex.title}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold text-[var(--text-heading)]">Exercise: {ex.title}</h3>
+                    {solvedExerciseIds.has(ex.id) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" /> Solved
+                      </span>
+                    )}
+                  </div>
                   <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
                   {ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_blank") ? (
                     <div className="space-y-2">
@@ -573,7 +648,7 @@ export function LMSCourseWorkspaceClient({
                         onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
                       />
                       <GlossyButton variant="emerald" onClick={() => void handleExerciseSubmit(ex.id)}>
-                        Submit Answer
+                        Run & Submit Answer
                       </GlossyButton>
                     </div>
                   ) : (
@@ -590,6 +665,46 @@ export function LMSCourseWorkspaceClient({
                       </GlossyButton>
                     </div>
                   )}
+                  {exerciseFeedback[ex.id] && (
+                    <div className="space-y-2">
+                      <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
+                        {exerciseFeedback[ex.id].msg}
+                      </p>
+                      {exerciseFeedback[ex.id].stdout && (
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/50 p-2 font-mono text-xs text-emerald-300">
+                          {exerciseFeedback[ex.id].stdout}
+                        </pre>
+                      )}
+                      {exerciseFeedback[ex.id].plots?.map((src, i) => (
+                        <img key={i} src={src} alt={`Exercise plot ${i + 1}`} className="max-h-56 rounded-lg bg-white p-1" />
+                      ))}
+                    </div>
+                  )}
+                </GlassCard>
+              ))}
+
+              {(course.module_exercises || []).map((ex) => (
+                <GlassCard key={`mod_ex_${ex.id}`} className="space-y-3 border-orange-500/20 bg-[var(--surface-subtle)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold text-[var(--text-heading)]">Practice Problem: {ex.title}</h3>
+                    {solvedExerciseIds.has(ex.id) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" /> Solved
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
+                  <GlossyTextarea
+                    rows={4}
+                    spellCheck={false}
+                    className="font-mono text-xs"
+                    placeholder="Write your Python solution or answer..."
+                    value={exerciseAnswers[ex.id] ?? ex.code_template ?? ""}
+                    onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
+                  />
+                  <GlossyButton variant="emerald" onClick={() => void handleExerciseSubmit(ex.id)}>
+                    Run & Submit Practice
+                  </GlossyButton>
                   {exerciseFeedback[ex.id] && (
                     <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
                       {exerciseFeedback[ex.id].msg}

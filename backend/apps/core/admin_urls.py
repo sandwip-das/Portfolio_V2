@@ -5,6 +5,7 @@ from django.urls import path
 from apps.lms.views import (
     AdminIssueAccessCodeView,
     AdminManualGradeAttemptView,
+    AdminManualGradeRunCodeView,
     AdminPendingGradingListView,
 )
 
@@ -33,6 +34,7 @@ urlpatterns = [
     path('users/<int:user_id>/set-password/', AdminSetUserPasswordView.as_view(), name='custom-admin-user-set-password'),
     path('lms/attempts/', AdminPendingGradingListView.as_view(), name='custom-admin-lms-attempts-list'),
     path('lms/attempts/<int:attempt_id>/grade/', AdminManualGradeAttemptView.as_view(), name='custom-admin-lms-grade-attempt'),
+    path('lms/run-code/', AdminManualGradeRunCodeView.as_view(), name='custom-admin-lms-run-code'),
     path('lms/access-codes/issue/', AdminIssueAccessCodeView.as_view(), name='custom-admin-lms-issue-code'),
     path('fk-options/<str:app_label>/<str:model_name>/', AdminFKAutocompleteView.as_view(), name='custom-admin-fk-options'),
     path('models/<str:app_label>/<str:model_name>/', AdminModelListCreateView.as_view(), name='custom-admin-model-list'),

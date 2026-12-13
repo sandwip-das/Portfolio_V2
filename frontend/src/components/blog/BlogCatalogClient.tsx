@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, BookOpen, LogOut, MessageSquare, Search, ThumbsUp } from "lucide-react";
+import { Bookmark, BookOpen, LogOut, MessageSquare, Search, ThumbsUp } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle } from "@/lib/branding";
@@ -48,7 +48,6 @@ export function BlogCatalogClient({
   const [feedback, setFeedback] = useState("");
 
   const blogTitle = resolveBlogTitle(siteSettings?.blog_title);
-  const portfolioHome = siteSettings?.portfolio_home_url || "/";
 
   const loadSavedPosts = async () => {
     setLoadingSaved(true);
@@ -147,21 +146,12 @@ export function BlogCatalogClient({
             <span className="text-lg font-bold text-[var(--text-heading)]">{blogTitle}</span>
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <a href={portfolioHome}>
-              <GlossyButton variant="secondary" className="min-h-[38px] px-3 py-1.5 text-xs">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{siteSettings?.back_to_portfolio_label || "Portfolio"}</span>
-              </GlossyButton>
-            </a>
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
             {user ? (
               <div className="flex items-center gap-1.5">
-                <a
-                  href={portfolioHome === "/" ? "/profile" : `${portfolioHome.replace(/\/$/, "")}/profile`}
-                  className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-400"
-                >
+                <span className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)]">
                   {user.username}
-                </a>
+                </span>
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}

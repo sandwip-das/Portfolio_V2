@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ChevronDown,
   GraduationCap,
   Heart,
@@ -228,13 +227,6 @@ export function LMSHeader({
 
           {(resolvedSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="lms" />}
 
-          <a href={portfolioHome} className="hidden xl:inline-flex">
-            <GlossyButton variant="secondary" className="min-h-[36px] px-2.5 py-1.5 text-xs">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{resolvedSettings?.back_to_portfolio_label || "Portfolio"}</span>
-            </GlossyButton>
-          </a>
-
           {!user ? (
             <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[36px] px-3 py-1.5 text-xs">
               Sign In
@@ -247,7 +239,6 @@ export function LMSHeader({
                 { label: "Course Cart", onClick: () => router.push("/lms/cart") },
                 { label: "Python Playground", onClick: () => router.push("/lms/playground") },
                 { label: "My Profile", onClick: () => (window.location.href = profileUrl) },
-                { label: "Portfolio Home", onClick: () => (window.location.href = portfolioHome) },
                 { label: "Sign Out", onClick: () => void handleSignOut(), danger: true },
               ]}
             />
@@ -282,9 +273,6 @@ export function LMSHeader({
             <Link href="/lms/my-progress#certificates" onClick={() => setMobileMenuOpen(false)} className="rounded-xl border border-[var(--border-subtle)] px-3 py-2">
               Certificates
             </Link>
-            <a href={portfolioHome} className="rounded-xl border border-[var(--border-subtle)] px-3 py-2">
-              Portfolio Home
-            </a>
           </div>
         </div>
       )}

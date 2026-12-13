@@ -34,6 +34,8 @@ interface LoadedAssessment {
   max_attempts: number;
   requires_manual_review: boolean;
   time_limit_minutes: number;
+  started_at?: string;
+  expires_at?: string | null;
   questions: SafeQuestion[];
 }
 
@@ -62,9 +64,11 @@ interface SubmittedResult {
 export function AssessmentRunnerPanel({
   assessmentId,
   onAddToCart,
+  onSubmitted,
 }: {
   assessmentId: number;
   onAddToCart: () => void;
+  onSubmitted?: () => void;
 }) {
   const [loaded, setLoaded] = useState<LoadedAssessment | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -77,6 +81,7 @@ export function AssessmentRunnerPanel({
   const [writtenInputs, setWrittenInputs] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmittedResult | null>(null);
+  const [remainingSecs, setRemainingSecs] = useState<number | null>(null);
 
   const fetchAttempt = async () => {
     setErrorMsg("");
@@ -110,6 +115,21 @@ export function AssessmentRunnerPanel({
   useEffect(() => {
     void fetchAttempt();
   }, [assessmentId]);
+
+  useEffect(() => {
+    if (!loaded?.expires_at || result) {
+      setRemainingSecs(null);
+      return;
+    }
+    const targetMs = new Date(loaded.expires_at).getTime();
+    const updateTimer = () => {
+      const diff = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      setRemainingSecs(diff);
+    };
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [loaded?.expires_at, result]);
 
   const runCodingTest = async (questionId: number) => {
     setRunningQuestionId(questionId);
@@ -159,6 +179,7 @@ export function AssessmentRunnerPanel({
     setSubmitting(false);
     if (res.ok) {
       setResult(res.data);
+      onSubmitted?.();
     } else {
       setErrorMsg(res.data.detail || "Failed to submit assessment.");
     }
@@ -202,6 +223,16 @@ export function AssessmentRunnerPanel({
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" /> {loaded.time_limit_minutes}m
           </span>
+          {remainingSecs !== null && (
+            <span
+              className={`rounded-lg px-2 py-0.5 font-mono font-bold ${
+                remainingSecs <= 120 ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/15 text-emerald-300"
+              }`}
+            >
+              {String(Math.floor(remainingSecs / 60)).padStart(2, "0")}:
+              {String(remainingSecs % 60).padStart(2, "0")} left
+            </span>
+          )}
         </div>
       </div>
 

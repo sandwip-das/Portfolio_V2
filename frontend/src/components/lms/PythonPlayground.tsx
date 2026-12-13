@@ -6,6 +6,25 @@ import { GlossyButton } from "@/components/ui/GlassPrimitives";
 import { apiRequest } from "@/lib/clientApi";
 import { setAuthModalOpen, useAppDispatch, useAppSelector } from "@/store/store";
 
+const SCIENTIFIC_PRESETS: Array<{ label: string; code: string }> = [
+  {
+    label: "NumPy + Stats",
+    code: "import numpy as np\n\na = np.linspace(0, 10, 5)\nprint('Grid:', a)\nprint('Mean:', np.mean(a), 'Std:', np.std(a))",
+  },
+  {
+    label: "Matplotlib Wave",
+    code: "import numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 2 * np.pi, 100)\nplt.plot(x, np.sin(x), label='sin(x)')\nplt.plot(x, np.cos(x), label='cos(x)')\nplt.title('Quantum Standing Waves')\nplt.legend()\nplt.grid(True)",
+  },
+  {
+    label: "Pandas DataFrame",
+    code: "import pandas as pd\n\ndf = pd.DataFrame({'Particle': ['Electron', 'Proton', 'Neutron'], 'Spin': [0.5, 0.5, 0.5]})\nprint(df)",
+  },
+  {
+    label: "SciPy Integrate",
+    code: "import numpy as np\nfrom scipy import integrate\n\nres, err = integrate.quad(lambda x: np.exp(-(x**2)), -np.inf, np.inf)\nprint(f'Gaussian integral = {res:.6f} (sqrt(pi)={np.sqrt(np.pi):.6f})')",
+  },
+];
+
 declare global {
   interface Window {
     loadPyodide?: (opts?: { indexURL?: string }) => Promise<{
@@ -35,6 +54,9 @@ export function PythonPlayground({
 
   const [code, setCode] = useState(initialCode);
   const [mode, setMode] = useState<"sandbox" | "pyodide">(user ? "sandbox" : "pyodide");
+  const [runtimeId, setRuntimeId] = useState("python3-scientific");
+  const [languages, setLanguages] = useState<Array<{ id: number; name: string; runtime_identifier: string }>>([]);
+  const [libraries, setLibraries] = useState<Array<{ id: number; display_name: string; package_name: string }>>([]);
   const [mobilePane, setMobilePane] = useState<"editor" | "output">("editor");
   const [stdout, setStdout] = useState("");
   const [stderr, setStderr] = useState("");
@@ -51,6 +73,23 @@ export function PythonPlayground({
     }
   }, [user]);
 
+  useEffect(() => {
+    void apiRequest<{
+      languages?: Array<{ id: number; name: string; runtime_identifier: string }>;
+      python_libraries?: Array<{ id: number; display_name: string; package_name: string }>;
+    }>("/api/v1/lms/bootstrap/").then((res) => {
+      if (res.ok) {
+        if (res.data.languages?.length) {
+          setLanguages(res.data.languages);
+          setRuntimeId(res.data.languages[0].runtime_identifier);
+        }
+        if (res.data.python_libraries?.length) {
+          setLibraries(res.data.python_libraries);
+        }
+      }
+    });
+  }, []);
+
   const runServerSandbox = async () => {
     if (!user) {
       setStderr("Sign in to run code on the Server Sandbox (or switch to Browser WASM).");
@@ -59,7 +98,7 @@ export function PythonPlayground({
     }
     const res = await apiRequest<{ ok: boolean; stdout?: string; stderr?: string; plots?: string[]; detail?: string }>(
       "/api/v1/lms/playground/execute/",
-      { method: "POST", body: JSON.stringify({ code, runtime_identifier: "python3-scientific" }) }
+      { method: "POST", body: JSON.stringify({ code, runtime_identifier: runtimeId }) }
     );
     if (!res.ok) {
       if (res.status === 401) dispatch(setAuthModalOpen(true));
@@ -156,6 +195,19 @@ if _pv2_plt is not None:
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
             Python 3 Scientific Stack
           </span>
+          {languages.length > 0 && (
+            <select
+              value={runtimeId}
+              onChange={(e) => setRuntimeId(e.target.value)}
+              className="glossy-field rounded-lg px-2 py-1 text-xs"
+            >
+              {languages.map((l) => (
+                <option key={l.id} value={l.runtime_identifier}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="flex rounded-xl border border-[var(--border-subtle)] p-0.5 text-xs">
             <button
               type="button"
@@ -202,6 +254,39 @@ if _pv2_plt is not None:
             <span>{running ? "Running..." : "Run Code"}</span>
           </GlossyButton>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1.5 text-[11px] sm:px-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold text-[var(--text-muted)]">Presets:</span>
+          {SCIENTIFIC_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => {
+                setCode(p.code);
+                setStdout("");
+                setStderr("");
+                setPlots([]);
+              }}
+              className="rounded-lg border border-[var(--border-subtle)] px-2 py-0.5 font-medium text-[var(--text-prose)] hover:border-emerald-400 hover:text-emerald-400"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        {libraries.length > 0 && (
+          <div className="hidden flex-wrap gap-1 sm:flex">
+            {libraries.map((lib) => (
+              <span
+                key={lib.id}
+                className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400"
+              >
+                {lib.package_name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:hidden">
