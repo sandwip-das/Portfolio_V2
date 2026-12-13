@@ -241,7 +241,7 @@ export function LMSCourseWorkspaceClient({
 
   if (!course) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-[22px] py-16 text-center sm:px-[26px]">
+      <main className="mx-auto w-full max-w-4xl px-[32px] py-16 text-center sm:px-[36px]">
         <GlassCard className="space-y-4">
           <p className="text-lg font-bold text-[var(--text-heading)]">Course not found.</p>
           <Link href="/lms">
@@ -273,7 +273,7 @@ export function LMSCourseWorkspaceClient({
         setIssuedCertCode(res.data.certificate_code);
         showNotice(`Course 100% completed! Certificate issued: ${res.data.certificate_code}`);
       } else {
-        showNotice("Topic marked completed! XP awarded.");
+        showNotice("Topic marked completed!");
       }
     } else if (res.status === 401) {
       dispatch(setAuthModalOpen(true));
@@ -374,7 +374,7 @@ export function LMSCourseWorkspaceClient({
         ...exerciseFeedback,
         [exerciseId]: {
           ok: res.data.is_solved,
-          msg: res.data.is_solved ? "Solved! XP awarded." : `Not quite right. ${res.data.hint || "Try again."}`,
+          msg: res.data.is_solved ? "Solved! Answer verified." : `Not quite right. ${res.data.hint || "Try again."}`,
           stdout: res.data.stdout,
           stderr: res.data.stderr,
           plots: res.data.plots,
@@ -527,7 +527,7 @@ export function LMSCourseWorkspaceClient({
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-4 px-[22px] py-5 sm:px-[26px] lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-4 px-[32px] py-5 sm:px-[36px] lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
           <GlassCard className="sticky top-28 max-h-[80vh] overflow-y-auto p-3.5">{sidebarContent}</GlassCard>
         </aside>
@@ -650,7 +650,7 @@ export function LMSCourseWorkspaceClient({
                   <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
                   {!lmsUser ? (
                     <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2.5 text-xs">
-                      <span className="text-[var(--text-muted)]">Sign in with your LMS account to submit exercises and earn XP.</span>
+                      <span className="text-[var(--text-muted)]">Sign in with your LMS account to submit exercises and save your solutions.</span>
                       <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[32px] px-3 py-1 text-xs">
                         Sign In
                       </GlossyButton>
@@ -787,7 +787,7 @@ export function LMSCourseWorkspaceClient({
       </div>
 
       {/* Mobile Bottom Dock */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-[22px] py-2 backdrop-blur-xl lg:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-[32px] py-2 backdrop-blur-xl lg:hidden">
         <GlossyButton variant="secondary" disabled={!prevLesson} onClick={() => prevLesson && void loadLesson(prevLesson.id)} className="px-3 text-xs">
           Prev
         </GlossyButton>

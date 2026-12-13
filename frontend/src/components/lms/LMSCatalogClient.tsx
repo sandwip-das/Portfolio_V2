@@ -234,7 +234,7 @@ export function LMSCatalogClient({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-8 px-[22px] py-6 sm:px-[26px]">
+      <main className="mx-auto w-full max-w-[1440px] space-y-8 px-[32px] py-6 sm:px-[36px]">
         {/* Industry-Grade Split Academy Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-2xl backdrop-blur-xl sm:p-9">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -253,7 +253,7 @@ export function LMSCatalogClient({
 
               <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
                 {siteSettings?.hero_subtitle ||
-                  "Start learning free structured lessons right away like W3Schools—no login required. Sign in to track course progress, solve quizzes, or unlock Paid Certification tracks."}
+                  "Start learning free structured lessons right away—no registration required. Sign in to track course completion, solve interactive quizzes, or unlock Paid Certification pathways."}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -335,7 +335,7 @@ export function LMSCatalogClient({
           {[
             {
               icon: Layers,
-              title: "W3Schools-Style Study Tree",
+              title: "Structured Study Sidebar",
               desc: "Read free topics without login—complete with diagrams, formulas, video, and Next/Prev navigation.",
               color: "text-emerald-400",
             },
@@ -602,7 +602,7 @@ export function LMSCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
         </footer>
       )}
 

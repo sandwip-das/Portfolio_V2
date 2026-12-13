@@ -7,12 +7,11 @@ import {
   BookOpen,
   Bookmark,
   CheckCircle2,
-  Flame,
+  ClipboardCheck,
   GraduationCap,
   Heart,
   ShoppingBag,
   User as UserIcon,
-  Zap,
 } from "lucide-react";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { GlassCard, GlossyButton, ProgressBar } from "@/components/ui/GlassPrimitives";
@@ -21,7 +20,6 @@ import type { LMSSiteSettings } from "@/lib/types";
 import { setAuthModalOpen, useAppDispatch, useAppSelector } from "@/store/store";
 
 interface ProgressDashboardDTO {
-  stats: { total_xp: number; current_streak_days: number; longest_streak_days: number };
   courses: Array<{
     course_id: number;
     course_title: string;
@@ -72,17 +70,18 @@ export default function LMSMyProgressPage() {
     });
   }, [lmsUser, dispatch]);
 
-  const portfolioHome = siteSettings?.portfolio_home_url || "/";
-  const profileUrl = portfolioHome === "/" ? "/profile" : `${portfolioHome.replace(/\/$/, "")}/profile`;
-  const xpEnabled = siteSettings?.enable_xp_and_streak ?? true;
   const fullName = lmsUser
     ? `${lmsUser.first_name || ""} ${lmsUser.last_name || ""}`.trim() || lmsUser.username
     : "";
 
+  const passedExamsCount = data
+    ? data.courses.reduce((acc, c) => acc + c.exam_attempts.filter((a) => a.passed).length, 0)
+    : 0;
+
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[22px] py-6 sm:px-[26px]">
+      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[32px] py-6 sm:px-[36px]">
         {errMsg && (
           <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">{errMsg}</GlassCard>
         )}
@@ -100,17 +99,17 @@ export default function LMSMyProgressPage() {
           </GlassCard>
         ) : data && lmsUser ? (
           <>
-            {/* Pathfinder-Inspired Personal Learner Header */}
+            {/* Personal Learner Account Header */}
             <GlassCard className="flex flex-col justify-between gap-6 border-emerald-500/30 p-6 lg:flex-row lg:items-center">
               <div className="flex items-center gap-4">
                 {lmsUser.profile?.profile_picture ? (
                   <img
                     src={lmsUser.profile.profile_picture}
                     alt={fullName}
-                    className="h-16 w-16 rounded-2xl border-2 border-emerald-500/40 object-cover"
+                    className="h-16 w-16 rounded-full border-2 border-emerald-500/40 object-cover"
                   />
                 ) : (
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-2xl font-extrabold text-white">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-2xl font-extrabold text-white">
                     {fullName.slice(0, 1).toUpperCase()}
                   </div>
                 )}
@@ -147,17 +146,17 @@ export default function LMSMyProgressPage() {
                     <span>Cart ({data.cart_count ?? 0})</span>
                   </GlossyButton>
                 </Link>
-                <a href={profileUrl}>
+                <Link href="/profile">
                   <GlossyButton variant="emerald" className="min-h-[38px] px-3.5 py-1.5 text-xs">
                     <UserIcon className="h-3.5 w-3.5" />
                     <span>Edit Profile</span>
                   </GlossyButton>
-                </a>
+                </Link>
               </div>
             </GlassCard>
 
-            {/* Telemetry Cards */}
-            <div className={`grid gap-4 ${xpEnabled ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2"}`}>
+            {/* Telemetry Cards (No XP/Streak) */}
+            <div className="grid gap-4 sm:grid-cols-3">
               <GlassCard className="flex items-center gap-3">
                 <BookOpen className="h-8 w-8 text-sky-400" />
                 <div>
@@ -165,24 +164,13 @@ export default function LMSMyProgressPage() {
                   <p className="text-2xl font-bold text-[var(--text-heading)]">{data.courses.length}</p>
                 </div>
               </GlassCard>
-              {xpEnabled && (
-                <>
-                  <GlassCard className="flex items-center gap-3">
-                    <Zap className="h-8 w-8 text-amber-400" />
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">Total XP</p>
-                      <p className="text-2xl font-bold text-[var(--text-heading)]">{data.stats.total_xp}</p>
-                    </div>
-                  </GlassCard>
-                  <GlassCard className="flex items-center gap-3">
-                    <Flame className="h-8 w-8 text-orange-500" />
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">Learning Streak</p>
-                      <p className="text-2xl font-bold text-[var(--text-heading)]">{data.stats.current_streak_days} days</p>
-                    </div>
-                  </GlassCard>
-                </>
-              )}
+              <GlassCard className="flex items-center gap-3">
+                <ClipboardCheck className="h-8 w-8 text-orange-400" />
+                <div>
+                  <p className="text-xs text-[var(--text-muted)]">Assessments Passed</p>
+                  <p className="text-2xl font-bold text-[var(--text-heading)]">{passedExamsCount}</p>
+                </div>
+              </GlassCard>
               <GlassCard className="flex items-center gap-3">
                 <Award className="h-8 w-8 text-emerald-400" />
                 <div>
@@ -193,7 +181,7 @@ export default function LMSMyProgressPage() {
             </div>
 
             {/* Active Course Completion & Assessment Scores */}
-            <section className="space-y-4">
+            <section id="progress" className="space-y-4">
               <h2 className="text-xl font-bold text-[var(--text-heading)]">My Learning Progress &amp; Test Scores</h2>
               {data.courses.length === 0 ? (
                 <GlassCard className="space-y-3 text-sm text-[var(--text-muted)]">
@@ -265,6 +253,7 @@ export default function LMSMyProgressPage() {
 
             {/* Certificates & Bookmarks */}
             <section id="certificates" className="space-y-4">
+              <div id="bookmarks" />
               <h2 className="text-xl font-bold text-[var(--text-heading)]">Earned Certificates &amp; Study Notes</h2>
               {data.certificates.length === 0 && data.bookmarks.length === 0 ? (
                 <GlassCard className="text-sm text-[var(--text-muted)]">

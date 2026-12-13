@@ -270,7 +270,7 @@ export function BlogReaderClient({
 
   if (!article) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-[22px] py-16 text-center sm:px-[26px]">
+      <main className="mx-auto w-full max-w-4xl px-[32px] py-16 text-center sm:px-[36px]">
         <GlassCard className="space-y-4">
           <h1 className="text-xl font-bold text-[var(--text-heading)]">Article Not Found</h1>
           <Link href="/blog">
@@ -464,7 +464,7 @@ export function BlogReaderClient({
       </div>
 
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-[22px] py-2.5 sm:px-[26px]">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-[32px] py-3 sm:px-[36px]">
           <div className="flex items-center gap-3">
             <Link
               href="/blog"
@@ -475,7 +475,7 @@ export function BlogReaderClient({
             </Link>
             <Link
               href="/blog"
-              className="hidden items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-muted)] hover:border-orange-400 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--text-muted)] hover:border-orange-400 sm:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>All Articles</span>
@@ -498,7 +498,7 @@ export function BlogReaderClient({
                 </button>
               </div>
             ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-3 py-1.5 text-xs">
+              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-4 py-1.5 text-sm">
                 Sign In
               </GlossyButton>
             )}
@@ -518,7 +518,7 @@ export function BlogReaderClient({
         </div>
       )}
 
-      <div className={`mx-auto mt-6 grid w-full gap-6 px-[22px] sm:px-[26px] ${showToc ? "max-w-[1440px] lg:grid-cols-12" : widthClass}`}>
+      <div className={`mx-auto mt-6 grid w-full gap-6 px-[32px] sm:px-[36px] ${showToc ? "max-w-[1440px] lg:grid-cols-12" : widthClass}`}>
         <article className={showToc ? "lg:col-span-9" : ""}>
           {article.category && (
             <Link
@@ -750,7 +750,7 @@ export function BlogReaderClient({
 
       {siteSettings?.footer_text && (
         <footer className="mt-12 border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)] print:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
         </footer>
       )}
     </div>

@@ -81,7 +81,7 @@ export default function LMSWishlistPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[22px] py-6 sm:px-[26px]">
+      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[32px] py-6 sm:px-[36px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-heading)]">
             <Heart className="h-6 w-6 text-pink-500" /> My Course Wishlist

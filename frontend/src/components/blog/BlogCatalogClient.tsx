@@ -224,9 +224,9 @@ export function BlogCatalogClient({
 
   return (
     <div className="min-h-screen">
-      {/* Top Editorial Bar — Zero Return to Portfolio button */}
+      {/* Top Editorial Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[22px] py-2.5 sm:px-[26px]">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[32px] py-3 sm:px-[36px]">
           <Link href="/blog" onClick={resetAllFilters} className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-600 text-white shadow-md shadow-orange-500/20">
               <BookOpen className="h-4 w-4" />
@@ -246,7 +246,7 @@ export function BlogCatalogClient({
               type="button"
               onClick={() => void handleToggleSavedTab()}
               disabled={loadingSaved}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm font-semibold transition ${
                 showSavedOnly
                   ? "border-emerald-500 bg-emerald-600 text-white"
                   : "border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-orange-400"
@@ -273,7 +273,7 @@ export function BlogCatalogClient({
                 </button>
               </div>
             ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[36px] px-3.5 py-1.5 text-xs">
+              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-4 py-1.5 text-sm">
                 Sign In
               </GlossyButton>
             )}
@@ -281,7 +281,7 @@ export function BlogCatalogClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-[22px] py-6 sm:px-[26px]">
+      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-[32px] py-6 sm:px-[36px]">
         {feedback && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-400">
             {feedback}
@@ -297,16 +297,16 @@ export function BlogCatalogClient({
             <div className="space-y-4 lg:col-span-8">
               <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-orange-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{blogTitle} • Engineering, AI &amp; Physics Dispatches</span>
+                <span>{blogTitle} • Original Engineering &amp; Research Notes</span>
               </div>
 
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
-                {siteSettings?.hero_heading || "Deep Technical Notes on Python, ML & Computational Physics"}
+                {siteSettings?.hero_heading || "Research, Python Engineering & Applied Physics Journal"}
               </h1>
 
               <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
                 {siteSettings?.hero_subtitle ||
-                  "Architecture walkthroughs, production Python patterns, computational physics visualizations, and reproducible research essays."}
+                  "Long-form technical essays, numerical derivations, system architecture breakdowns, and interactive field notes written independently from practical builds."}
               </p>
             </div>
 
@@ -607,7 +607,7 @@ export function BlogCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
         </footer>
       )}
     </div>
