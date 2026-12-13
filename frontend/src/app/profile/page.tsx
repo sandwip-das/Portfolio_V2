@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Calendar, Camera, KeyRound, Star, User as UserIcon } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
+import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
 import type { UserDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -40,6 +41,12 @@ export default function UserProfilePage() {
   const [location, setLocation] = useState("");
   const [bio, setBio] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffsetX, setCropOffsetX] = useState(0);
+  const [cropOffsetY, setCropOffsetY] = useState(0);
+  const cropCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cropImgRef = useRef<HTMLImageElement | null>(null);
   const [message, setMessage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -120,6 +127,41 @@ export default function UserProfilePage() {
     }
   };
 
+  useEffect(() => {
+    if (!cropSrc) return;
+    const img = new window.Image();
+    img.onload = () => {
+      cropImgRef.current = img;
+      const canvas = cropCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const size = 256;
+      ctx.clearRect(0, 0, size, size);
+      const baseScale = Math.max(size / img.width, size / img.height) * cropZoom;
+      const drawW = img.width * baseScale;
+      const drawH = img.height * baseScale;
+      const dx = (size - drawW) / 2 + (cropOffsetX / 100) * (drawW / 2);
+      const dy = (size - drawH) / 2 + (cropOffsetY / 100) * (drawH / 2);
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+    };
+    img.src = cropSrc;
+  }, [cropSrc, cropZoom, cropOffsetX, cropOffsetY]);
+
+  const handleApplyCrop = () => {
+    const canvas = cropCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        setAvatarFile(new File([blob], "avatar-cropped.jpg", { type: "image/jpeg" }));
+        setCropSrc(null);
+      },
+      "image/jpeg",
+      0.92
+    );
+  };
+
   if (checked && !user) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-4">
@@ -178,7 +220,18 @@ export default function UserProfilePage() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setCropZoom(1);
+                    setCropOffsetX(0);
+                    setCropOffsetY(0);
+                    setCropSrc(typeof reader.result === "string" ? reader.result : null);
+                  };
+                  reader.readAsDataURL(file);
+                }}
               />
             </label>
           </div>
@@ -240,6 +293,63 @@ export default function UserProfilePage() {
           </div>
         </GlassCard>
       </div>
+
+      <BottomSheetModal open={Boolean(cropSrc)} onClose={() => setCropSrc(null)} title="Crop Profile Avatar">
+        <div className="space-y-4">
+          <div className="flex justify-center">
+            <canvas
+              ref={cropCanvasRef}
+              width={256}
+              height={256}
+              className="h-52 w-52 rounded-full border-2 border-orange-400/50 bg-slate-900 object-cover"
+            />
+          </div>
+          <div className="space-y-2 text-xs text-slate-300">
+            <label className="block">
+              Zoom ({cropZoom.toFixed(2)}x)
+              <input
+                type="range"
+                min="1"
+                max="2.5"
+                step="0.05"
+                value={cropZoom}
+                onChange={(e) => setCropZoom(Number(e.target.value))}
+                className="w-full accent-orange-500"
+              />
+            </label>
+            <label className="block">
+              Horizontal Position
+              <input
+                type="range"
+                min="-100"
+                max="100"
+                value={cropOffsetX}
+                onChange={(e) => setCropOffsetX(Number(e.target.value))}
+                className="w-full accent-orange-500"
+              />
+            </label>
+            <label className="block">
+              Vertical Position
+              <input
+                type="range"
+                min="-100"
+                max="100"
+                value={cropOffsetY}
+                onChange={(e) => setCropOffsetY(Number(e.target.value))}
+                className="w-full accent-orange-500"
+              />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <GlossyButton type="button" variant="secondary" onClick={() => setCropSrc(null)}>
+              Cancel
+            </GlossyButton>
+            <GlossyButton type="button" variant="emerald" onClick={handleApplyCrop}>
+              Apply Crop
+            </GlossyButton>
+          </div>
+        </div>
+      </BottomSheetModal>
     </main>
   );
 }

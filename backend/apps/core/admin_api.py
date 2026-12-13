@@ -52,7 +52,7 @@ from .models import (
 
 User = get_user_model()
 
-MANAGED_APPS = {'core', 'blog', 'lms'}
+MANAGED_APPS = {'core', 'blog', 'lms', 'auth'}
 REDACTED_MODEL_FIELDS = {'password', 'otp_code_hash', 'password_hash', 'code_hash'}
 
 
@@ -279,7 +279,7 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
 
             rows = inlines_payload.get(mname) or []
             kept_ids = []
-            for row_data in rows:
+            for row_idx, row_data in enumerate(rows):
                 if row_data.get('_delete'):
                     if row_data.get('id'):
                         inline_model.objects.filter(pk=row_data['id'], **{fk_name: instance}).delete()
@@ -291,6 +291,18 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
                 setattr(child, fk_name, instance)
                 for inf in inline_model._meta.fields:
                     if inf.name in ('id', fk_name) or not getattr(inf, 'editable', True) or inf.name in REDACTED_MODEL_FIELDS:
+                        continue
+                    inline_file_key = f'__inline_{mname}_{row_idx}_{inf.name}'
+                    if inline_file_key in files:
+                        uploaded = files[inline_file_key]
+                        try:
+                            if isinstance(inf, ImageField):
+                                validate_image_file(uploaded)
+                            elif isinstance(inf, FileField):
+                                validate_document_file(uploaded)
+                        except ValidationError as exc:
+                            raise ValidationError({f'{mname}.{inf.name}': exc.messages})
+                        setattr(child, inf.name, uploaded)
                         continue
                     if inf.name in row_data:
                         val = _coerce_value(inf, row_data[inf.name])
@@ -380,6 +392,35 @@ class SuperuserSessionVerifyView(APIView):
         )
 
 
+def _build_filter_specs(model, model_admin) -> list[dict]:
+    """Generate facet filter dropdown options from Django ModelAdmin list_filter."""
+    specs = []
+    for raw_filter in getattr(model_admin, 'list_filter', ()):
+        if not isinstance(raw_filter, str) or '__' in raw_filter:
+            continue
+        try:
+            field = model._meta.get_field(raw_filter)
+        except FieldDoesNotExist:
+            continue
+        ftype = _field_type_label(field)
+        options = []
+        if getattr(field, 'choices', None):
+            options = [{'value': str(v), 'label': str(lbl)} for v, lbl in field.choices]
+        elif ftype == 'boolean':
+            options = [{'value': 'true', 'label': 'Yes'}, {'value': 'false', 'label': 'No'}]
+        elif isinstance(field, ForeignKey):
+            rel_qs = field.related_model.objects.all()[:50]
+            options = [{'value': str(item.pk), 'label': str(item)} for item in rel_qs]
+        if options:
+            specs.append({
+                'name': field.name,
+                'label': str(getattr(field, 'verbose_name', field.name)).title(),
+                'type': ftype,
+                'options': options,
+            })
+    return specs
+
+
 class AdminSchemaIndexView(APIView):
     """Returns sequential Django Admin model schemas, record counts, and Recent Actions."""
 
@@ -420,6 +461,7 @@ class AdminSchemaIndexView(APIView):
                 'list_editable': list(getattr(model_admin, 'list_editable', ())),
                 'search_fields': list(getattr(model_admin, 'search_fields', ())),
                 'list_filter': [str(f) for f in getattr(model_admin, 'list_filter', ())],
+                'filter_specs': _build_filter_specs(model, model_admin),
                 'date_hierarchy': getattr(model_admin, 'date_hierarchy', None),
                 'fields': _describe_fields(model, model_admin),
                 'inlines': inlines_meta,
@@ -718,6 +760,15 @@ class AdminBulkActionView(APIView):
         if model is Review and action in ('approve_selected_reviews', 'hide_selected_reviews'):
             approve = action == 'approve_selected_reviews'
             updated = qs.update(is_approved=approve, is_read=True)
+            return Response({'updated_count': updated}, status=status.HTTP_200_OK)
+
+        if (
+            model._meta.app_label == 'blog'
+            and model._meta.model_name == 'blogpost'
+            and action in ('publish_selected_posts', 'archive_selected_posts')
+        ):
+            new_status = 'published' if action == 'publish_selected_posts' else 'archived'
+            updated = qs.update(status=new_status)
             return Response({'updated_count': updated}, status=status.HTTP_200_OK)
 
         return Response({'detail': 'Unsupported bulk action.'}, status=status.HTTP_400_BAD_REQUEST)

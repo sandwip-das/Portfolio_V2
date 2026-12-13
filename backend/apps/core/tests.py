@@ -475,3 +475,87 @@ class CoreSecurityAuthAndCRMTests(TestCase):
                 storage.url('sample.png'),
                 'https://res.cloudinary.com/demo_cloud/image/upload/v1/sample.png',
             )
+
+    def test_hardening_csrf_cloudinary_raw_booking_email_and_crm_inlines(self):
+        # 1. Cloudinary raw storage preserves extensions for PDF/notebook files
+        storage = CloudinaryMediaStorage()
+        pdf_file = SimpleUploadedFile('resume.pdf', b'%PDF-1.4\n%test', content_type='application/pdf')
+        with patch('cloudinary.uploader.upload', return_value={'public_id': 'docs/resume.pdf'}) as mock_upload:
+            saved_id = storage._save('docs/resume.pdf', pdf_file)
+            self.assertEqual(saved_id, 'docs/resume.pdf')
+            self.assertEqual(mock_upload.call_args.kwargs['resource_type'], 'raw')
+            self.assertEqual(mock_upload.call_args.kwargs['public_id'], 'docs/resume.pdf')
+
+        with patch('cloudinary.utils.cloudinary_url', return_value=('https://res.cloudinary.com/demo/raw/upload/docs/resume.pdf', {})) as mock_url:
+            self.assertTrue(storage.url('docs/resume.pdf').endswith('docs/resume.pdf'))
+            self.assertEqual(mock_url.call_args.kwargs['resource_type'], 'raw')
+
+        # 2. Refresh & Logout enforce CSRF whenever pv2_refresh cookie is sent, even with decoy body
+        csrf_client = APIClient(enforce_csrf_checks=True)
+        login_resp = csrf_client.post(
+            '/api/v1/auth/login/',
+            {'identifier': 'learner@example.com', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            csrf_client.post('/api/v1/auth/refresh/', {'refresh': 'decoy'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            csrf_client.post('/api/v1/auth/logout/', {'refresh': 'decoy'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # 3. Public booking dispatches confirmation email to both owner and client
+        mail.outbox.clear()
+        tomorrow = timezone.localdate() + timedelta(days=3)
+        booking_resp = self.client.post(
+            '/api/v1/core/bookings/',
+            {
+                'service': self.service.pk,
+                'client_name': 'Alice Physicist',
+                'client_email': 'alice@example.com',
+                'date_from': tomorrow.isoformat(),
+                'date_to': tomorrow.isoformat(),
+                'time_from': '10:00:00',
+                'time_to': '11:00:00',
+                'additional_message': 'Quantum simulation consulting',
+            },
+            format='json',
+        )
+        self.assertEqual(booking_resp.status_code, status.HTTP_201_CREATED)
+        recipients = [addr for msg in mail.outbox for addr in msg.to]
+        self.assertIn('alice@example.com', recipients)
+        self.assertGreaterEqual(len(mail.outbox), 2)
+
+        # 4. Superuser Custom Admin CRM inline image upload & filter_specs & auth app exposure
+        self.client.force_authenticate(user=self.superuser)
+        schema_resp = self.client.get(f'{self.admin_prefix}schema/')
+        self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)
+        apps_schema = schema_resp.json()['apps']
+        self.assertIn('auth', apps_schema)
+        blog_post_schema = next(m for m in apps_schema['blog'] if m['model_name'] == 'blogpost')
+        self.assertTrue(len(blog_post_schema['filter_specs']) >= 1)
+
+        buf = BytesIO()
+        Image.new('RGB', (4, 4), color=(16, 185, 129)).save(buf, format='PNG')
+        buf.seek(0)
+        inline_img = SimpleUploadedFile('gallery.png', buf.read(), content_type='image/png')
+        proj_resp = self.client.post(
+            f'{self.admin_prefix}models/core/project/',
+            {
+                '_payload': json.dumps({
+                    'settings': self.site_settings.pk,
+                    'title': 'Inline Upload Project',
+                    'slug': 'inline-upload-project',
+                    'description': 'Testing inline multipart image upload.',
+                    '_inlines': {'projectimage': [{'caption': 'Diagram 1', 'display_order': 1}]},
+                }),
+                '__inline_projectimage_0_image': inline_img,
+            },
+            format='multipart',
+        )
+        self.assertEqual(proj_resp.status_code, status.HTTP_201_CREATED)
+        proj = Project.objects.get(slug='inline-upload-project')
+        self.assertEqual(proj.gallery_images.count(), 1)

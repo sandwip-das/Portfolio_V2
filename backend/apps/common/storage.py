@@ -28,6 +28,9 @@ def configure_cloudinary_from_env() -> bool:
     return False
 
 
+RAW_EXTENSIONS = {'.pdf', '.ipynb', '.txt', '.md', '.csv', '.json', '.zip'}
+
+
 @deconstructible
 class CloudinaryMediaStorage(Storage):
     """Stores uploaded images and files securely on Cloudinary CDN."""
@@ -35,9 +38,10 @@ class CloudinaryMediaStorage(Storage):
     def _save(self, name, content):
         configure_cloudinary_from_env()
         clean_name = name.lstrip('/').replace('\\', '/')
-        public_id = os.path.splitext(clean_name)[0]
         ext = os.path.splitext(clean_name)[1].lower()
-        resource_type = 'raw' if ext in ('.pdf', '.ipynb', '.txt', '.csv', '.json', '.zip') else 'image'
+        resource_type = 'raw' if ext in RAW_EXTENSIONS else 'image'
+        # Keep extension in public_id for raw assets so url() and delete() preserve resource_type='raw'
+        public_id = clean_name if resource_type == 'raw' else os.path.splitext(clean_name)[0]
 
         content.seek(0)
         result = cloudinary.uploader.upload(
@@ -56,7 +60,7 @@ class CloudinaryMediaStorage(Storage):
         if str(name).startswith(('http://', 'https://')):
             return str(name)
         ext = os.path.splitext(str(name))[1].lower()
-        resource_type = 'raw' if ext in ('.pdf', '.ipynb', '.txt', '.csv', '.json', '.zip') else 'image'
+        resource_type = 'raw' if ext in RAW_EXTENSIONS else 'image'
         url, _ = cloudinary.utils.cloudinary_url(name, resource_type=resource_type, secure=True)
         return url
 
@@ -66,7 +70,9 @@ class CloudinaryMediaStorage(Storage):
     def delete(self, name):
         configure_cloudinary_from_env()
         if name:
-            cloudinary.uploader.destroy(name, invalidate=True)
+            ext = os.path.splitext(str(name))[1].lower()
+            resource_type = 'raw' if ext in RAW_EXTENSIONS else 'image'
+            cloudinary.uploader.destroy(name, resource_type=resource_type, invalidate=True)
 
     def size(self, name):
         return 0

@@ -225,9 +225,9 @@ class RefreshTokenView(APIView):
     def post(self, request):
         cookie_name = settings.SIMPLE_JWT.get('AUTH_COOKIE_REFRESH', 'pv2_refresh')
         cookie_refresh = request.COOKIES.get(cookie_name)
-        raw_refresh = cookie_refresh or request.data.get('refresh')
-        if cookie_refresh and not request.data.get('refresh'):
+        if cookie_refresh:
             _enforce_csrf(request)
+        raw_refresh = cookie_refresh or request.data.get('refresh')
         if not raw_refresh:
             return Response({'detail': 'Refresh token missing.'}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -256,9 +256,9 @@ class LogoutView(APIView):
     def post(self, request):
         cookie_name = settings.SIMPLE_JWT.get('AUTH_COOKIE_REFRESH', 'pv2_refresh')
         cookie_refresh = request.COOKIES.get(cookie_name)
-        raw_refresh = cookie_refresh or request.data.get('refresh')
-        if cookie_refresh and not request.data.get('refresh'):
+        if cookie_refresh:
             _enforce_csrf(request)
+        raw_refresh = cookie_refresh or request.data.get('refresh')
         if raw_refresh:
             try:
                 token = RefreshToken(raw_refresh)
