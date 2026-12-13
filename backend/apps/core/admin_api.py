@@ -196,6 +196,12 @@ def _coerce_value(field, raw_val):
         if raw_val in ('', None):
             return None if field.null else 0
         return int(raw_val)
+    if ftype == 'decimal':
+        from decimal import Decimal
+
+        if raw_val in ('', None):
+            return None if field.null else Decimal('0.00')
+        return Decimal(str(raw_val))
     if ftype == 'date' and isinstance(raw_val, str):
         return parse_date(raw_val) if raw_val else None
     if ftype == 'datetime' and isinstance(raw_val, str):
@@ -733,6 +739,12 @@ class AdminNotificationBellView(APIView):
         unread_reviews = Review.objects.filter(is_read=False).count()
         unapproved_reviews = Review.objects.filter(is_approved=False).count()
 
+        from apps.lms.models import AssessmentAttempt
+
+        pending_exam_reviews = AssessmentAttempt.objects.filter(
+            grading_status=AssessmentAttempt.GradingStatus.PENDING_REVIEW
+        ).count()
+
         conflict_bookings = sum(
             1 for b in ServiceBooking.objects.filter(status=ServiceBooking.Status.PENDING)
             if b.get_conflicting_bookings().exists()
@@ -740,13 +752,14 @@ class AdminNotificationBellView(APIView):
 
         return Response(
             {
-                'total_unread': unread_bookings + unread_contacts + unread_reviews,
+                'total_unread': unread_bookings + unread_contacts + unread_reviews + pending_exam_reviews,
                 'unread_bookings': unread_bookings,
                 'pending_bookings': pending_bookings,
                 'booking_conflicts': conflict_bookings,
                 'unread_contacts': unread_contacts,
                 'unread_reviews': unread_reviews,
                 'unapproved_reviews': unapproved_reviews,
+                'pending_exam_reviews': pending_exam_reviews,
             },
             status=status.HTTP_200_OK,
         )

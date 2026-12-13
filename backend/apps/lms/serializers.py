@@ -118,11 +118,37 @@ class CourseSummarySerializer(serializers.ModelSerializer):
         return False
 
 
+class AssessmentOutlineSerializer(serializers.ModelSerializer):
+    """Zero-leak assessment outline shown inside course navigation pane."""
+
+    class Meta:
+        model = Assessment
+        fields = [
+            'id',
+            'module',
+            'lesson',
+            'title',
+            'assessment_type',
+            'access_level',
+            'total_marks',
+            'pass_percentage',
+            'questions_per_attempt',
+            'max_attempts',
+            'requires_manual_review',
+            'time_limit_minutes',
+        ]
+
+
 class CourseDetailSerializer(CourseSummarySerializer):
     modules = ModuleOutlineSerializer(many=True, read_only=True)
+    assessments = serializers.SerializerMethodField()
 
     class Meta(CourseSummarySerializer.Meta):
-        fields = CourseSummarySerializer.Meta.fields + ['overview', 'seo_meta_description', 'modules']
+        fields = CourseSummarySerializer.Meta.fields + ['overview', 'seo_meta_description', 'modules', 'assessments']
+
+    def get_assessments(self, obj):
+        qs = obj.assessments.filter(is_published=True).order_by('display_order', 'id')
+        return AssessmentOutlineSerializer(qs, many=True).data
 
 
 class LessonImageSerializer(serializers.ModelSerializer):
