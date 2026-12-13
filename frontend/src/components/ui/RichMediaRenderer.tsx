@@ -128,19 +128,30 @@ export function CodeSnippetCard({ title, code }: { title?: string; code: string 
   );
 }
 
+function injectHeadingAnchors(htmlChunk: string, baseOffset: number): string {
+  let localCount = baseOffset;
+  return htmlChunk.replace(/<(h2|h3)([^>]*)>/gi, (_, tag: string, attrs: string) => {
+    localCount += 1;
+    if (/id\s*=/.test(attrs)) return `<${tag}${attrs}>`;
+    return `<${tag}${attrs} id="sec-${localCount}">`;
+  });
+}
+
 export function RichMediaRenderer({
   html,
   images = [],
   enableMath = true,
   enableDropCap = false,
+  lineHeightClass = "",
 }: {
   html: string;
   images?: PositionedImageDTO[];
   enableMath?: boolean;
   enableDropCap?: boolean;
+  lineHeightClass?: string;
 }) {
   const paragraphs = useMemo(() => {
-    const raw = html.split(/(?<=<\/p>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+    const raw = html.split(/(?<=<\/p>|<\/h2>|<\/h3>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
     return raw.length ? raw : [html];
   }, [html]);
 
@@ -156,10 +167,11 @@ export function RichMediaRenderer({
   }, [images]);
 
   return (
-    <div className="prose-reading clearfix">
+    <div className={`prose-reading clearfix ${lineHeightClass}`}>
       {paragraphs.map((chunk, idx) => {
         const paraIndex = idx + 1;
-        const processed = enableMath ? renderMathInHtml(chunk) : chunk;
+        const anchored = injectHeadingAnchors(chunk, idx * 10);
+        const processed = enableMath ? renderMathInHtml(anchored) : anchored;
         const slotImages = imagesBySlot.get(paraIndex) || [];
 
         return (

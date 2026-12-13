@@ -230,7 +230,55 @@ class LMSLessonDetailView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        return Response(LessonDetailSerializer(lesson, context={'request': request}).data, status=status.HTTP_200_OK)
+        payload = LessonDetailSerializer(lesson, context={'request': request}).data
+        prog = LessonProgress.objects.filter(user=request.user, lesson=lesson).first()
+        bm = LessonBookmark.objects.filter(user=request.user, lesson=lesson).first()
+        payload['is_completed'] = bool(prog and prog.is_completed)
+        payload['video_watched_seconds'] = prog.video_watched_seconds if prog else 0
+        payload['is_bookmarked'] = bm is not None
+        payload['personal_note'] = bm.personal_note if bm else ''
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+class LMSLessonBookmarkView(APIView):
+    """Creates/updates a learner bookmark and personal study note on a lesson topic."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, lesson_id: int):
+        lesson = Lesson.objects.filter(pk=lesson_id, is_published=True).first()
+        if not lesson:
+            return Response({'detail': 'Topic not found.'}, status=status.HTTP_404_NOT_FOUND)
+        note = sanitize_plain_text(str(request.data.get('personal_note', '')))
+        bm, _ = LessonBookmark.objects.update_or_create(
+            user=request.user,
+            lesson=lesson,
+            defaults={'personal_note': note},
+        )
+        return Response({'is_bookmarked': True, 'personal_note': bm.personal_note}, status=status.HTTP_200_OK)
+
+    def delete(self, request, lesson_id: int):
+        LessonBookmark.objects.filter(user=request.user, lesson_id=lesson_id).delete()
+        return Response({'is_bookmarked': False, 'personal_note': ''}, status=status.HTTP_200_OK)
+
+
+class LMSLessonVideoProgressView(APIView):
+    """Persists YouTube playback progress cleanly in LessonProgress."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, lesson_id: int):
+        lesson = Lesson.objects.filter(pk=lesson_id, is_published=True).first()
+        if not lesson:
+            return Response({'detail': 'Topic not found.'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            seconds = max(0, int(request.data.get('video_watched_seconds', 0)))
+        except (TypeError, ValueError):
+            seconds = 0
+        prog, _ = LessonProgress.objects.get_or_create(user=request.user, lesson=lesson)
+        prog.video_watched_seconds = max(prog.video_watched_seconds, seconds)
+        prog.save(update_fields=['video_watched_seconds', 'updated_at'])
+        return Response({'video_watched_seconds': prog.video_watched_seconds}, status=status.HTTP_200_OK)
 
 
 class LMSLessonCompleteView(APIView):
@@ -939,4 +987,4 @@ class LMSCertificateVerifyView(APIView):
         )
         if not cert:
             return Response({'detail': 'Certificate not found or revoked.'}, status=status.HTTP_404_NOT_FOUND)
-        return Response(CertificatePublicSerializer(cert).data, status=status.HTTP_200_OK)
+        return Response(CertificatePublicSerializer(cert, context={'request': request}).data, status=status.HTTP_200_OK)

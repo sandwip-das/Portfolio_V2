@@ -2,9 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, MessageSquare, Search, ThumbsUp } from "lucide-react";
+import { ArrowLeft, Bookmark, BookOpen, MessageSquare, Search, ThumbsUp } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { apiRequest } from "@/lib/clientApi";
 import type { BlogPostSummary, BlogSiteSettings } from "@/lib/types";
 import { setAuthModalOpen, useAppDispatch, useAppSelector } from "@/store/store";
 
@@ -25,9 +26,26 @@ export function BlogCatalogClient({
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [savedPosts, setSavedPosts] = useState<BlogPostSummary[]>([]);
 
+  const handleToggleSavedTab = async () => {
+    if (!user) {
+      dispatch(setAuthModalOpen(true));
+      return;
+    }
+    if (!showSavedOnly) {
+      const res = await apiRequest<BlogPostSummary[]>("/api/v1/blog/bookmarks/");
+      if (res.ok) setSavedPosts(res.data || []);
+      setShowSavedOnly(true);
+    } else {
+      setShowSavedOnly(false);
+    }
+  };
+
+  const activePool = showSavedOnly ? savedPosts : initialPosts;
   const filtered = useMemo(() => {
-    return initialPosts.filter((p) => {
+    return activePool.filter((p) => {
       const qMatch =
         !query.trim() ||
         p.title.toLowerCase().includes(query.toLowerCase()) ||
@@ -36,7 +54,7 @@ export function BlogCatalogClient({
       const tMatch = !selectedTag || p.tags.some((t) => t.slug === selectedTag);
       return qMatch && cMatch && tMatch;
     });
-  }, [initialPosts, query, selectedCategory, selectedTag]);
+  }, [activePool, query, selectedCategory, selectedTag]);
 
   return (
     <div className="min-h-screen">
@@ -90,14 +108,28 @@ export function BlogCatalogClient({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setSelectedCategory("")}
+              onClick={() => {
+                setShowSavedOnly(false);
+                setSelectedCategory("");
+              }}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                !selectedCategory
+                !selectedCategory && !showSavedOnly
                   ? "bg-orange-500 text-white"
                   : "border border-[var(--border-subtle)] text-[var(--text-muted)]"
               }`}
             >
               All Categories
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleToggleSavedTab()}
+              className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                showSavedOnly
+                  ? "bg-emerald-600 text-white"
+                  : "border border-[var(--border-subtle)] text-[var(--text-muted)]"
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5" /> Saved Articles
             </button>
             {categories.map((cat) => (
               <button
