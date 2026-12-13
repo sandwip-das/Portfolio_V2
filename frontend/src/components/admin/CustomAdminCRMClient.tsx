@@ -519,7 +519,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4">
           <button
             type="button"
             onClick={() => {
@@ -571,7 +571,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
         </div>
       )}
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-3 py-5 sm:px-4 lg:grid-cols-12">
         <aside className="space-y-4 lg:col-span-3">
           <GlassCard className="space-y-4 p-4">
             {schema &&

@@ -10,7 +10,7 @@ export default async function LMSPlaygroundPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={bootstrap?.site_settings ?? null} courses={bootstrap?.featured_courses ?? []} />
-      <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] space-y-4 px-3 py-6 sm:px-4">
         <h1 className="text-2xl font-bold text-[var(--text-heading)]">
           Interactive Python Scientific & Physics Playground
         </h1>

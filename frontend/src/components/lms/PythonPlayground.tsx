@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play, RotateCcw, Server, Cpu } from "lucide-react";
 import { GlossyButton } from "@/components/ui/GlassPrimitives";
 import { apiRequest } from "@/lib/clientApi";
@@ -13,12 +13,14 @@ declare global {
       loadPackage?: (names: string | string[]) => Promise<void>;
       loadPackagesFromImports?: (code: string) => Promise<void>;
       setStdout: (opts: { batched: (msg: string) => void }) => void;
+      setStderr?: (opts: { batched: (msg: string) => void }) => void;
     }>;
     __pv2PyodideInstance?: {
       runPythonAsync: (code: string) => Promise<unknown>;
       loadPackage?: (names: string | string[]) => Promise<void>;
       loadPackagesFromImports?: (code: string) => Promise<void>;
       setStdout: (opts: { batched: (msg: string) => void }) => void;
+      setStderr?: (opts: { batched: (msg: string) => void }) => void;
     };
   }
 }
@@ -32,25 +34,45 @@ export function PythonPlayground({
   const user = useAppSelector((s) => s.auth.user);
 
   const [code, setCode] = useState(initialCode);
-  const [mode, setMode] = useState<"sandbox" | "pyodide">("sandbox");
+  const [mode, setMode] = useState<"sandbox" | "pyodide">(user ? "sandbox" : "pyodide");
   const [mobilePane, setMobilePane] = useState<"editor" | "output">("editor");
   const [stdout, setStdout] = useState("");
   const [stderr, setStderr] = useState("");
   const [plots, setPlots] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
 
+  useEffect(() => {
+    setCode(initialCode);
+  }, [initialCode]);
+
+  useEffect(() => {
+    if (user) {
+      setMode("sandbox");
+    }
+  }, [user]);
+
   const runServerSandbox = async () => {
     if (!user) {
+      setStderr("Sign in to run code on the Server Sandbox (or switch to Browser WASM).");
       dispatch(setAuthModalOpen(true));
       return;
     }
-    const res = await apiRequest<{ ok: boolean; stdout: string; stderr: string; plots: string[] }>(
+    const res = await apiRequest<{ ok: boolean; stdout?: string; stderr?: string; plots?: string[]; detail?: string }>(
       "/api/v1/lms/playground/execute/",
       { method: "POST", body: JSON.stringify({ code, runtime_identifier: "python3-scientific" }) }
     );
+    if (!res.ok) {
+      if (res.status === 401) dispatch(setAuthModalOpen(true));
+      setStdout("");
+      setPlots([]);
+      setStderr(res.data.detail || res.data.stderr || `Execution failed (${res.status}).`);
+      setMobilePane("output");
+      return;
+    }
     setStdout(res.data.stdout || "");
     setStderr(res.data.stderr || "");
     setPlots(res.data.plots || []);
+    setMobilePane("output");
   };
 
   const runPyodide = async () => {
@@ -73,8 +95,10 @@ export function PythonPlayground({
       if (py.loadPackagesFromImports) {
         await py.loadPackagesFromImports(code);
       }
-      const chunks: string[] = [];
-      py.setStdout({ batched: (m) => chunks.push(m) });
+      const outChunks: string[] = [];
+      const errChunks: string[] = [];
+      py.setStdout({ batched: (m) => outChunks.push(m) });
+      py.setStderr?.({ batched: (m) => errChunks.push(m) });
 
       const wrappedCode = `
 import base64 as _pv2_b64
@@ -100,11 +124,13 @@ if _pv2_plt is not None:
       await py.runPythonAsync(wrappedCode);
       const encodedPlots = (await py.runPythonAsync("import json as _j; _j.dumps(_pv2_plot_list)")) as string;
       const parsedPlots = JSON.parse(encodedPlots || "[]") as string[];
-      setStdout(chunks.join("\n"));
-      setStderr("");
+      setStdout(outChunks.join("\n"));
+      setStderr(errChunks.join("\n"));
       setPlots(parsedPlots);
       setMobilePane("output");
     } catch (err) {
+      setStdout("");
+      setPlots([]);
       setStderr(err instanceof Error ? err.message : "Pyodide execution failed.");
       setMobilePane("output");
     }
@@ -112,19 +138,20 @@ if _pv2_plt is not None:
 
   const handleRun = async () => {
     setRunning(true);
+    setStdout("");
     setStderr("");
+    setPlots([]);
     if (mode === "pyodide") {
       await runPyodide();
     } else {
       await runServerSandbox();
-      setMobilePane("output");
     }
     setRunning(false);
   };
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2.5 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
             Python 3 Scientific Stack
@@ -151,10 +178,26 @@ if _pv2_plt is not None:
           </div>
         </div>
         <div className="flex gap-2">
-          <GlossyButton variant="secondary" onClick={() => setCode(initialCode)} className="min-h-[36px] px-3 py-1 text-xs">
+          <GlossyButton
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setCode(initialCode);
+              setStdout("");
+              setStderr("");
+              setPlots([]);
+            }}
+            className="min-h-[36px] px-3 py-1 text-xs"
+          >
             <RotateCcw className="h-3.5 w-3.5" /> Reset
           </GlossyButton>
-          <GlossyButton variant="emerald" onClick={handleRun} disabled={running} className="min-h-[36px] px-4 py-1 text-xs">
+          <GlossyButton
+            type="button"
+            variant="emerald"
+            onClick={() => void handleRun()}
+            disabled={running}
+            className="min-h-[36px] px-4 py-1 text-xs"
+          >
             <Play className="h-3.5 w-3.5" />
             <span>{running ? "Running..." : "Run Code"}</span>
           </GlossyButton>

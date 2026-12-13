@@ -72,7 +72,8 @@ export function AssessmentRunnerPanel({
 
   const [selectedMcq, setSelectedMcq] = useState<Record<number, number>>({});
   const [codeInputs, setCodeInputs] = useState<Record<number, string>>({});
-  const [codeOutputs, setCodeOutputs] = useState<Record<number, string>>({});
+  const [codeOutputs, setCodeOutputs] = useState<Record<number, { ok: boolean; text: string }>>({});
+  const [runningQuestionId, setRunningQuestionId] = useState<number | null>(null);
   const [writtenInputs, setWrittenInputs] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmittedResult | null>(null);
@@ -81,6 +82,9 @@ export function AssessmentRunnerPanel({
     setErrorMsg("");
     setIsLocked(false);
     setResult(null);
+    setSelectedMcq({});
+    setCodeOutputs({});
+    setWrittenInputs({});
     const res = await apiRequest<LoadedAssessment & { detail?: string }>(
       `/api/v1/lms/assessments/${assessmentId}/`
     );
@@ -108,20 +112,31 @@ export function AssessmentRunnerPanel({
   }, [assessmentId]);
 
   const runCodingTest = async (questionId: number) => {
+    setRunningQuestionId(questionId);
     const code = codeInputs[questionId] || "";
-    const res = await apiRequest<{ ok: boolean; stdout: string; stderr: string }>(
+    const res = await apiRequest<{ ok: boolean; stdout?: string; stderr?: string; detail?: string }>(
       "/api/v1/lms/playground/execute/",
       { method: "POST", body: JSON.stringify({ code }) }
     );
-    setCodeOutputs({
-      ...codeOutputs,
-      [questionId]: res.data.stdout || res.data.stderr || "Executed with no output.",
-    });
+    setRunningQuestionId(null);
+    if (!res.ok) {
+      setCodeOutputs((prev) => ({
+        ...prev,
+        [questionId]: { ok: false, text: res.data.detail || res.data.stderr || `Execution error (${res.status}).` },
+      }));
+      return;
+    }
+    const combined = [res.data.stdout, res.data.stderr].filter(Boolean).join("\n");
+    setCodeOutputs((prev) => ({
+      ...prev,
+      [questionId]: { ok: !res.data.stderr, text: combined || "Executed with no output." },
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loaded) return;
+    setErrorMsg("");
     setSubmitting(true);
     const answers = loaded.questions.map((q) => {
       if (q.question_format === "mcq") {
@@ -131,7 +146,7 @@ export function AssessmentRunnerPanel({
         return {
           question_id: q.id,
           submitted_code: codeInputs[q.id] || "",
-          execution_output: codeOutputs[q.id] || "",
+          execution_output: codeOutputs[q.id]?.text || "",
         };
       }
       return { question_id: q.id, written_response: writtenInputs[q.id] || "" };
@@ -189,6 +204,12 @@ export function AssessmentRunnerPanel({
           </span>
         </div>
       </div>
+
+      {errorMsg && (
+        <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300">
+          {errorMsg}
+        </p>
+      )}
 
       {result ? (
         <div className="space-y-5">
@@ -319,13 +340,24 @@ export function AssessmentRunnerPanel({
                     className="glossy-field w-full rounded-xl p-3 font-mono text-xs"
                   />
                   <div className="flex items-center gap-2">
-                    <GlossyButton type="button" variant="emerald" onClick={() => void runCodingTest(q.id)} className="px-3 py-1.5 text-xs">
-                      <Play className="h-3.5 w-3.5" /> Test Python Output
+                    <GlossyButton
+                      type="button"
+                      variant="emerald"
+                      disabled={runningQuestionId === q.id}
+                      onClick={() => void runCodingTest(q.id)}
+                      className="px-3 py-1.5 text-xs"
+                    >
+                      <Play className="h-3.5 w-3.5" />{" "}
+                      {runningQuestionId === q.id ? "Running..." : "Test Python Output"}
                     </GlossyButton>
                   </div>
                   {codeOutputs[q.id] && (
-                    <pre className="rounded-xl bg-black/50 p-3 font-mono text-xs text-emerald-300">
-                      {codeOutputs[q.id]}
+                    <pre
+                      className={`overflow-x-auto whitespace-pre-wrap rounded-xl bg-black/50 p-3 font-mono text-xs ${
+                        codeOutputs[q.id].ok ? "text-emerald-300" : "text-rose-300"
+                      }`}
+                    >
+                      {codeOutputs[q.id].text}
                     </pre>
                   )}
                 </div>

@@ -40,6 +40,21 @@ declare global {
   }
 }
 
+function extractAuthError(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const obj = data as Record<string, unknown>;
+  if (typeof obj.detail === "string" && obj.detail) return obj.detail;
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (Array.isArray(v) && v.length > 0) {
+      parts.push(`${k}: ${String(v[0])}`);
+    } else if (typeof v === "string" && v) {
+      parts.push(v);
+    }
+  }
+  return parts.length ? parts.join(" • ") : fallback;
+}
+
 export function AuthGateModal() {
   const dispatch = useAppDispatch();
   const open = useAppSelector((s) => s.auth.authModalOpen);
@@ -63,6 +78,12 @@ export function AuthGateModal() {
     setStatusMsg("");
     dispatch(setAuthModalOpen(false));
   }, [dispatch]);
+
+  const switchMode = (nextMode: AuthMode) => {
+    setErrorMsg("");
+    setStatusMsg("");
+    setMode(nextMode);
+  };
 
   const exchangeOAuthToken = useCallback(
     async (provider: "google" | "facebook", token: string) => {
@@ -202,7 +223,7 @@ export function AuthGateModal() {
       dispatch(setUser(res.data.user));
       close();
     } else {
-      setErrorMsg(res.data.detail || "Invalid credentials.");
+      setErrorMsg(extractAuthError(res.data, "Invalid credentials."));
     }
   };
 
@@ -223,7 +244,7 @@ export function AuthGateModal() {
       setStatusMsg(`A 6-digit OTP was sent to ${email}.`);
       setMode("verify_otp");
     } else {
-      setErrorMsg(res.data.detail || "Unable to register. Check email/password.");
+      setErrorMsg(extractAuthError(res.data, "Unable to register. Check email/password."));
     }
   };
 
@@ -240,7 +261,7 @@ export function AuthGateModal() {
       dispatch(setUser(res.data.user));
       close();
     } else {
-      setErrorMsg(res.data.detail || "Invalid or expired OTP.");
+      setErrorMsg(extractAuthError(res.data, "Invalid or expired OTP."));
     }
   };
 
@@ -286,7 +307,7 @@ export function AuthGateModal() {
       setStatusMsg("Password updated. Please sign in.");
       setMode("login");
     } else {
-      setErrorMsg(res.data.detail || "Invalid reset code or weak password.");
+      setErrorMsg(extractAuthError(res.data, "Invalid reset code or weak password."));
     }
   };
 
@@ -334,10 +355,10 @@ export function AuthGateModal() {
             {busy ? "Signing In..." : "Sign In"}
           </GlossyButton>
           <div className="flex flex-wrap justify-between gap-2 text-xs text-[var(--text-muted)]">
-            <button type="button" onClick={() => setMode("register")} className="hover:text-orange-400">
+            <button type="button" onClick={() => switchMode("register")} className="hover:text-orange-400">
               Need an account? Sign Up
             </button>
-            <button type="button" onClick={() => setMode("forgot")} className="hover:text-orange-400">
+            <button type="button" onClick={() => switchMode("forgot")} className="hover:text-orange-400">
               Forgot Password?
             </button>
           </div>
@@ -359,7 +380,7 @@ export function AuthGateModal() {
           <GlossyButton type="submit" disabled={busy} className="w-full">
             {busy ? "Sending OTP..." : "Register & Send OTP"}
           </GlossyButton>
-          <button type="button" onClick={() => setMode("login")} className="text-xs text-[var(--text-muted)] hover:text-orange-400">
+          <button type="button" onClick={() => switchMode("login")} className="text-xs text-[var(--text-muted)] hover:text-orange-400">
             Already registered? Sign In
           </button>
         </form>

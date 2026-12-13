@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ScopedThemeWrapper } from "@/components/ui/ThemeToggle";
+import { resolveLMSTitle } from "@/lib/branding";
 import { fetchLMSBootstrap } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const data = await fetchLMSBootstrap();
   return {
-    title: data?.site_settings.lms_title || "Python Scientific & Physics LMS",
+    title: resolveLMSTitle(data?.site_settings.lms_title),
     description: data?.site_settings.hero_subtitle || "Python, AI, and Physics Learning Portal",
   };
 }

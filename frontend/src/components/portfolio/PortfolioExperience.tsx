@@ -22,6 +22,7 @@ import {
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal, SliderCarousel, ThreeDotMenu } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
+import { resolveBlogTitle, resolveLMSTitle } from "@/lib/branding";
 import type {
   BlogPostSummary,
   CoreBootstrapResponse,
@@ -159,7 +160,7 @@ export function PortfolioExperience({
       setBookingService(null);
       showToast(res.data.detail || "Booking submitted!");
     } else {
-      showToast("Please check booking dates and time fields.");
+      showToast(res.data.detail || "Please check booking dates and time fields.");
     }
   };
 
@@ -173,7 +174,7 @@ export function PortfolioExperience({
       setReviewOpen(false);
       showToast(res.data.detail || "Review submitted for approval!");
     } else {
-      showToast("Unable to submit review.");
+      showToast(res.data.detail || "Unable to submit review.");
     }
   };
 
@@ -187,17 +188,21 @@ export function PortfolioExperience({
       setContactForm({ sender_name: "", sender_email: "", sender_phone: "", subject: "", message: "" });
       showToast(res.data.detail || "Message sent!");
     } else {
-      showToast("Failed to send message. Please check fields.");
+      showToast(res.data.detail || "Failed to send message. Please check fields.");
     }
   };
 
   const handleRunTeaser = async () => {
     if (user) {
       setTeaserOut("Running inside Server Python Scientific Sandbox...");
-      const res = await apiRequest<{ ok: boolean; stdout: string; stderr: string }>(
+      const res = await apiRequest<{ ok: boolean; stdout?: string; stderr?: string; detail?: string }>(
         "/api/v1/lms/playground/execute/",
         { method: "POST", body: JSON.stringify({ code: teaserCode }) }
       );
+      if (!res.ok) {
+        setTeaserOut(res.data.detail || res.data.stderr || `Execution error (${res.status}).`);
+        return;
+      }
       setTeaserOut(res.data.stdout || res.data.stderr || "Completed with no output.");
       return;
     }
@@ -654,7 +659,7 @@ export function PortfolioExperience({
       </div>
 
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-3 py-3 sm:px-4">
           <a href="#home" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-orange-400">
             {settings?.logo && <img src={settings.logo} alt={settings.brand_name} className="h-8 w-8 rounded-lg object-cover" />}
             <span>{settings?.nav_name || "Portfolio"}</span>
@@ -663,7 +668,13 @@ export function PortfolioExperience({
           <nav className="hidden items-center gap-1 lg:flex">
             {menus.map((item) => {
               const href =
-                item.target_type === "section" ? `#${item.target_identifier}` : item.target_identifier;
+                item.target_type === "section"
+                  ? `#${item.target_identifier}`
+                  : item.target_identifier === "/blog"
+                  ? blogUrl("")
+                  : item.target_identifier === "/lms"
+                  ? lmsUrl("")
+                  : item.target_identifier;
               const isActive = item.target_type === "section" && activeSection === item.target_identifier;
               return (
                 <a
@@ -690,7 +701,7 @@ export function PortfolioExperience({
                 actions={[
                   { label: `My Profile (${user.username})`, onClick: () => (window.location.href = "/profile") },
                   { label: "LMS My Progress", onClick: () => window.open(lmsUrl("/my-progress"), "_blank") },
-                  { label: "Saved Blogs", onClick: () => window.open(blogUrl(""), "_blank") },
+                  { label: "Saved Blogs", onClick: () => window.open(blogUrl("?saved=1"), "_blank") },
                   { label: "Sign Out", onClick: handleSignOut, danger: true },
                 ]}
               />
@@ -714,10 +725,19 @@ export function PortfolioExperience({
         {mobileMenuOpen && (
           <div className="border-t border-white/10 bg-slate-900/95 px-4 py-3 lg:hidden">
             <div className="grid grid-cols-2 gap-2">
-              {menus.map((item) => (
+              {menus.map((item) => {
+                const mobileHref =
+                  item.target_type === "section"
+                    ? `#${item.target_identifier}`
+                    : item.target_identifier === "/blog"
+                    ? blogUrl("")
+                    : item.target_identifier === "/lms"
+                    ? lmsUrl("")
+                    : item.target_identifier;
+                return (
                 <a
                   key={item.id}
-                  href={item.target_type === "section" ? `#${item.target_identifier}` : item.target_identifier}
+                  href={mobileHref}
                   target={item.open_in_new_tab ? "_blank" : undefined}
                   rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
@@ -726,7 +746,8 @@ export function PortfolioExperience({
                   <span>{item.name}</span>
                   {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
                 </a>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -738,7 +759,7 @@ export function PortfolioExperience({
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl space-y-20 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] space-y-16 px-3 py-8 sm:px-4">
         {orderedIds
           .filter((id) => id !== "contact")
           .map((id) => sectionNodes[id])}
@@ -748,7 +769,7 @@ export function PortfolioExperience({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-2xl font-bold text-white sm:text-3xl">
-                {settings?.blog_preview_title || "Technical Blog"}
+                {resolveBlogTitle(settings?.blog_preview_title)}
               </h2>
               <p className="text-sm text-slate-400">{settings?.blog_preview_description}</p>
             </div>
@@ -789,6 +810,9 @@ export function PortfolioExperience({
               ))}
             </SliderCarousel>
           )}
+          {filteredBlogPosts.length === 0 && blogSearch.trim() && (
+            <p className="text-xs text-slate-400">No blog preview articles match &ldquo;{blogSearch}&rdquo;.</p>
+          )}
         </section>
 
         {/* LMS PREVIEW & LIVE PYTHON TEASER */}
@@ -796,7 +820,7 @@ export function PortfolioExperience({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-2xl font-bold text-white sm:text-3xl">
-                {settings?.lms_preview_title || "Python & Scientific LMS"}
+                {resolveLMSTitle(settings?.lms_preview_title)}
               </h2>
               <p className="text-sm text-slate-400">{settings?.lms_preview_description}</p>
             </div>
@@ -846,7 +870,7 @@ export function PortfolioExperience({
       </main>
 
       <footer className="mt-16 border-t border-white/10 py-8 text-center text-xs text-slate-400">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-3 sm:px-4">
           <span>{settings?.footer_copyright || "Portfolio V2"}</span>
           <div className="flex gap-4">
             {(bootstrap?.social_links ?? []).map((s) => (

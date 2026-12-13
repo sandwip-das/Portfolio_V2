@@ -1,6 +1,8 @@
-import { Award, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Award, CheckCircle2 } from "lucide-react";
 import { PrintCertificateButton } from "@/components/lms/PrintCertificateButton";
-import { GlassCard } from "@/components/ui/GlassPrimitives";
+import { GlassCard, GlossyButton } from "@/components/ui/GlassPrimitives";
+import { resolveLMSTitle } from "@/lib/branding";
 import { safeServerGet } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
@@ -29,21 +31,30 @@ export default async function CertificateVerifyPage({
   const cert = await safeServerGet<CertificateData>(`/api/v1/lms/verify/${encodeURIComponent(code)}/`);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-12">
+    <main className="mx-auto w-full max-w-5xl space-y-6 px-3 py-8 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Link href="/lms">
+          <GlossyButton variant="secondary" className="min-h-[38px] px-3 py-1.5 text-xs">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Learn with Sandwip
+          </GlossyButton>
+        </Link>
+        {cert && <PrintCertificateButton />}
+      </div>
+
       {!cert ? (
-        <GlassCard className="text-center">
+        <GlassCard className="space-y-4 text-center">
           <h1 className="text-xl font-bold text-rose-400">Certificate Not Found or Revoked</h1>
+          <Link href="/lms">
+            <GlossyButton>Browse Courses</GlossyButton>
+          </Link>
         </GlassCard>
       ) : (
         <>
-          <div className="flex justify-end">
-            <PrintCertificateButton />
-          </div>
-          <GlassCard className="space-y-6 border-2 border-emerald-500/40 p-8 text-center print:border-slate-800 print:bg-white print:text-slate-900">
+          <GlassCard className="space-y-6 border-2 border-emerald-500/40 p-6 sm:p-8 text-center print:border-slate-800 print:bg-white print:text-slate-900">
             <div className="flex flex-col items-center gap-2">
               <Award className="h-14 w-14 text-amber-400" />
               <p className="text-sm font-bold uppercase tracking-widest text-orange-400">
-                {cert.academy_name || "Scientific Computing Academy"}
+                {resolveLMSTitle(cert.academy_name)}
               </p>
             </div>
 
