@@ -22,6 +22,8 @@ class User(AbstractUser):
     """
 
     email = models.EmailField(unique=True, db_index=True)
+    has_blog_access = models.BooleanField(default=True)
+    has_lms_access = models.BooleanField(default=True)
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
@@ -35,6 +37,9 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if self.email:
             self.email = self.email.strip().lower()
+        if self.is_superuser:
+            self.has_blog_access = True
+            self.has_lms_access = True
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -77,6 +82,7 @@ class PendingRegistration(models.Model):
     profile_picture = models.ImageField(upload_to='pending_profiles/%Y/%m/', blank=True, null=True)
     verification_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     otp_code_hash = models.CharField(max_length=255)
+    portal = models.CharField(max_length=16, default='lms')
     expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
 

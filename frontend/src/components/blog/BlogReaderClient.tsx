@@ -190,7 +190,8 @@ export function BlogReaderClient({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
-  const userId = user?.id ?? null;
+  const blogUser = user && (user.has_blog_access ?? true) ? user : null;
+  const userId = blogUser?.id ?? null;
 
   const [article, setArticle] = useState<BlogArticlePayload | null>(initialArticle);
   const [readProgress, setReadProgress] = useState(0);
@@ -269,7 +270,7 @@ export function BlogReaderClient({
 
   if (!article) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-3 py-16 text-center sm:px-4">
+      <main className="mx-auto w-full max-w-4xl px-[22px] py-16 text-center sm:px-[26px]">
         <GlassCard className="space-y-4">
           <h1 className="text-xl font-bold text-[var(--text-heading)]">Article Not Found</h1>
           <Link href="/blog">
@@ -281,8 +282,8 @@ export function BlogReaderClient({
   }
 
   const requireLogin = () => {
-    if (!user) {
-      showNotice("Please sign in to interact with articles.", true);
+    if (!blogUser) {
+      showNotice("Please sign in with your name and email to continue reading or comment.", true);
       dispatch(setAuthModalOpen(true));
       return true;
     }
@@ -463,7 +464,7 @@ export function BlogReaderClient({
       </div>
 
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-[22px] py-2.5 sm:px-[26px]">
           <div className="flex items-center gap-3">
             <Link
               href="/blog"
@@ -482,10 +483,10 @@ export function BlogReaderClient({
           </div>
           <div className="flex items-center gap-2">
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
-            {user ? (
+            {blogUser ? (
               <div className="flex items-center gap-1.5">
                 <span className="rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-heading)]">
-                  {user.username}
+                  {blogUser.first_name || blogUser.username}
                 </span>
                 <button
                   type="button"
@@ -517,7 +518,7 @@ export function BlogReaderClient({
         </div>
       )}
 
-      <div className={`mx-auto mt-6 grid w-full gap-6 px-3 sm:px-4 ${showToc ? "max-w-[1440px] lg:grid-cols-12" : widthClass}`}>
+      <div className={`mx-auto mt-6 grid w-full gap-6 px-[22px] sm:px-[26px] ${showToc ? "max-w-[1440px] lg:grid-cols-12" : widthClass}`}>
         <article className={showToc ? "lg:col-span-9" : ""}>
           {article.category && (
             <Link
@@ -749,7 +750,7 @@ export function BlogReaderClient({
 
       {siteSettings?.footer_text && (
         <footer className="mt-12 border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)] print:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
         </footer>
       )}
     </div>

@@ -52,9 +52,11 @@ export default function LMSCartCheckoutPage() {
     }
   };
 
+  const lmsUser = user && (user.has_lms_access ?? true) ? user : null;
+
   useEffect(() => {
-    if (user) void loadCart();
-  }, [user]);
+    if (lmsUser) void loadCart();
+  }, [lmsUser]);
 
   const handleRemove = async (courseId: number) => {
     setErrMsg("");
@@ -103,7 +105,7 @@ export default function LMSCartCheckoutPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-3 py-6 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[22px] py-6 sm:px-[26px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-heading)]">
             <ShoppingBag className="h-6 w-6 text-orange-400" /> Course Cart & Promo Checkout
@@ -133,7 +135,7 @@ export default function LMSCartCheckoutPage() {
           </GlassCard>
         )}
 
-        {checked && !user ? (
+        {checked && !lmsUser ? (
           <GlassCard className="space-y-4 text-center">
             <p className="text-sm text-[var(--text-muted)]">Sign in with your email to manage your Course Cart, apply Promo Codes, and unlock paid courses.</p>
             <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>Sign In with Email</GlossyButton>

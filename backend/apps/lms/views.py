@@ -23,7 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.admin_mixins import ADDITION, CHANGE, log_admin_action
-from apps.common.permissions import IsStrictSuperuser
+from apps.common.permissions import IsLMSPortalUser, IsStrictSuperuser
 from apps.common.sanitizers import sanitize_plain_text
 from apps.common.throttles import AuthRateThrottle
 
@@ -85,7 +85,7 @@ def _client_ip(request):
 
 
 def _user_catalog_context(user):
-    if not user or not user.is_authenticated:
+    if not user or not user.is_authenticated or not (user.is_superuser or getattr(user, 'has_lms_access', False)):
         return {'wishlisted_course_ids': set(), 'cart_course_ids': set()}
     return {
         'wishlisted_course_ids': set(WishlistItem.objects.filter(user=user).values_list('course_id', flat=True)),
@@ -192,13 +192,18 @@ class LMSCourseDetailView(APIView):
         site_settings = LMSSiteSettings.get_solo()
         ctx = {'request': request, **_user_catalog_context(request.user)}
         payload = CourseDetailSerializer(course, context=ctx).data
-        has_paid = user_has_paid_course_access(request.user, course)
+        is_lms_user = bool(
+            request.user.is_authenticated
+            and (request.user.is_superuser or getattr(request.user, 'has_lms_access', False))
+        )
+        has_paid = is_lms_user and user_has_paid_course_access(request.user, course)
         payload['has_paid_access'] = has_paid
-        payload['is_gated'] = site_settings.require_login_for_access and not request.user.is_authenticated
+        # Free topics are publicly readable without login like W3Schools; tests/progress require LMS registration
+        payload['is_gated'] = False
         payload['auth_gate_heading'] = site_settings.auth_gate_heading
         payload['auth_gate_message'] = site_settings.auth_gate_message
 
-        if request.user.is_authenticated:
+        if is_lms_user:
             payload['completed_lesson_ids'] = list(
                 LessonProgress.objects.filter(
                     user=request.user,
@@ -239,9 +244,12 @@ class LMSCourseDetailView(APIView):
 
 
 class LMSLessonDetailView(APIView):
-    """Delivers topic text, YouTube video link, diagrams, and runnable examples with free/paid enforcement."""
+    """
+    Delivers topic text, YouTube video link, diagrams, and runnable examples.
+    Free topics are accessible without login (W3Schools-style); Paid topics enforce course purchase.
+    """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request, lesson_id: int):
         lesson = (
@@ -254,38 +262,50 @@ class LMSLessonDetailView(APIView):
             return Response({'detail': 'Topic not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         course = lesson.module.course
-        Enrollment.objects.get_or_create(
-            user=request.user,
-            course=course,
-            defaults={'access_tier': Enrollment.AccessTier.FREE, 'unlock_source': Enrollment.UnlockSource.FREE_SIGNUP},
+        is_lms_user = bool(
+            request.user.is_authenticated
+            and (request.user.is_superuser or getattr(request.user, 'has_lms_access', False))
         )
 
-        if lesson.effective_access_level() == Lesson.AccessLevel.PAID and not user_has_paid_course_access(request.user, course):
-            return Response(
-                {
-                    'detail': 'This topic belongs to the paid course tier. Add the course to Cart or redeem an Access Code.',
-                    'locked': True,
-                    'course_id': course.pk,
-                    'course_slug': course.slug,
-                    'pricing': compute_course_pricing(course),
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        if lesson.effective_access_level() == Lesson.AccessLevel.PAID:
+            if not is_lms_user or not user_has_paid_course_access(request.user, course):
+                return Response(
+                    {
+                        'detail': 'This topic belongs to the paid course tier. Purchase the course or redeem an Access Code.',
+                        'locked': True,
+                        'requires_login': not is_lms_user,
+                        'course_id': course.pk,
+                        'course_slug': course.slug,
+                        'pricing': compute_course_pricing(course),
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         payload = LessonDetailSerializer(lesson, context={'request': request}).data
-        prog = LessonProgress.objects.filter(user=request.user, lesson=lesson).first()
-        bm = LessonBookmark.objects.filter(user=request.user, lesson=lesson).first()
-        payload['is_completed'] = bool(prog and prog.is_completed)
-        payload['video_watched_seconds'] = prog.video_watched_seconds if prog else 0
-        payload['is_bookmarked'] = bm is not None
-        payload['personal_note'] = bm.personal_note if bm else ''
+        if is_lms_user:
+            Enrollment.objects.get_or_create(
+                user=request.user,
+                course=course,
+                defaults={'access_tier': Enrollment.AccessTier.FREE, 'unlock_source': Enrollment.UnlockSource.FREE_SIGNUP},
+            )
+            prog = LessonProgress.objects.filter(user=request.user, lesson=lesson).first()
+            bm = LessonBookmark.objects.filter(user=request.user, lesson=lesson).first()
+            payload['is_completed'] = bool(prog and prog.is_completed)
+            payload['video_watched_seconds'] = prog.video_watched_seconds if prog else 0
+            payload['is_bookmarked'] = bm is not None
+            payload['personal_note'] = bm.personal_note if bm else ''
+        else:
+            payload['is_completed'] = False
+            payload['video_watched_seconds'] = 0
+            payload['is_bookmarked'] = False
+            payload['personal_note'] = ''
         return Response(payload, status=status.HTTP_200_OK)
 
 
 class LMSLessonBookmarkView(APIView):
     """Creates/updates a learner bookmark and personal study note on a lesson topic."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, lesson_id: int):
         lesson = Lesson.objects.filter(pk=lesson_id, is_published=True).first()
@@ -307,7 +327,7 @@ class LMSLessonBookmarkView(APIView):
 class LMSLessonVideoProgressView(APIView):
     """Persists YouTube playback progress cleanly in LessonProgress."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, lesson_id: int):
         lesson = Lesson.objects.filter(pk=lesson_id, is_published=True).first()
@@ -326,7 +346,7 @@ class LMSLessonVideoProgressView(APIView):
 class LMSLessonCompleteView(APIView):
     """Marks a lesson completed, updates XP/streak, and evaluates automatic certificate issuance."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, lesson_id: int):
         lesson = Lesson.objects.filter(pk=lesson_id, is_published=True).select_related('module__course').first()
@@ -361,7 +381,7 @@ class LMSLessonCompleteView(APIView):
 class LMSWishlistListView(APIView):
     """Returns courses saved in the authenticated learner's Wishlist."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def get(self, request):
         items = WishlistItem.objects.filter(user=request.user).select_related('course__category', 'course__primary_language')
@@ -372,7 +392,7 @@ class LMSWishlistListView(APIView):
 class LMSWishlistToggleView(APIView):
     """Adds or removes a course from the learner's Wishlist."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request):
         course_id = request.data.get('course_id')
@@ -392,7 +412,7 @@ class LMSWishlistToggleView(APIView):
 class LMSWishlistMoveToCartView(APIView):
     """Moves a wishlisted course directly into the learner's Cart."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, course_id: int):
         course = Course.objects.filter(pk=course_id, is_published=True).first()
@@ -412,7 +432,7 @@ class LMSWishlistMoveToCartView(APIView):
 class LMSCartDetailView(APIView):
     """Returns learner Cart items alongside server-calculated Course Fees & Promo Discounts."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def get(self, request):
         return Response(_cart_payload(request.user, request), status=status.HTTP_200_OK)
@@ -421,7 +441,7 @@ class LMSCartDetailView(APIView):
 class LMSCartAddView(APIView):
     """Adds a paid or hybrid course to Cart."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request):
         course = Course.objects.filter(pk=request.data.get('course_id'), is_published=True).first()
@@ -437,7 +457,7 @@ class LMSCartAddView(APIView):
 class LMSCartRemoveView(APIView):
     """Removes a course from Cart."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def delete(self, request, course_id: int):
         CartItem.objects.filter(user=request.user, course_id=course_id).delete()
@@ -450,7 +470,7 @@ class LMSCartApplyPromoView(APIView):
     and returns the combined Course Fee + Promo Discount % + Final Payable Fee summary.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request):
         raw_code = str(request.data.get('code', '')).strip().upper()
@@ -494,7 +514,7 @@ class LMSAccessCodeRedeemView(APIView):
     preserving applied Promo Code & fee snapshots inside lms_code_redemption.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
     throttle_classes = [AuthRateThrottle]
 
     def post(self, request):
@@ -583,7 +603,7 @@ class LMSAccessCodeRedeemView(APIView):
 class LMSExerciseSubmitView(APIView):
     """Evaluates fill-in-blank / code-fix exercises server-side and awards XP."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, exercise_id: int):
         exercise = Exercise.objects.filter(pk=exercise_id).select_related('course').first()
@@ -641,7 +661,7 @@ class LMSAssessmentDetailView(APIView):
     strictly stripping answer keys and hidden assertions.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def get(self, request, assessment_id: int):
         assessment = Assessment.objects.filter(pk=assessment_id, is_published=True).select_related('course').first()
@@ -707,7 +727,7 @@ class LMSAssessmentSubmitView(APIView):
     - Written/Coding/Final exams requiring manual review enter `pending_review` until admin grading.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def post(self, request, assessment_id: int):
         assessment = Assessment.objects.filter(pk=assessment_id, is_published=True).select_related('course').first()
@@ -1048,7 +1068,7 @@ class AdminIssueAccessCodeView(APIView):
 class LMSMyProgressView(APIView):
     """Pathfinder-inspired personal My Progress dashboard endpoint scoped to request.user."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
 
     def get(self, request):
         stats, _ = LearnerStats.objects.get_or_create(user=request.user)
@@ -1101,7 +1121,7 @@ class LMSMyProgressView(APIView):
 class LMSPlaygroundExecuteView(APIView):
     """Executes learner code in the hardened Python Scientific Sandbox adapter."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsLMSPortalUser]
     throttle_classes = [AuthRateThrottle]
 
     def post(self, request):

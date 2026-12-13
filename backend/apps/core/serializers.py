@@ -67,10 +67,29 @@ class PublicUserSerializer(serializers.ModelSerializer):
             'email',
             'first_name',
             'last_name',
+            'has_blog_access',
+            'has_lms_access',
             'date_joined',
             'profile',
         ]
-        read_only_fields = ['id', 'username', 'email', 'date_joined']
+        read_only_fields = ['id', 'username', 'email', 'has_blog_access', 'has_lms_access', 'date_joined']
+
+
+class BlogReaderAuthSerializer(serializers.Serializer):
+    """Lightweight reader identity for My Blog: requires only display name/username and email."""
+
+    name = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True, default='')
+
+    def validate_name(self, value):
+        cleaned = sanitize_plain_text(value)
+        if not cleaned:
+            raise serializers.ValidationError('Please enter your name or username.')
+        return cleaned
+
+    def validate_email(self, value):
+        return value.strip().lower()
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -78,10 +97,13 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=6)
     full_name = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    portal = serializers.ChoiceField(choices=['lms', 'blog'], required=False, default='lms')
 
     def validate_email(self, value):
         normalized = value.strip().lower()
-        if User.objects.filter(email__iexact=normalized).exists():
+        existing = User.objects.filter(email__iexact=normalized).first()
+        # Allow passwordless blog-only readers to register a full OTP-protected LMS account
+        if existing and (existing.has_lms_access or existing.has_usable_password()):
             raise serializers.ValidationError('An account with this email already exists.')
         return normalized
 
@@ -89,7 +111,8 @@ class RegisterSerializer(serializers.Serializer):
         cleaned = sanitize_plain_text(value)
         if not cleaned:
             raise serializers.ValidationError('Username is required.')
-        if User.objects.filter(username__iexact=cleaned).exists():
+        existing = User.objects.filter(username__iexact=cleaned).first()
+        if existing and (existing.has_lms_access or existing.has_usable_password()):
             raise serializers.ValidationError('This username is already taken.')
         return cleaned
 
@@ -113,13 +136,19 @@ class ResendOTPSerializer(serializers.Serializer):
 class LoginSerializer(serializers.Serializer):
     identifier = serializers.CharField(help_text='Email address or username')
     password = serializers.CharField(write_only=True)
+    portal = serializers.ChoiceField(choices=['lms', 'blog', 'any'], required=False, default='any')
 
     def validate(self, attrs):
         identifier = attrs.get('identifier', '').strip()
         password = attrs.get('password', '')
+        portal = attrs.get('portal', 'any')
         user = authenticate(request=self.context.get('request'), username=identifier, password=password)
         if not user or not user.is_active:
             raise serializers.ValidationError('Invalid credentials or inactive account.')
+        if portal == 'lms' and not (user.is_superuser or user.has_lms_access):
+            raise serializers.ValidationError(
+                'Blog-only reader accounts cannot sign in to Learn with Sandwip. Please register an LMS account.'
+            )
         attrs['user'] = user
         return attrs
 

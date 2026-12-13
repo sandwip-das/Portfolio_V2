@@ -48,7 +48,8 @@ export function BlogCatalogClient({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
-  const userId = user?.id ?? null;
+  const blogUser = user && (user.has_blog_access ?? true) ? user : null;
+  const userId = blogUser?.id ?? null;
   const prevUserIdRef = useRef<number | null>(userId);
 
   const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts);
@@ -128,10 +129,10 @@ export function BlogCatalogClient({
   };
 
   useEffect(() => {
-    if (initialSaved && user) {
+    if (initialSaved && blogUser) {
       void loadSavedPosts();
     }
-  }, [initialSaved, user]);
+  }, [initialSaved, blogUser]);
 
   useEffect(() => {
     if (prevUserIdRef.current !== userId) {
@@ -141,8 +142,8 @@ export function BlogCatalogClient({
   }, [userId]);
 
   const handleToggleSavedTab = async () => {
-    if (!user) {
-      setFeedback("Please sign in to access your bookmarked articles.");
+    if (!blogUser) {
+      setFeedback("Please sign in with your name and email to access your bookmarked articles.");
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -156,7 +157,7 @@ export function BlogCatalogClient({
   const handleCardBookmark = async (e: React.MouseEvent, post: BlogPostSummary) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!user) {
+    if (!blogUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -225,7 +226,7 @@ export function BlogCatalogClient({
     <div className="min-h-screen">
       {/* Top Editorial Bar — Zero Return to Portfolio button */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[22px] py-2.5 sm:px-[26px]">
           <Link href="/blog" onClick={resetAllFilters} className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-600 text-white shadow-md shadow-orange-500/20">
               <BookOpen className="h-4 w-4" />
@@ -257,10 +258,10 @@ export function BlogCatalogClient({
 
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
 
-            {user ? (
+            {blogUser ? (
               <div className="flex items-center gap-1.5">
                 <span className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)]">
-                  {user.username}
+                  {blogUser.first_name || blogUser.username}
                 </span>
                 <button
                   type="button"
@@ -280,7 +281,7 @@ export function BlogCatalogClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-3 py-6 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-[22px] py-6 sm:px-[26px]">
         {feedback && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-400">
             {feedback}
@@ -606,7 +607,7 @@ export function BlogCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
         </footer>
       )}
     </div>

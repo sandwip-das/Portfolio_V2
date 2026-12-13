@@ -47,13 +47,16 @@ export function LMSCatalogClient({
   const router = useRouter();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
-  const userId = user?.id ?? null;
+  const lmsUser = user && (user.has_lms_access ?? true) ? user : null;
+  const userId = lmsUser?.id ?? null;
   const prevUserIdRef = useRef<number | null>(userId);
 
   const [courses, setCourses] = useState<CourseSummary[]>(initialCourses);
   const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews);
   const [query, setQuery] = useState(initialQuery);
-  const [typeFilter, setTypeFilter] = useState<"all" | "free" | "hybrid" | "paid">(initialType);
+  const [typeFilter, setTypeFilter] = useState<"all" | "free" | "hybrid" | "paid">(
+    initialType === "paid" ? "all" : initialType
+  );
   const [categorySlug, setCategorySlug] = useState(initialCategory);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -72,7 +75,7 @@ export function LMSCatalogClient({
   }, [initialQuery]);
 
   useEffect(() => {
-    setTypeFilter(initialType);
+    setTypeFilter(initialType === "paid" ? "all" : initialType);
   }, [initialType]);
 
   useEffect(() => {
@@ -80,16 +83,17 @@ export function LMSCatalogClient({
   }, [initialCategory]);
 
   useEffect(() => {
-    if (user) {
+    if (lmsUser) {
       setReviewForm((prev) => ({
         ...prev,
-        reviewer_name: prev.reviewer_name || `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.username,
-        reviewer_email: prev.reviewer_email || user.email || "",
-        profession: prev.profession || user.profile?.profession || "",
-        location: prev.location || user.profile?.location || "",
+        reviewer_name:
+          prev.reviewer_name || `${lmsUser.first_name || ""} ${lmsUser.last_name || ""}`.trim() || lmsUser.username,
+        reviewer_email: prev.reviewer_email || lmsUser.email || "",
+        profession: prev.profession || lmsUser.profile?.profession || "",
+        location: prev.location || lmsUser.profile?.location || "",
       }));
     }
-  }, [user]);
+  }, [lmsUser]);
 
   useEffect(() => {
     if (prevUserIdRef.current !== userId || userId) {
@@ -118,7 +122,7 @@ export function LMSCatalogClient({
   };
 
   const handleToggleWishlist = async (course: CourseSummary) => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -132,7 +136,7 @@ export function LMSCatalogClient({
       );
       dispatch(setCounts({ wishlistCount: res.data.wishlist_count }));
       showToast(res.data.is_wishlisted ? "Added to Wishlist." : "Removed from Wishlist.");
-    } else if (res.status === 401) {
+    } else if (res.status === 401 || res.status === 403) {
       dispatch(setAuthModalOpen(true));
     } else {
       showToast(res.data.detail || "Unable to update Wishlist.", true);
@@ -140,7 +144,7 @@ export function LMSCatalogClient({
   };
 
   const handleAddToCart = async (course: CourseSummary) => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -156,7 +160,7 @@ export function LMSCatalogClient({
       setCourses((prev) => prev.map((c) => (c.id === course.id ? { ...c, is_in_cart: true } : c)));
       dispatch(setCounts({ cartCount: res.data.count }));
       showToast("Added to Cart. Apply promo codes inside Cart!");
-    } else if (res.status === 401) {
+    } else if (res.status === 401 || res.status === 403) {
       dispatch(setAuthModalOpen(true));
     } else {
       showToast(res.data.detail || "Unable to add course to Cart.", true);
@@ -186,9 +190,16 @@ export function LMSCatalogClient({
     setCategorySlug("");
   };
 
+  // Never render paid-only course cards on the LMS landing page;
+  // Paid-tier courses are showcased inside the navbar "Paid Courses" dropdown.
+  const landingCourses = useMemo(
+    () => courses.filter((c) => c.course_type !== "paid"),
+    [courses]
+  );
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return courses.filter((c) => {
+    return landingCourses.filter((c) => {
       const qMatch =
         !needle ||
         c.title.toLowerCase().includes(needle) ||
@@ -199,12 +210,12 @@ export function LMSCatalogClient({
       const catMatch = !categorySlug || c.category?.slug === categorySlug;
       return qMatch && typeMatch && catMatch;
     });
-  }, [courses, query, typeFilter, categorySlug]);
+  }, [landingCourses, query, typeFilter, categorySlug]);
 
   const academyTitle = resolveLMSTitle(siteSettings?.academy_name);
-  const wishlistEnabled = siteSettings?.enable_wishlist ?? true;
-  const cartEnabled = siteSettings?.enable_cart_and_promo ?? true;
-  const freeCount = courses.filter((c) => c.course_type === "free" || c.course_type === "hybrid").length;
+  const wishlistEnabled = (siteSettings?.enable_wishlist ?? true) && Boolean(lmsUser);
+  const cartEnabled = (siteSettings?.enable_cart_and_promo ?? true) && Boolean(lmsUser);
+  const freeCount = landingCourses.length;
   const certCount = courses.filter((c) => c.has_certificate).length;
 
   return (
@@ -223,7 +234,7 @@ export function LMSCatalogClient({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-8 px-3 py-6 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] space-y-8 px-[22px] py-6 sm:px-[26px]">
         {/* Industry-Grade Split Academy Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-2xl backdrop-blur-xl sm:p-9">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -233,7 +244,7 @@ export function LMSCatalogClient({
             <div className="space-y-5 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{academyTitle} • Interactive Scientific Curriculum</span>
+                <span>{academyTitle} • Open Free Tutorials + Verified Pathways</span>
               </div>
 
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
@@ -242,28 +253,33 @@ export function LMSCatalogClient({
 
               <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
                 {siteSettings?.hero_subtitle ||
-                  "Structured chapter-by-chapter tutorials, live Python scientific execution sandbox, hands-on exercises, and certified 3-attempt assessments."}
+                  "Start learning free structured lessons right away like W3Schools—no login required. Sign in to track course progress, solve quizzes, or unlock Paid Certification tracks."}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a href="#catalog">
                   <GlossyButton variant="emerald" className="px-6 py-3">
                     <GraduationCap className="h-4 w-4" />
-                    <span>Explore Courses</span>
+                    <span>Explore Free Curriculum</span>
                   </GlossyButton>
                 </a>
-                <Link href="/lms/playground">
-                  <GlossyButton variant="secondary" className="px-5 py-3">
-                    <Terminal className="h-4 w-4 text-emerald-400" />
-                    <span>Launch Python Playground</span>
+                {lmsUser ? (
+                  <Link href="/lms/my-progress">
+                    <GlossyButton variant="secondary" className="px-5 py-3">
+                      <BookOpenCheck className="h-4 w-4 text-orange-400" />
+                      <span>Learner Dashboard</span>
+                    </GlossyButton>
+                  </Link>
+                ) : (
+                  <GlossyButton
+                    variant="secondary"
+                    onClick={() => dispatch(setAuthModalOpen(true))}
+                    className="px-5 py-3"
+                  >
+                    <BookOpenCheck className="h-4 w-4 text-emerald-400" />
+                    <span>Sign In for Progress &amp; Tests</span>
                   </GlossyButton>
-                </Link>
-                <Link href="/lms/my-progress">
-                  <GlossyButton variant="secondary" className="px-5 py-3">
-                    <BookOpenCheck className="h-4 w-4 text-orange-400" />
-                    <span>My Learning Path</span>
-                  </GlossyButton>
-                </Link>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold">
@@ -285,14 +301,11 @@ export function LMSCatalogClient({
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 shadow-inner">
                 <div className="mb-3 flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-400">
-                    <Terminal className="h-3.5 w-3.5" /> scientific_lab.py
+                    <Terminal className="h-3.5 w-3.5" /> example_playground.py
                   </span>
-                  <Link
-                    href="/lms/playground"
-                    className="inline-flex items-center gap-1 font-semibold text-orange-400 hover:underline"
-                  >
-                    Run Live <ArrowRight className="h-3 w-3" />
-                  </Link>
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                    Embedded in Lessons
+                  </span>
                 </div>
                 <pre className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-prose)]">
                   <code>{`import numpy as np\nfrom scipy.constants import hbar, e\n\nlevels = np.arange(1, 5)**2 * 0.376\nprint("Quantum energies (eV):", levels)`}</code>
@@ -300,12 +313,12 @@ export function LMSCatalogClient({
 
                 <div className="mt-4 grid grid-cols-3 gap-2.5">
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-[var(--text-heading)]">{courses.length}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Courses</p>
+                    <p className="text-xl font-extrabold text-[var(--text-heading)]">{freeCount}</p>
+                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Open Tracks</p>
                   </div>
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-emerald-400">{freeCount}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Free Access</p>
+                    <p className="text-xl font-extrabold text-emerald-400">Free</p>
+                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Guest Access</p>
                   </div>
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
                     <p className="text-xl font-extrabold text-amber-400">{certCount}</p>
@@ -322,26 +335,26 @@ export function LMSCatalogClient({
           {[
             {
               icon: Layers,
-              title: "Chaptered Study Tree",
-              desc: "Navigate modules and topics effortlessly with KaTeX physics formulas and embedded video.",
+              title: "W3Schools-Style Study Tree",
+              desc: "Read free topics without login—complete with diagrams, formulas, video, and Next/Prev navigation.",
               color: "text-emerald-400",
             },
             {
               icon: Cpu,
-              title: "Hybrid Python Runtime",
-              desc: "Execute Python snippets directly in-browser via WASM or on our scientific backend container.",
+              title: "In-Lesson Python Playgrounds",
+              desc: "Interactive 'Try it Yourself' playgrounds embedded directly inside each topic where Python applies.",
               color: "text-sky-400",
             },
             {
               icon: Code2,
-              title: "3-Attempt Dynamic Exams",
-              desc: "Unique randomized MCQ, theory, and coding evaluations with instructor rubric grading.",
+              title: "Free Practice vs Paid Exams",
+              desc: "Unified single course syllabus: free topics open to all, while paid modules & exams unlock via Paid Courses.",
               color: "text-orange-400",
             },
             {
               icon: Award,
               title: "Verified Certificates",
-              desc: "Earn percentage-scored certificates tied to your learner profile upon passing final exams.",
+              desc: "Complete paid tier assessments and 3-retake final exams to earn percentage-verified certificates.",
               color: "text-amber-400",
             },
           ].map((pillar) => (
@@ -355,18 +368,21 @@ export function LMSCatalogClient({
           ))}
         </section>
 
-        {/* Structured Course Filter & Catalog */}
+        {/* Structured Course Filter & Open Catalog (Paid-only course cards excluded from landing page) */}
         <section id="catalog" className="space-y-5">
           <GlassCard className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">Course Catalog</h2>
+                <h2 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
+                  Open Curriculum &amp; Interactive Courses
+                </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Filter by access tier or specialization track to begin your structured path.
+                  Start any course freely without registration. Paid-only courses &amp; certification upgrades are available in the{" "}
+                  <strong className="text-orange-400">Paid Courses</strong> menu above.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-                {(["all", "free", "hybrid", "paid"] as const).map((tab) => (
+                {(["all", "free", "hybrid"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -377,7 +393,7 @@ export function LMSCatalogClient({
                         : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-emerald-400"
                     }`}
                   >
-                    {tab === "hybrid" ? "Free + Paid" : `${tab} Courses`}
+                    {tab === "hybrid" ? "Free + Paid Tier" : tab === "free" ? "100% Free" : "All Open Courses"}
                   </button>
                 ))}
               </div>
@@ -428,120 +444,98 @@ export function LMSCatalogClient({
             <GlassCard className="space-y-3 py-12 text-center">
               <p className="text-sm font-semibold text-[var(--text-heading)]">No courses match your current search or filter.</p>
               <GlossyButton variant="secondary" onClick={resetFilters}>
-                Show All Courses
+                Show All Open Courses
               </GlossyButton>
             </GlassCard>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((course) => {
-                const hasDiscount =
-                  course.course_type !== "free" &&
-                  Number(course.pricing.original_fee) > Number(course.pricing.final_fee);
-                return (
-                  <GlassCard key={course.id} className="group flex flex-col justify-between overflow-hidden p-0">
-                    <div>
-                      {course.thumbnail ? (
-                        <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)]">
-                          <img
-                            src={course.thumbnail}
-                            alt={course.title}
-                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                          />
-                          <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur">
-                            {course.short_nav_label}
+              {filtered.map((course) => (
+                <GlassCard key={course.id} className="group flex flex-col justify-between overflow-hidden p-0">
+                  <div>
+                    {course.thumbnail ? (
+                      <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)]">
+                        <img
+                          src={course.thumbnail}
+                          alt={course.title}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur">
+                          {course.short_nav_label}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-slate-900/30 to-orange-500/10 p-5">
+                        <div>
+                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                            {course.category?.name || course.short_nav_label}
+                          </span>
+                          <p className="mt-2 font-mono text-lg font-extrabold text-[var(--text-heading)]">
+                            {course.primary_language?.name || course.short_nav_label}
+                          </p>
+                        </div>
+                        <Code2 className="h-10 w-10 text-emerald-400/70" />
+                      </div>
+                    )}
+
+                    <div className="space-y-3 p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--text-muted)]">
+                            {course.level}
+                          </span>
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
+                            {course.course_type === "free" ? "FREE" : "FREE TOPICS + PAID TIER"}
                           </span>
                         </div>
-                      ) : (
-                        <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-slate-900/30 to-orange-500/10 p-5">
-                          <div>
-                            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                              {course.category?.name || course.short_nav_label}
-                            </span>
-                            <p className="mt-2 font-mono text-lg font-extrabold text-[var(--text-heading)]">
-                              {course.primary_language?.name || course.short_nav_label}
-                            </p>
-                          </div>
-                          <Code2 className="h-10 w-10 text-emerald-400/70" />
-                        </div>
-                      )}
 
-                      <div className="space-y-3 p-5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--text-muted)]">
-                              {course.level}
-                            </span>
-                            {course.has_certificate && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
-                                <Award className="h-3 w-3" /> Certificate
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <div className="text-right">
-                              {hasDiscount && (
-                                <span className="mr-1.5 text-[11px] text-[var(--text-muted)] line-through">
-                                  {course.pricing.currency} {course.pricing.original_fee}
-                                </span>
-                              )}
-                              <span className="text-sm font-extrabold text-amber-400">
-                                {course.course_type === "free"
-                                  ? "FREE"
-                                  : `${course.pricing.currency} ${course.pricing.final_fee}`}
-                              </span>
-                            </div>
-
-                            {wishlistEnabled && (
-                              <button
-                                type="button"
-                                aria-label="Toggle Wishlist"
-                                onClick={() => void handleToggleWishlist(course)}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] hover:border-pink-400"
-                              >
-                                <Heart
-                                  className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`}
-                                />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <h3 className="text-lg font-bold text-[var(--text-heading)] transition group-hover:text-emerald-400">
-                          {course.title}
-                        </h3>
-                        <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
-                          {course.short_description}
-                        </p>
+                        {wishlistEnabled && (
+                          <button
+                            type="button"
+                            aria-label="Toggle Wishlist"
+                            onClick={() => void handleToggleWishlist(course)}
+                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] hover:border-pink-400"
+                          >
+                            <Heart
+                              className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`}
+                            />
+                          </button>
+                        )}
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
-                      <Link href={`/lms/courses/${course.slug}`} className="flex-1">
-                        <GlossyButton variant="emerald" className="w-full">
-                          <span>Open Course</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </GlossyButton>
-                      </Link>
-                      {cartEnabled && course.course_type !== "free" && (
-                        <GlossyButton
-                          variant={course.is_in_cart ? "secondary" : "primary"}
-                          onClick={() => void handleAddToCart(course)}
-                          className="px-3.5"
-                        >
-                          <ShoppingBag className="h-4 w-4" />
-                          <span>{course.is_in_cart ? "In Cart" : "Add"}</span>
-                        </GlossyButton>
-                      )}
+                      <h3 className="text-lg font-bold text-[var(--text-heading)] transition group-hover:text-emerald-400">
+                        {course.title}
+                      </h3>
+                      <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                        {course.short_description}
+                      </p>
                     </div>
-                  </GlassCard>
-                );
-              })}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
+                    <Link href={`/lms/courses/${course.slug}`} className="flex-1">
+                      <GlossyButton variant="emerald" className="w-full">
+                        <span>Start Learning</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </GlossyButton>
+                    </Link>
+                    {cartEnabled && course.course_type !== "free" && (
+                      <GlossyButton
+                        variant={course.is_in_cart ? "secondary" : "primary"}
+                        onClick={() => void handleAddToCart(course)}
+                        className="px-3.5"
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        <span>{course.is_in_cart ? "In Cart" : "Upgrade"}</span>
+                      </GlossyButton>
+                    )}
+                  </div>
+                </GlassCard>
+              ))}
             </div>
           )}
         </section>
 
-        {/* Learners' Review Section (Exclusive Review Submission lives here in LMS) */}
+        {/* Learners' Review Section */}
         <section id="learners-review" className="space-y-6 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6">
             <div>
@@ -608,7 +602,7 @@ export function LMSCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
         </footer>
       )}
 

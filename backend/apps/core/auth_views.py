@@ -29,6 +29,7 @@ from apps.common.validators import validate_image_file
 
 from .models import PendingRegistration, UserProfile
 from .serializers import (
+    BlogReaderAuthSerializer,
     ChangePasswordSerializer,
     LoginSerializer,
     OAuthExchangeSerializer,
@@ -60,6 +61,83 @@ class CSRFCookieView(APIView):
         return Response({'csrfToken': token}, status=status.HTTP_200_OK)
 
 
+class BlogReaderAuthView(APIView):
+    """
+    Lightweight Name + Email authentication exclusively for My Blog.
+    Grants `has_blog_access=True` without granting LMS portal access.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [AuthRateThrottle]
+
+    def post(self, request):
+        serializer = BlogReaderAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        name = serializer.validated_data['name']
+        email = serializer.validated_data['email']
+        password = serializer.validated_data.get('password', '')
+
+        from django.utils.text import slugify
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user:
+            if not user.is_active:
+                return Response({'detail': 'Account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
+            if user.is_superuser or user.is_staff or user.has_lms_access or user.has_usable_password():
+                if not password or not user.check_password(password):
+                    return Response(
+                        {
+                            'detail': 'This email belongs to a protected account. Please enter your password.',
+                            'password_required': True,
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                if not user.has_blog_access:
+                    user.has_blog_access = True
+                    user.save(update_fields=['has_blog_access'])
+            else:
+                # Passwordless Blog-only reader returning
+                if name and name != user.first_name:
+                    user.first_name = name[:150]
+                    user.save(update_fields=['first_name'])
+        else:
+            base_username = slugify(name).replace('-', '_')[:30] or email.split('@')[0][:30]
+            username = base_username
+            counter = 1
+            while User.objects.filter(username__iexact=username).exists():
+                username = f'{base_username}_{counter}'
+                counter += 1
+            parts = name.strip().split(None, 1)
+            user = User(
+                username=username,
+                email=email,
+                first_name=parts[0][:150] if parts else name[:150],
+                last_name=parts[1][:150] if len(parts) > 1 else '',
+                has_blog_access=True,
+                has_lms_access=False,
+                is_active=True,
+                is_staff=False,
+                is_superuser=False,
+            )
+            user.set_unusable_password()
+            user.save()
+
+        user.last_login = timezone.now()
+        user.save(update_fields=['last_login'])
+
+        response = Response(
+            {
+                'detail': 'Signed in to My Blog.',
+                'user': PublicUserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+        set_jwt_cookies(response, user)
+        get_token(request)
+        return response
+
+
 class RegisterView(APIView):
     """Step 1 of signup: stages user data and emails a 5-minute 6-digit OTP."""
 
@@ -81,6 +159,7 @@ class RegisterView(APIView):
             password_hash=make_password(data['password']),
             full_name=data.get('full_name', ''),
             otp_code_hash=make_password(otp_code),
+            portal=data.get('portal', 'lms'),
             expires_at=timezone.now() + timedelta(minutes=OTP_TTL_MINUTES),
         )
 
@@ -129,26 +208,46 @@ class VerifyOTPView(APIView):
         if not check_password(otp, pending.otp_code_hash):
             return Response({'detail': 'Invalid verification code.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if User.objects.filter(email__iexact=pending.email).exists():
+        existing = User.objects.filter(email__iexact=pending.email).first()
+        if existing and (existing.has_lms_access or existing.has_usable_password()):
             pending.delete()
             return Response({'detail': 'Email is already registered.'}, status=status.HTTP_409_CONFLICT)
 
         parts = (pending.full_name or '').strip().split(None, 1)
         first_name = parts[0] if parts else ''
         last_name = parts[1] if len(parts) > 1 else ''
+        is_lms_portal = pending.portal != 'blog'
 
         with transaction.atomic():
-            user = User(
-                username=pending.username,
-                email=pending.email,
-                password=pending.password_hash,
-                first_name=first_name,
-                last_name=last_name,
-                is_active=True,
-                is_staff=False,
-                is_superuser=False,
-            )
-            user.save()
+            if existing:
+                # Upgrade passwordless blog-only reader to full LMS account
+                user = existing
+                if not User.objects.filter(username__iexact=pending.username).exclude(pk=user.pk).exists():
+                    user.username = pending.username
+                user.password = pending.password_hash
+                if first_name:
+                    user.first_name = first_name
+                if last_name:
+                    user.last_name = last_name
+                if is_lms_portal:
+                    user.has_lms_access = True
+                else:
+                    user.has_blog_access = True
+                user.save()
+            else:
+                user = User(
+                    username=pending.username,
+                    email=pending.email,
+                    password=pending.password_hash,
+                    first_name=first_name,
+                    last_name=last_name,
+                    has_lms_access=is_lms_portal,
+                    has_blog_access=not is_lms_portal,
+                    is_active=True,
+                    is_staff=False,
+                    is_superuser=False,
+                )
+                user.save()
             pending.delete()
 
         response = Response(

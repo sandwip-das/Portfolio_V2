@@ -164,7 +164,7 @@ export default function UserProfilePage() {
 
   if (!checked) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-3 sm:px-4">
+      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-[22px] sm:px-[26px]">
         <GlassCard className="w-full text-center text-sm text-slate-300">Loading your profile...</GlassCard>
       </main>
     );
@@ -172,7 +172,7 @@ export default function UserProfilePage() {
 
   if (!user) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-3 sm:px-4">
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-[22px] sm:px-[26px]">
         <GlassCard className="w-full space-y-4 text-center">
           <h1 className="text-xl font-bold text-white">Sign In Required</h1>
           <p className="text-sm text-slate-300">Authenticate with your email account to edit your personal profile.</p>
@@ -183,7 +183,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-3 py-6 sm:px-4">
+    <main className="mx-auto w-full max-w-6xl space-y-6 px-[22px] py-6 sm:px-[26px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">Personal Profile & Activity</h1>
         <div className="flex flex-wrap gap-2">

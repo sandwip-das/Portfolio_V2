@@ -41,9 +41,11 @@ export default function LMSWishlistPage() {
     }
   };
 
+  const lmsUser = user && (user.has_lms_access ?? true) ? user : null;
+
   useEffect(() => {
-    if (user) void loadWishlist();
-  }, [user]);
+    if (lmsUser) void loadWishlist();
+  }, [lmsUser]);
 
   const handleRemove = async (courseId: number) => {
     setErrMsg("");
@@ -79,7 +81,7 @@ export default function LMSWishlistPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-3 py-6 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-[22px] py-6 sm:px-[26px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-heading)]">
             <Heart className="h-6 w-6 text-pink-500" /> My Course Wishlist
@@ -92,7 +94,7 @@ export default function LMSWishlistPage() {
         {msg && <p className="rounded-xl bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-400">{msg}</p>}
         {errMsg && <p className="rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-400">{errMsg}</p>}
 
-        {checked && !user ? (
+        {checked && !lmsUser ? (
           <GlassCard className="space-y-4 text-center">
             <p className="text-sm text-[var(--text-muted)]">Sign in with your email to view and save courses in your Wishlist.</p>
             <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>Sign In with Email</GlossyButton>

@@ -24,11 +24,10 @@ import {
   Sparkles,
   Star,
   ThumbsUp,
-  User as UserIcon,
   X,
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
-import { BottomSheetModal, SliderCarousel, ThreeDotMenu } from "@/components/ui/NavigationHelpers";
+import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
 import { resolveBlogTitle, resolveLMSTitle } from "@/lib/branding";
 import type {
@@ -38,7 +37,7 @@ import type {
   ProjectItem,
   ServiceItem,
 } from "@/lib/types";
-import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
+import { useAppSelector } from "@/store/store";
 
 function SectionTitle({
   title,
@@ -211,7 +210,6 @@ export function PortfolioExperience({
   blogPosts: BlogPostSummary[];
   lmsCourses: CourseSummary[];
 }) {
-  const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
 
   const settings = bootstrap?.site_settings;
@@ -330,12 +328,6 @@ export function PortfolioExperience({
     setTimeout(() => setToast(""), 4000);
   };
 
-  const handleSignOut = async () => {
-    await apiRequest("/api/v1/auth/logout/", { method: "POST" });
-    dispatch(setUser(null));
-    showToast("Signed out cleanly.");
-  };
-
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookingService) return;
@@ -366,7 +358,7 @@ export function PortfolioExperience({
   };
 
   const handleRunTeaser = async () => {
-    if (user) {
+    if (user?.has_lms_access) {
       setTeaserOut("Running inside Server Python Scientific Sandbox...");
       const res = await apiRequest<{ ok: boolean; stdout?: string; stderr?: string; detail?: string }>(
         "/api/v1/lms/playground/execute/",
@@ -457,9 +449,9 @@ export function PortfolioExperience({
         />
       </div>
 
-      {/* Original-style Top Navbar with Dancing Script gradient title */}
+      {/* Original-style Top Navbar: Logo/Name Left, Menus Right-Aligned, Zero Sign-In Button */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0f172a]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-3 sm:h-16 sm:px-4">
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-[22px] sm:h-16 sm:px-[26px]">
           <a href="#home" className="flex items-center gap-2.5 shrink-0">
             {settings?.logo && (
               <img src={settings.logo} alt={settings.brand_name} className="h-8 w-8 rounded-lg object-cover" />
@@ -469,58 +461,38 @@ export function PortfolioExperience({
             </span>
           </a>
 
-          <nav className="hidden items-center gap-5 lg:flex">
-            {menus.map((item) => {
-              const href =
-                item.target_type === "section"
-                  ? `#${item.target_identifier}`
-                  : item.target_identifier === "/blog"
-                  ? blogUrl("")
-                  : item.target_identifier === "/lms"
-                  ? lmsUrl("")
-                  : item.target_identifier;
-              const isActive = item.target_type === "section" && activeSection === item.target_identifier;
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  target={item.open_in_new_tab ? "_blank" : undefined}
-                  rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
-                  className={`relative inline-flex items-center gap-1 py-1 text-sm font-semibold transition-colors ${
-                    isActive ? "text-orange-400" : "text-slate-200 hover:text-orange-400"
-                  }`}
-                >
-                  <span>{item.name}</span>
-                  {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
-                  {isActive && (
-                    <span className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-gradient-to-r from-orange-500 to-pink-500" />
-                  )}
-                </a>
-              );
-            })}
-          </nav>
+          <div className="ml-auto flex items-center gap-4">
+            <nav className="hidden items-center gap-5 lg:flex">
+              {menus.map((item) => {
+                const href =
+                  item.target_type === "section"
+                    ? `#${item.target_identifier}`
+                    : item.target_identifier === "/blog"
+                    ? blogUrl("")
+                    : item.target_identifier === "/lms"
+                    ? lmsUrl("")
+                    : item.target_identifier;
+                const isActive = item.target_type === "section" && activeSection === item.target_identifier;
+                return (
+                  <a
+                    key={item.id}
+                    href={href}
+                    target={item.open_in_new_tab ? "_blank" : undefined}
+                    rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
+                    className={`relative inline-flex items-center gap-1 py-1 text-sm font-semibold transition-colors ${
+                      isActive ? "text-orange-400" : "text-slate-200 hover:text-orange-400"
+                    }`}
+                  >
+                    <span>{item.name}</span>
+                    {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
+                    {isActive && (
+                      <span className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-gradient-to-r from-orange-500 to-pink-500" />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
 
-          <div className="flex items-center gap-2">
-            {user ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 sm:inline">
-                  {user.username}
-                </span>
-                <ThreeDotMenu
-                  actions={[
-                    { label: `My Profile (${user.username})`, onClick: () => (window.location.href = "/profile") },
-                    { label: "LMS My Progress", onClick: () => window.open(lmsUrl("/my-progress"), "_blank") },
-                    { label: "Saved Blogs", onClick: () => window.open(blogUrl("?saved=1"), "_blank") },
-                    { label: "Sign Out", onClick: handleSignOut, danger: true },
-                  ]}
-                />
-              </div>
-            ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-4 py-1.5 text-xs">
-                <UserIcon className="h-4 w-4" />
-                <span>Sign In</span>
-              </GlossyButton>
-            )}
             <button
               type="button"
               aria-label="Toggle Menu"
@@ -583,7 +555,7 @@ export function PortfolioExperience({
           <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
 
-          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-12 px-3 sm:px-4 md:grid-cols-12">
+          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-12 px-[22px] sm:px-[26px] md:grid-cols-12">
             {/* Left Intro Column */}
             <div className="order-2 space-y-6 md:order-1 md:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
@@ -683,7 +655,7 @@ export function PortfolioExperience({
 
         {/* 2. ABOUT ME — 2-column layout matching _about.html */}
         <section id="about" className="portfolio-dark-band py-16">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
             <SectionTitle title={settings?.about_title || "About Me"} />
 
             <div className="grid gap-10 lg:grid-cols-12">
@@ -754,7 +726,7 @@ export function PortfolioExperience({
         {/* 3. MY EXPERIENCE — 3-col cards with white logo box & duration pill matching _experience.html */}
         {(bootstrap?.experiences.length ?? 0) > 0 && (
           <section id="experience" className="portfolio-section-band py-16">
-            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
               <SectionTitle title={settings?.experience_section_title || "My Experience"} />
 
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -787,7 +759,7 @@ export function PortfolioExperience({
 
         {/* 4. MY EXPERTISE — Trainings/Certifications + Technical Skills & Skill Cards matching _skills.html */}
         <section id="expertise" className="portfolio-dark-band relative pb-20 pt-16">
-          <div className="mx-auto w-full max-w-[1440px] space-y-12 px-3 sm:px-4">
+          <div className="mx-auto w-full max-w-[1440px] space-y-12 px-[22px] sm:px-[26px]">
             <SectionTitle title={settings?.technical_skills_title || "My Expertise"} />
 
             {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
@@ -972,7 +944,7 @@ export function PortfolioExperience({
         {/* 5. FEATURED PROJECTS — _project_card.html style with hover overlay */}
         {(bootstrap?.projects.length ?? 0) > 0 && (
           <section id="projects" className="portfolio-section-band py-16">
-            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
               <SectionTitle
                 title={settings?.projects_section_title || "Featured Projects"}
                 subtitle={settings?.projects_description}
@@ -1058,7 +1030,7 @@ export function PortfolioExperience({
         {/* 6. MY SERVICES — 2-col rose icon badge cards matching _service.html */}
         {(bootstrap?.services.length ?? 0) > 0 && (
           <section id="services" className="portfolio-dark-band py-16">
-            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
               <SectionTitle
                 title={settings?.services_section_title || "My Services"}
                 subtitle={settings?.services_description}
@@ -1106,7 +1078,7 @@ export function PortfolioExperience({
 
         {/* 7. MY BLOG & LEARN WITH SANDWIP PREVIEW BAND */}
         <section id="blog-preview" className="portfolio-section-band py-16">
-          <div className="mx-auto w-full max-w-[1440px] space-y-14 px-3 sm:px-4">
+          <div className="mx-auto w-full max-w-[1440px] space-y-14 px-[22px] sm:px-[26px]">
             {/* Blog Showcase matching _blog.html */}
             <div className="space-y-6">
               <SectionTitle
@@ -1292,7 +1264,7 @@ export function PortfolioExperience({
 
         {/* 8. LET'S CONTACT! — Original 2-Div layout with Left Animated Contact Icon (_contact.html) */}
         <section id="contact" className="portfolio-dark-band py-16">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
             <SectionTitle title={settings?.contact_heading || "Let's Contact!"} />
 
             <div className="flex flex-col gap-10 lg:flex-row lg:items-stretch">
@@ -1373,7 +1345,7 @@ export function PortfolioExperience({
         {/* 9. LEARNERS' REVIEW — Read-Only Showcase on Portfolio (Review Creation lives exclusively in LMS) */}
         {reviews.length > 0 && (
           <section id="reviews" className="portfolio-section-band border-t border-white/10 py-14">
-            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">
               <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
@@ -1437,7 +1409,7 @@ export function PortfolioExperience({
 
       {/* Footer matching _footer.html */}
       <footer className="border-t border-slate-800 bg-slate-900 py-4">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-3 text-xs font-semibold text-slate-300 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[22px] text-xs font-semibold text-slate-300 sm:px-[26px]">
           <span>
             &copy; {new Date().getFullYear()} {settings?.footer_copyright || settings?.brand_name || "Portfolio V2"}
           </span>
