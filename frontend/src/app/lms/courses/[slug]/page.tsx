@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { LMSCourseWorkspaceClient, type CourseOutlinePayload } from "@/components/lms/LMSCourseWorkspaceClient";
+import { resolveLMSTitle } from "@/lib/branding";
 import { fetchLMSBootstrap, safeServerGet } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
@@ -32,11 +33,12 @@ export async function generateMetadata({
 
 export default async function LMSCoursePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lesson?: string }>;
 }) {
-  const { slug } = await params;
-  const cookieStore = await cookies();
+  const [{ slug }, sp, cookieStore] = await Promise.all([params, searchParams, cookies()]);
   const [bootstrap, course] = await Promise.all([
     fetchLMSBootstrap(),
     safeServerGet<CourseOutlinePayload>(`/api/v1/lms/courses/${slug}/`, cookieStore.toString()),
@@ -50,10 +52,12 @@ export default async function LMSCoursePage({
         description: course.short_description,
         provider: {
           "@type": "Organization",
-          name: bootstrap?.site_settings?.academy_name || "Portfolio V2 Academy",
+          name: resolveLMSTitle(bootstrap?.site_settings?.academy_name),
         },
       }
     : null;
+
+  const initialLessonId = sp.lesson && /^\d+$/.test(sp.lesson) ? Number(sp.lesson) : null;
 
   return (
     <>
@@ -65,7 +69,9 @@ export default async function LMSCoursePage({
       )}
       <LMSCourseWorkspaceClient
         siteSettings={bootstrap?.site_settings ?? null}
+        courses={bootstrap?.featured_courses ?? []}
         initialCourse={course}
+        initialLessonId={initialLessonId}
       />
     </>
   );

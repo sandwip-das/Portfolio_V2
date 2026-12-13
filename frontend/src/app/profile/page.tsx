@@ -162,9 +162,17 @@ export default function UserProfilePage() {
     );
   };
 
-  if (checked && !user) {
+  if (!checked) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-4">
+      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-3 sm:px-4">
+        <GlassCard className="w-full text-center text-sm text-slate-300">Loading your profile...</GlassCard>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-3 sm:px-4">
         <GlassCard className="w-full space-y-4 text-center">
           <h1 className="text-xl font-bold text-white">Sign In Required</h1>
           <p className="text-sm text-slate-300">Authenticate with your email account to edit your personal profile.</p>
@@ -175,16 +183,26 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <main className="mx-auto w-full max-w-6xl space-y-6 px-3 py-6 sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">Personal Profile & Activity</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/lms/my-progress">
             <GlossyButton variant="emerald">My LMS Progress</GlossyButton>
           </Link>
           <Link href="/">
             <GlossyButton variant="secondary">Back to Portfolio</GlossyButton>
           </Link>
+          <GlossyButton
+            type="button"
+            variant="danger"
+            onClick={async () => {
+              await apiRequest("/api/v1/auth/logout/", { method: "POST" });
+              dispatch(setUser(null));
+            }}
+          >
+            Sign Out
+          </GlossyButton>
         </div>
       </div>
 

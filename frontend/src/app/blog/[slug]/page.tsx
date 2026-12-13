@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BlogReaderClient, type BlogArticlePayload } from "@/components/blog/BlogReaderClient";
-import { safeServerGet } from "@/lib/clientApi";
+import { fetchBlogBootstrap, safeServerGet } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +40,10 @@ export default async function BlogDetailPage({
   const { slug } = await params;
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
-  const article = await safeServerGet<BlogArticlePayload>(
-    `/api/v1/blog/posts/${slug}/`,
-    cookieHeader
-  );
+  const [bootstrap, article] = await Promise.all([
+    fetchBlogBootstrap(),
+    safeServerGet<BlogArticlePayload>(`/api/v1/blog/posts/${slug}/`, cookieHeader),
+  ]);
   const jsonLd = article
     ? {
         "@context": "https://schema.org",
@@ -63,7 +63,10 @@ export default async function BlogDetailPage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <BlogReaderClient initialArticle={article} />
+      <BlogReaderClient
+        initialArticle={article}
+        siteSettings={bootstrap?.site_settings ?? null}
+      />
     </>
   );
 }

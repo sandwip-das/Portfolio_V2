@@ -9,7 +9,7 @@ export function GlassCard({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={`glass-surface rounded-2xl p-5 sm:p-6 ${className}`}>{children}</div>;
+  return <div className={`glass-surface rounded-2xl p-4 sm:p-5 ${className}`}>{children}</div>;
 }
 
 export function GlossyButton({
@@ -58,21 +58,21 @@ export function GlossyInput({
   );
 }
 
-export function GlossyTextarea({
-  label,
-  className = "",
-  ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }) {
+export const GlossyTextarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }
+>(function GlossyTextarea({ label, className = "", ...props }, ref) {
   return (
     <label className="block space-y-1.5">
       {label && <span className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{label}</span>}
       <textarea
+        ref={ref}
         {...props}
         className={`glossy-field w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-[var(--text-muted)] ${className}`}
       />
     </label>
   );
-}
+});
 
 export function GlossySelect({
   label,
