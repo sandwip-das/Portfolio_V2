@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight, Heart, Lock, Play, ShoppingBag } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Heart, Lock, Play, ShoppingBag } from "lucide-react";
+import { AssessmentRunnerPanel } from "@/components/lms/AssessmentRunnerPanel";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { PythonPlayground } from "@/components/lms/PythonPlayground";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
@@ -11,6 +12,18 @@ import { CodeSnippetCard, RichMediaRenderer } from "@/components/ui/RichMediaRen
 import { apiRequest } from "@/lib/clientApi";
 import type { CoursePricing, LMSSiteSettings, PositionedImageDTO } from "@/lib/types";
 import { setAuthModalOpen, setCounts, useAppDispatch, useAppSelector } from "@/store/store";
+
+export interface AssessmentOutlineDTO {
+  id: number;
+  module: number | null;
+  lesson: number | null;
+  title: string;
+  assessment_type: "practice_quiz" | "module_exam" | "final_exam";
+  access_level: "free" | "paid";
+  total_marks: string;
+  pass_percentage: string;
+  max_attempts: number;
+}
 
 export interface CourseOutlinePayload {
   id: number;
@@ -26,6 +39,7 @@ export interface CourseOutlinePayload {
   is_gated: boolean;
   auth_gate_heading?: string;
   auth_gate_message?: string;
+  assessments?: AssessmentOutlineDTO[];
   modules: Array<{
     id: number;
     title: string;
@@ -74,6 +88,7 @@ export function LMSCourseWorkspaceClient({
   );
 
   const [activeLessonId, setActiveLessonId] = useState<number | null>(allLessons[0]?.id ?? null);
+  const [activeAssessmentId, setActiveAssessmentId] = useState<number | null>(null);
   const [lessonData, setLessonData] = useState<LessonDetailPayload | null>(null);
   const [lockedLessonPricing, setLockedLessonPricing] = useState<CoursePricing | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<number>>(new Set());
@@ -83,6 +98,7 @@ export function LMSCourseWorkspaceClient({
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
 
   const loadLesson = async (lessonId: number) => {
+    setActiveAssessmentId(null);
     setActiveLessonId(lessonId);
     setLockedLessonPricing(null);
     if (!user) return;
@@ -197,7 +213,7 @@ export function LMSCourseWorkspaceClient({
             {mod.lessons.map((les) => {
               const locked = les.effective_access === "paid" && !course.has_paid_access;
               const isDone = completedIds.has(les.id);
-              const active = les.id === activeLessonId;
+              const active = activeAssessmentId === null && les.id === activeLessonId;
               return (
                 <button
                   key={les.id}
@@ -223,9 +239,66 @@ export function LMSCourseWorkspaceClient({
                 </button>
               );
             })}
+            {(course.assessments || [])
+              .filter((a) => a.module === mod.id)
+              .map((assm) => {
+                const locked = assm.access_level === "paid" && !course.has_paid_access;
+                const active = activeAssessmentId === assm.id;
+                return (
+                  <button
+                    key={`assm_${assm.id}`}
+                    type="button"
+                    onClick={() => {
+                      setMobileChaptersOpen(false);
+                      setActiveAssessmentId(assm.id);
+                    }}
+                    className={`flex min-h-[38px] w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-medium transition ${
+                      active
+                        ? "bg-orange-500 text-white"
+                        : "text-orange-300 hover:bg-orange-500/15"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5 truncate pr-2">
+                      <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+                      {assm.title}
+                    </span>
+                    {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
+                  </button>
+                );
+              })}
           </div>
         </div>
       ))}
+      {(course.assessments || []).filter((a) => a.module === null).length > 0 && (
+        <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Final Assessments</p>
+          {(course.assessments || [])
+            .filter((a) => a.module === null)
+            .map((assm) => (
+              <button
+                key={`assm_final_${assm.id}`}
+                type="button"
+                onClick={() => {
+                  setMobileChaptersOpen(false);
+                  setActiveAssessmentId(assm.id);
+                }}
+                className={`flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold ${
+                  activeAssessmentId === assm.id
+                    ? "bg-orange-500 text-white"
+                    : "text-orange-300 hover:bg-orange-500/15"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+                  {assm.title}
+                </span>
+                {assm.access_level === "paid" && !course.has_paid_access && (
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                )}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 
@@ -254,6 +327,8 @@ export function LMSCourseWorkspaceClient({
                 </GlossyButton>
               </div>
             </GlassCard>
+          ) : activeAssessmentId !== null ? (
+            <AssessmentRunnerPanel assessmentId={activeAssessmentId} onAddToCart={handleAddToCart} />
           ) : lockedLessonPricing ? (
             <GlassCard className="space-y-4 border-amber-500/40 text-center">
               <Lock className="mx-auto h-10 w-10 text-amber-400" />

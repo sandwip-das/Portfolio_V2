@@ -202,6 +202,16 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
         )
         att2_id = att2_submit.json()['attempt_id']
 
+        # Course detail SSR outline exposes published quizzes & exams safely
+        course_outline = self.client.get(f'/api/v1/lms/courses/{self.course.slug}/')
+        self.assertEqual(course_outline.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(len(course_outline.json()['assessments']), 2)
+
+        # Admin pending grading list returns attempt details before manual grade
+        pending_list = admin_client.get(f'{self.admin_prefix}lms/attempts/?status=pending_review')
+        self.assertEqual(pending_list.status_code, status.HTTP_200_OK)
+        self.assertTrue(any(item['attempt_id'] == att2_id for item in pending_list.json()['results']))
+
         # Grade attempt 2 BEFORE 100% lessons/exercises complete -> no certificate yet
         grade_resp = admin_client.post(
             f'{self.admin_prefix}lms/attempts/{att2_id}/grade/',

@@ -11,7 +11,7 @@ import uuid
 from django.db.models import Prefetch
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -25,6 +25,7 @@ from .models import (
     Project,
     Review,
     Service,
+    ServiceBooking,
     SiteVisitorTrack,
     SkillCategory,
     SocialLink,
@@ -241,3 +242,46 @@ class VisitorTrackView(APIView):
             )
 
         return Response({'session_key': session_key, 'track_id': track.pk}, status=status.HTTP_200_OK)
+
+
+class MyPortfolioActivityView(APIView):
+    """IDOR-safe endpoint returning only request.user's submitted bookings and reviews."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        bookings = (
+            ServiceBooking.objects.filter(user=request.user)
+            .select_related('service')
+            .order_by('-created_at')[:30]
+        )
+        reviews = Review.objects.filter(user=request.user).order_by('-created_at')[:20]
+
+        return Response(
+            {
+                'bookings': [
+                    {
+                        'id': b.pk,
+                        'service_title': b.service.title,
+                        'date_from': b.date_from.isoformat(),
+                        'date_to': b.date_to.isoformat(),
+                        'time_from': b.time_from.isoformat(),
+                        'time_to': b.time_to.isoformat(),
+                        'status': b.status,
+                        'created_at': b.created_at.isoformat(),
+                    }
+                    for b in bookings
+                ],
+                'reviews': [
+                    {
+                        'id': r.pk,
+                        'rating': r.rating,
+                        'comment': r.comment,
+                        'is_approved': r.is_approved,
+                        'created_at': r.created_at.isoformat(),
+                    }
+                    for r in reviews
+                ],
+            },
+            status=status.HTTP_200_OK,
+        )

@@ -347,3 +347,51 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(accept_resp.json()['status'], ServiceBooking.Status.ACCEPTED)
         self.assertEqual(len(mail.outbox), 1)
         self.assertTrue(LogEntry.objects.exists())
+
+    def test_resend_otp_change_password_and_idor_safe_my_activity(self):
+        # Resend OTP updates code
+        mail.outbox.clear()
+        reg = self.client.post(
+            '/api/v1/auth/register/',
+            {'username': 'otp_user', 'email': 'otp_user@example.com', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        token = reg.json()['verification_token']
+        resend = self.client.post('/api/v1/auth/resend-otp/', {'verification_token': token}, format='json')
+        self.assertEqual(resend.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 2)
+
+        # Authenticated user changes password and inspects ONLY their own bookings
+        self.client.force_authenticate(user=self.regular_user)
+        ch_pw = self.client.post(
+            '/api/v1/auth/change-password/',
+            {'old_password': 'StrongPassword123!', 'new_password': 'NewStrongPassword456!'},
+            format='json',
+        )
+        self.assertEqual(ch_pw.status_code, status.HTTP_200_OK)
+
+        tomorrow = timezone.localdate() + timedelta(days=2)
+        ServiceBooking.objects.create(
+            service=self.service,
+            user=self.regular_user,
+            client_name='Learner One',
+            client_email='learner@example.com',
+            date_from=tomorrow,
+            date_to=tomorrow,
+            time_from=datetime.time(9, 0),
+            time_to=datetime.time(10, 0),
+        )
+        ServiceBooking.objects.create(
+            service=self.service,
+            user=self.superuser,
+            client_name='Other User',
+            client_email='sandipdas050@gmail.com',
+            date_from=tomorrow,
+            date_to=tomorrow,
+            time_from=datetime.time(14, 0),
+            time_to=datetime.time(15, 0),
+        )
+        act_resp = self.client.get('/api/v1/core/my-activity/')
+        self.assertEqual(act_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(act_resp.json()['bookings']), 1)
+        self.assertEqual(act_resp.json()['bookings'][0]['date_from'], tomorrow.isoformat())

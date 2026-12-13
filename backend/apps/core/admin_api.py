@@ -196,6 +196,12 @@ def _coerce_value(field, raw_val):
         if raw_val in ('', None):
             return None if field.null else 0
         return int(raw_val)
+    if ftype == 'decimal':
+        from decimal import Decimal
+
+        if raw_val in ('', None):
+            return None if field.null else Decimal('0.00')
+        return Decimal(str(raw_val))
     if ftype == 'date' and isinstance(raw_val, str):
         return parse_date(raw_val) if raw_val else None
     if ftype == 'datetime' and isinstance(raw_val, str):
@@ -543,9 +549,13 @@ class AdminModelListCreateView(APIView):
             instance = model()
             is_create = True
 
+        payload = request.data
+        if '_payload' in request.data and isinstance(request.data.get('_payload'), str):
+            payload = json.loads(request.data['_payload'])
+
         try:
             with transaction.atomic():
-                _save_object_from_payload(model, model_admin, instance, request.data, request.FILES, request.user, is_create=is_create)
+                _save_object_from_payload(model, model_admin, instance, payload, request.FILES, request.user, is_create=is_create)
                 log_admin_action(request.user, instance, ADDITION if is_create else CHANGE)
         except ValidationError as exc:
             return Response({'errors': exc.message_dict if hasattr(exc, 'message_dict') else exc.messages}, status=status.HTTP_400_BAD_REQUEST)
@@ -595,9 +605,13 @@ class AdminModelDetailView(APIView):
         if not obj:
             return Response({'detail': 'Record not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        payload = request.data
+        if '_payload' in request.data and isinstance(request.data.get('_payload'), str):
+            payload = json.loads(request.data['_payload'])
+
         try:
             with transaction.atomic():
-                _save_object_from_payload(model, model_admin, obj, request.data, request.FILES, request.user, is_create=False)
+                _save_object_from_payload(model, model_admin, obj, payload, request.FILES, request.user, is_create=False)
                 log_admin_action(request.user, obj, CHANGE)
         except ValidationError as exc:
             return Response({'errors': exc.message_dict if hasattr(exc, 'message_dict') else exc.messages}, status=status.HTTP_400_BAD_REQUEST)
@@ -733,20 +747,35 @@ class AdminNotificationBellView(APIView):
         unread_reviews = Review.objects.filter(is_read=False).count()
         unapproved_reviews = Review.objects.filter(is_approved=False).count()
 
+        from apps.lms.models import AssessmentAttempt
+
+        pending_exam_reviews = AssessmentAttempt.objects.filter(
+            grading_status=AssessmentAttempt.GradingStatus.PENDING_REVIEW
+        ).count()
+
         conflict_bookings = sum(
             1 for b in ServiceBooking.objects.filter(status=ServiceBooking.Status.PENDING)
             if b.get_conflicting_bookings().exists()
         )
 
+        today = timezone.localdate()
+        visitors_today = SiteVisitorTrack.objects.filter(visited_at__date=today).count()
+        total_visitors = SiteVisitorTrack.objects.count()
+        total_users = User.objects.count()
+
         return Response(
             {
-                'total_unread': unread_bookings + unread_contacts + unread_reviews,
+                'total_unread': unread_bookings + unread_contacts + unread_reviews + pending_exam_reviews,
                 'unread_bookings': unread_bookings,
                 'pending_bookings': pending_bookings,
                 'booking_conflicts': conflict_bookings,
                 'unread_contacts': unread_contacts,
                 'unread_reviews': unread_reviews,
                 'unapproved_reviews': unapproved_reviews,
+                'pending_exam_reviews': pending_exam_reviews,
+                'visitors_today': visitors_today,
+                'total_visitors': total_visitors,
+                'total_users': total_users,
             },
             status=status.HTTP_200_OK,
         )
