@@ -10,10 +10,14 @@ declare global {
   interface Window {
     loadPyodide?: (opts?: { indexURL?: string }) => Promise<{
       runPythonAsync: (code: string) => Promise<unknown>;
+      loadPackage?: (names: string | string[]) => Promise<void>;
+      loadPackagesFromImports?: (code: string) => Promise<void>;
       setStdout: (opts: { batched: (msg: string) => void }) => void;
     }>;
     __pv2PyodideInstance?: {
       runPythonAsync: (code: string) => Promise<unknown>;
+      loadPackage?: (names: string | string[]) => Promise<void>;
+      loadPackagesFromImports?: (code: string) => Promise<void>;
       setStdout: (opts: { batched: (msg: string) => void }) => void;
     };
   }
@@ -29,6 +33,7 @@ export function PythonPlayground({
 
   const [code, setCode] = useState(initialCode);
   const [mode, setMode] = useState<"sandbox" | "pyodide">("sandbox");
+  const [mobilePane, setMobilePane] = useState<"editor" | "output">("editor");
   const [stdout, setStdout] = useState("");
   const [stderr, setStderr] = useState("");
   const [plots, setPlots] = useState<string[]>([]);
@@ -64,14 +69,44 @@ export function PythonPlayground({
           indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/",
         });
       }
+      const py = window.__pv2PyodideInstance!;
+      if (py.loadPackagesFromImports) {
+        await py.loadPackagesFromImports(code);
+      }
       const chunks: string[] = [];
-      window.__pv2PyodideInstance.setStdout({ batched: (m) => chunks.push(m) });
-      await window.__pv2PyodideInstance.runPythonAsync(code);
+      py.setStdout({ batched: (m) => chunks.push(m) });
+
+      const wrappedCode = `
+import base64 as _pv2_b64
+from io import BytesIO as _pv2_BytesIO
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as _pv2_plt
+    _pv2_plt.close('all')
+except Exception:
+    _pv2_plt = None
+
+${code}
+
+_pv2_plot_list = []
+if _pv2_plt is not None:
+    for _fnum in _pv2_plt.get_fignums():
+        _buf = _pv2_BytesIO()
+        _pv2_plt.figure(_fnum).savefig(_buf, format='png', bbox_inches='tight', dpi=120)
+        _pv2_plot_list.append('data:image/png;base64,' + _pv2_b64.b64encode(_buf.getvalue()).decode('ascii'))
+    _pv2_plt.close('all')
+`;
+      await py.runPythonAsync(wrappedCode);
+      const encodedPlots = (await py.runPythonAsync("import json as _j; _j.dumps(_pv2_plot_list)")) as string;
+      const parsedPlots = JSON.parse(encodedPlots || "[]") as string[];
       setStdout(chunks.join("\n"));
       setStderr("");
-      setPlots([]);
+      setPlots(parsedPlots);
+      setMobilePane("output");
     } catch (err) {
       setStderr(err instanceof Error ? err.message : "Pyodide execution failed.");
+      setMobilePane("output");
     }
   };
 
@@ -82,6 +117,7 @@ export function PythonPlayground({
       await runPyodide();
     } else {
       await runServerSandbox();
+      setMobilePane("output");
     }
     setRunning(false);
   };
@@ -125,15 +161,32 @@ export function PythonPlayground({
         </div>
       </div>
 
+      <div className="flex border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane("editor")}
+          className={`flex-1 py-2 text-xs font-semibold ${mobilePane === "editor" ? "border-b-2 border-emerald-400 text-emerald-400" : "text-[var(--text-muted)]"}`}
+        >
+          Editor
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane("output")}
+          className={`flex-1 py-2 text-xs font-semibold ${mobilePane === "output" ? "border-b-2 border-orange-400 text-orange-400" : "text-[var(--text-muted)]"}`}
+        >
+          Output {plots.length > 0 ? `(${plots.length} plot${plots.length > 1 ? "s" : ""})` : ""}
+        </button>
+      </div>
+
       <div className="grid divide-y divide-[var(--border-subtle)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <textarea
           value={code}
           onChange={(e) => setCode(e.target.value)}
           rows={14}
           spellCheck={false}
-          className="w-full resize-y bg-[var(--surface-subtle)] p-4 font-mono text-xs leading-relaxed text-[var(--text-heading)] focus:outline-none sm:text-sm"
+          className={`${mobilePane === "output" ? "hidden lg:block" : "block"} w-full resize-y bg-[var(--surface-subtle)] p-4 font-mono text-xs leading-relaxed text-[var(--text-heading)] focus:outline-none sm:text-sm`}
         />
-        <div className="min-h-[260px] space-y-3 bg-[var(--bg-canvas)] p-4">
+        <div className={`${mobilePane === "editor" ? "hidden lg:block" : "block"} min-h-[260px] space-y-3 bg-[var(--bg-canvas)] p-4`}>
           <p className="text-xs font-semibold uppercase text-[var(--text-muted)]">Console Output & Plots</p>
           {stdout && (
             <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-emerald-400">

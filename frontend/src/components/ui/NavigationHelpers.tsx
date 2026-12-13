@@ -1,25 +1,53 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, MoreVertical, X } from "lucide-react";
 
 export function SliderCarousel({
   children,
   title,
+  autoPlayMs = 0,
 }: {
   children: React.ReactNode[];
   title?: string;
+  autoPlayMs?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const total = React.Children.count(children);
 
   const scrollByCard = (dir: number) => {
-    if (!containerRef.current) return;
-    const width = containerRef.current.clientWidth;
-    containerRef.current.scrollBy({ left: dir * Math.max(280, width * 0.8), behavior: "smooth" });
+    const el = containerRef.current;
+    if (!el) return;
+    if (dir > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
+      el.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+    const width = el.clientWidth;
+    el.scrollBy({ left: dir * Math.max(280, width * 0.8), behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    if (!autoPlayMs || paused || total <= 1) return;
+    const timer = setInterval(() => scrollByCard(1), autoPlayMs);
+    return () => clearInterval(timer);
+  }, [autoPlayMs, paused, total]);
+
+  const handleScroll = () => {
+    const el = containerRef.current;
+    if (!el || total <= 1) return;
+    const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
+    const ratio = el.scrollLeft / maxScroll;
+    setActiveIdx(Math.min(total - 1, Math.round(ratio * (total - 1))));
   };
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div className="flex items-center justify-between">
         {title ? <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{title}</span> : <span />}
         <div className="flex gap-2">
@@ -43,6 +71,7 @@ export function SliderCarousel({
       </div>
       <div
         ref={containerRef}
+        onScroll={handleScroll}
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scrollbar-none"
       >
         {React.Children.map(children, (child, idx) => (
@@ -51,6 +80,18 @@ export function SliderCarousel({
           </div>
         ))}
       </div>
+      {total > 1 && (
+        <div className="flex justify-center gap-1.5 pt-1">
+          {Array.from({ length: Math.min(total, 8) }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 rounded-full transition-all ${
+                i === activeIdx % 8 ? "w-5 bg-orange-400" : "w-1.5 bg-white/20"
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

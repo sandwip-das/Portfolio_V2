@@ -1,19 +1,41 @@
 import type { Metadata } from "next";
+import { Dancing_Script, JetBrains_Mono, Outfit, Raleway } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { fetchCoreBootstrap } from "@/lib/clientApi";
 import "./globals.css";
 
+const fontOutfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
+const fontRaleway = Raleway({ subsets: ["latin"], variable: "--font-raleway", display: "swap" });
+const fontDancing = Dancing_Script({ subsets: ["latin"], variable: "--font-dancing", display: "swap" });
+const fontJetBrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
+
 export async function generateMetadata(): Promise<Metadata> {
   const bootstrap = await fetchCoreBootstrap();
   const settings = bootstrap?.site_settings;
+  const title = settings?.site_title || "Portfolio V2";
+  const description =
+    settings?.seo_meta_description ||
+    settings?.hero_description ||
+    "Modular full-stack Portfolio, Technical Blog, and Python Scientific LMS.";
+  const ogImage = settings?.seo_og_image || settings?.hero_profile_image || undefined;
 
   return {
-    title: settings?.site_title || "Portfolio V2",
-    description:
-      settings?.seo_meta_description ||
-      settings?.hero_description ||
-      "Modular full-stack Portfolio, Technical Blog, and Python Scientific LMS.",
+    title,
+    description,
     keywords: settings?.seo_keywords || undefined,
+    icons: settings?.favicon ? { icon: settings.favicon } : undefined,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: ogImage ? [{ url: ogImage }] : undefined,
+    },
+    twitter: {
+      card: ogImage ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: ogImage ? [ogImage] : undefined,
+    },
   };
 }
 
@@ -23,7 +45,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${fontOutfit.variable} ${fontRaleway.variable} ${fontDancing.variable} ${fontJetBrains.variable}`}
+    >
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
         <Providers>{children}</Providers>
       </body>

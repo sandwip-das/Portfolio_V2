@@ -12,9 +12,21 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const course = await safeServerGet<CourseOutlinePayload>(`/api/v1/lms/courses/${slug}/`);
+  const title = course?.title || "LMS Course";
+  const description = course?.short_description || undefined;
   return {
-    title: course?.title || "LMS Course",
-    description: course?.short_description || undefined,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
   };
 }
 
@@ -30,10 +42,31 @@ export default async function LMSCoursePage({
     safeServerGet<CourseOutlinePayload>(`/api/v1/lms/courses/${slug}/`, cookieStore.toString()),
   ]);
 
+  const jsonLd = course
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: course.title,
+        description: course.short_description,
+        provider: {
+          "@type": "Organization",
+          name: bootstrap?.site_settings?.academy_name || "Portfolio V2 Academy",
+        },
+      }
+    : null;
+
   return (
-    <LMSCourseWorkspaceClient
-      siteSettings={bootstrap?.site_settings ?? null}
-      initialCourse={course}
-    />
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <LMSCourseWorkspaceClient
+        siteSettings={bootstrap?.site_settings ?? null}
+        initialCourse={course}
+      />
+    </>
   );
 }

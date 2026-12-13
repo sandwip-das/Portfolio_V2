@@ -132,6 +132,18 @@ class ServiceBookingSubmitView(APIView):
             to_email=owner_email,
             reply_to=booking.client_email,
         )
+        dispatch_email(
+            subject=f'Booking Request Received: {booking.service.title}',
+            body=(
+                f'Hi {booking.client_name},\n\n'
+                f'Thank you for requesting "{booking.service.title}". '
+                f'Your requested window ({booking.date_from} to {booking.date_to}, '
+                f'{booking.time_from} - {booking.time_to}) is currently Pending Review. '
+                f'We will email you once it is confirmed.\n'
+            ),
+            to_email=booking.client_email,
+            reply_to=owner_email,
+        )
 
         return Response(
             {

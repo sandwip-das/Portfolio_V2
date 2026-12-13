@@ -1,3 +1,6 @@
+import os
+
+from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from apps.blog.models import BlogSiteSettings
@@ -9,14 +12,20 @@ class Command(BaseCommand):
     help = 'Idempotently initializes Core, Blog, and LMS singleton settings, scientific Python defaults, and superuser.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--username', default='sandwip')
-        parser.add_argument('--email', default='sandipdas050@gmail.com')
-        parser.add_argument('--password', default='1234')
+        parser.add_argument('--username', default=os.environ.get('SEED_SUPERUSER_USERNAME', 'sandwip'))
+        parser.add_argument('--email', default=os.environ.get('SEED_SUPERUSER_EMAIL', 'sandipdas050@gmail.com'))
+        parser.add_argument('--password', default=os.environ.get('SEED_SUPERUSER_PASSWORD', '1234'))
 
     def handle(self, *args, **options):
         username = options['username']
         email = options['email'].strip().lower()
         password = options['password']
+        if password == '1234' and not settings.DEBUG:
+            self.stderr.write(
+                self.style.WARNING(
+                    'WARNING: Default seed password is in use while DEBUG=False. Set SEED_SUPERUSER_PASSWORD immediately.'
+                )
+            )
 
         user = User.objects.filter(email=email).first() or User.objects.filter(username=username).first()
         if not user:

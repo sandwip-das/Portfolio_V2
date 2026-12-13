@@ -12,9 +12,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const article = await safeServerGet<BlogArticlePayload>(`/api/v1/blog/posts/${slug}/`);
+  const title = article?.title || "Article";
+  const description = article?.excerpt || undefined;
   return {
-    title: article?.title || "Article",
-    description: article?.excerpt || undefined,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      images: article?.cover_image ? [{ url: article.cover_image }] : undefined,
+    },
+    twitter: {
+      card: article?.cover_image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: article?.cover_image ? [article.cover_image] : undefined,
+    },
   };
 }
 
@@ -30,5 +44,26 @@ export default async function BlogDetailPage({
     `/api/v1/blog/posts/${slug}/`,
     cookieHeader
   );
-  return <BlogReaderClient initialArticle={article} />;
+  const jsonLd = article
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: article.title,
+        description: article.excerpt,
+        image: article.cover_image || undefined,
+        author: article.author_name ? { "@type": "Person", name: article.author_name } : undefined,
+      }
+    : null;
+
+  return (
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <BlogReaderClient initialArticle={article} />
+    </>
+  );
 }

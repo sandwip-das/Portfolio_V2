@@ -232,6 +232,20 @@ export function PortfolioExperience({
     .flatMap((cat) => cat.skills)
     .filter((s) => s.is_featured_card);
 
+  const buildSubdomainUrl = (configuredUrl: string | undefined, defaultPrefix: string, subpath = "") => {
+    const cleanBase = (configuredUrl || "").trim().replace(/\/$/, "");
+    if (!cleanBase || !/^https?:\/\//i.test(cleanBase)) {
+      return `${defaultPrefix}${subpath}`;
+    }
+    if (cleanBase.endsWith(defaultPrefix)) {
+      return `${cleanBase}${subpath}`;
+    }
+    return `${cleanBase}${subpath}`;
+  };
+
+  const blogUrl = (subpath = "") => buildSubdomainUrl(settings?.blog_app_url, "/blog", subpath);
+  const lmsUrl = (subpath = "") => buildSubdomainUrl(settings?.lms_app_url, "/lms", subpath);
+
   const filteredBlogPosts = blogPosts.filter(
     (p) =>
       !blogSearch.trim() ||
@@ -242,7 +256,15 @@ export function PortfolioExperience({
   // Ordered sections dictionary driven by NavbarMenu
   const sectionNodes: Record<string, React.ReactNode> = {
     home: (
-      <section key="home" id="home" className="grid items-center gap-8 pt-4 lg:grid-cols-12">
+      <section key="home" id="home" className="relative grid items-center gap-8 overflow-hidden rounded-3xl pt-4 lg:grid-cols-12">
+        {settings?.hero_bg_image && (
+          <img
+            src={settings.hero_bg_image}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full rounded-3xl object-cover opacity-15 blur-[1px]"
+          />
+        )}
         <div className="space-y-5 lg:col-span-7">
           <span className="inline-block rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-300">
             {settings?.hero_greeting || "Hello, I am"}
@@ -265,18 +287,18 @@ export function PortfolioExperience({
                 <GlossyButton variant="secondary">{settings?.hero_secondary_cta_text || "My Resume"}</GlossyButton>
               </a>
             )}
-            <Link href="/blog" target="_blank">
+            <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
               <GlossyButton variant="secondary">
                 <BookOpen className="h-4 w-4 text-pink-400" />
                 <span>{settings?.blog_preview_cta_text || "Explore Full Blog"}</span>
               </GlossyButton>
-            </Link>
-            <Link href="/lms" target="_blank">
+            </a>
+            <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
               <GlossyButton variant="emerald">
                 <GraduationCap className="h-4 w-4" />
                 <span>{settings?.lms_preview_cta_text || "Open Learning Portal"}</span>
               </GlossyButton>
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -312,7 +334,12 @@ export function PortfolioExperience({
             {bootstrap!.academic_backgrounds.map((acad) => (
               <GlassCard key={acad.id} className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
+                  <div className="flex items-center gap-2">
+                    {acad.institution_logo && (
+                      <img src={acad.institution_logo} alt={acad.institution_name} className="h-6 w-6 rounded object-cover" />
+                    )}
+                    <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
+                  </div>
                   {acad.institution_link && (
                     <a href={acad.institution_link} target="_blank" rel="noopener noreferrer" className="text-xs text-slate-400 hover:text-orange-400">
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -337,8 +364,12 @@ export function PortfolioExperience({
             {bootstrap!.experiences.map((exp) => (
               <GlassCard key={exp.id} className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-400">
-                    <Briefcase className="h-4 w-4" />
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-orange-400">
+                    {exp.company_logo ? (
+                      <img src={exp.company_logo} alt={exp.company_name} className="h-5 w-5 rounded object-cover" />
+                    ) : (
+                      <Briefcase className="h-4 w-4" />
+                    )}
                     {exp.company_name}
                   </span>
                   <span className="text-xs text-slate-400">
@@ -400,7 +431,11 @@ export function PortfolioExperience({
             {[...(bootstrap?.trainings ?? []), ...(bootstrap?.certifications ?? [])].map((item) => (
               <GlassCard key={item.id} className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <Award className={`mt-1 h-5 w-5 shrink-0 ${item.record_type === "certification" ? "text-amber-400" : "text-emerald-400"}`} />
+                  {item.badge_image ? (
+                    <img src={item.badge_image} alt={item.course_name} className="mt-0.5 h-8 w-8 shrink-0 rounded-lg object-cover" />
+                  ) : (
+                    <Award className={`mt-1 h-5 w-5 shrink-0 ${item.record_type === "certification" ? "text-amber-400" : "text-emerald-400"}`} />
+                  )}
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       {item.record_type} • {item.delivery_mode}
@@ -428,9 +463,14 @@ export function PortfolioExperience({
     projects:
       (bootstrap?.projects.length ?? 0) > 0 ? (
         <section key="projects" id="projects" className="space-y-6">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.projects_section_title || "Featured Projects"}
-          </h2>
+          <div>
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              {settings?.projects_section_title || "Featured Projects"}
+            </h2>
+            {settings?.projects_description && (
+              <p className="mt-1 text-sm text-slate-400">{settings.projects_description}</p>
+            )}
+          </div>
           <SliderCarousel>
             {bootstrap!.projects.map((proj) => (
               <GlassCard key={proj.id} className="flex h-full flex-col justify-between space-y-4">
@@ -471,9 +511,14 @@ export function PortfolioExperience({
     services:
       (bootstrap?.services.length ?? 0) > 0 ? (
         <section key="services" id="services" className="space-y-6">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.services_section_title || "Services"}
-          </h2>
+          <div>
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              {settings?.services_section_title || "Services"}
+            </h2>
+            {settings?.services_description && (
+              <p className="mt-1 text-sm text-slate-400">{settings.services_description}</p>
+            )}
+          </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {bootstrap!.services.map((svc) => (
               <GlassCard key={svc.id} className="flex flex-col justify-between space-y-4">
@@ -505,13 +550,18 @@ export function PortfolioExperience({
           </GlossyButton>
         </div>
         {(bootstrap?.reviews.length ?? 0) > 0 && (
-          <SliderCarousel>
+          <SliderCarousel autoPlayMs={4500}>
             {bootstrap!.reviews.map((rev) => (
               <GlassCard key={rev.id} className="space-y-3">
-                <div className="flex items-center gap-1 text-amber-400">
-                  {Array.from({ length: rev.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-current" />
-                  ))}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 text-amber-400">
+                    {Array.from({ length: rev.rating }).map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-current" />
+                    ))}
+                  </div>
+                  {rev.avatar_image && (
+                    <img src={rev.avatar_image} alt={rev.reviewer_name} className="h-9 w-9 rounded-full border border-white/15 object-cover" />
+                  )}
                 </div>
                 <p className="text-sm italic text-slate-200">&ldquo;{rev.comment}&rdquo;</p>
                 <p className="text-xs font-semibold text-orange-300">
@@ -639,8 +689,8 @@ export function PortfolioExperience({
               <ThreeDotMenu
                 actions={[
                   { label: `My Profile (${user.username})`, onClick: () => (window.location.href = "/profile") },
-                  { label: "LMS My Progress", onClick: () => window.open("/lms/my-progress", "_blank") },
-                  { label: "Saved Blogs", onClick: () => window.open("/blog", "_blank") },
+                  { label: "LMS My Progress", onClick: () => window.open(lmsUrl("/my-progress"), "_blank") },
+                  { label: "Saved Blogs", onClick: () => window.open(blogUrl(""), "_blank") },
                   { label: "Sign Out", onClick: handleSignOut, danger: true },
                 ]}
               />
@@ -712,15 +762,15 @@ export function PortfolioExperience({
                   className="glossy-field min-h-[40px] rounded-xl pl-9 pr-3 text-xs"
                 />
               </div>
-              <Link href="/blog" target="_blank">
+              <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
                 <GlossyButton>{settings?.blog_preview_cta_text || "Explore Full Blog"}</GlossyButton>
-              </Link>
+              </a>
             </div>
           </div>
           {filteredBlogPosts.length > 0 && (
             <SliderCarousel>
               {filteredBlogPosts.map((post) => (
-                <Link key={post.id} href={`/blog/${post.slug}`} target="_blank">
+                <a key={post.id} href={blogUrl(`/${post.slug}`)} target="_blank" rel="noopener noreferrer">
                   <GlassCard className="flex h-full flex-col justify-between space-y-3 transition hover:border-orange-400/50">
                     <div className="space-y-2">
                       <span className="text-xs font-semibold text-orange-400">{post.category?.name}</span>
@@ -735,7 +785,7 @@ export function PortfolioExperience({
                       </div>
                     </div>
                   </GlassCard>
-                </Link>
+                </a>
               ))}
             </SliderCarousel>
           )}
@@ -750,15 +800,15 @@ export function PortfolioExperience({
               </h2>
               <p className="text-sm text-slate-400">{settings?.lms_preview_description}</p>
             </div>
-            <Link href="/lms" target="_blank">
+            <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
               <GlossyButton variant="emerald">{settings?.lms_preview_cta_text || "Open Learning Portal"}</GlossyButton>
-            </Link>
+            </a>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
               {lmsCourses.slice(0, 4).map((course) => (
-                <Link key={course.id} href={`/lms/courses/${course.slug}`} target="_blank">
+                <a key={course.id} href={lmsUrl(`/courses/${course.slug}`)} target="_blank" rel="noopener noreferrer">
                   <GlassCard className="h-full space-y-2 transition hover:border-emerald-400/50">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-emerald-400">{course.short_nav_label}</span>
@@ -769,7 +819,7 @@ export function PortfolioExperience({
                     <h3 className="font-bold text-white">{course.title}</h3>
                     <p className="line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
                   </GlassCard>
-                </Link>
+                </a>
               ))}
             </div>
 

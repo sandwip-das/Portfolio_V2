@@ -20,6 +20,7 @@ export interface CoreSiteSettings {
   hero_description: string;
   hero_primary_cta_text: string;
   hero_secondary_cta_text: string;
+  hero_bg_image?: string | null;
   hero_profile_image?: string | null;
   resume_file?: string | null;
   about_title: string;
@@ -45,6 +46,7 @@ export interface CoreSiteSettings {
   footer_copyright: string;
   seo_meta_description: string;
   seo_keywords: string;
+  seo_og_image?: string | null;
 }
 
 export interface NavbarMenuItem {
@@ -66,6 +68,7 @@ export interface SocialLinkItem {
 export interface AcademicItem {
   id: number;
   institution_name: string;
+  institution_logo?: string | null;
   degree_name: string;
   institution_link: string;
   summary_text: string;
@@ -74,6 +77,7 @@ export interface AcademicItem {
 export interface ExperienceItem {
   id: number;
   company_name: string;
+  company_logo?: string | null;
   designation: string;
   start_date: string;
   end_date: string | null;
@@ -98,6 +102,7 @@ export interface TrainingItem {
   course_name: string;
   organization_name: string;
   delivery_mode: string;
+  badge_image?: string | null;
   verification_link: string;
 }
 
@@ -124,6 +129,7 @@ export interface ServiceItem {
 export interface ReviewItem {
   id: number;
   reviewer_name: string;
+  avatar_image?: string | null;
   profession: string;
   location: string;
   rating: number;
