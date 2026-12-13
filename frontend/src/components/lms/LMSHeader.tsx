@@ -42,11 +42,13 @@ export function LMSHeader({
   siteSettings = null,
   courses = [],
   onSearchChange,
+  onResetFilters,
   searchValue = "",
 }: {
   siteSettings?: LMSSiteSettings | null;
   courses?: CourseSummary[];
   onSearchChange?: (q: string) => void;
+  onResetFilters?: () => void;
   searchValue?: string;
 }) {
   const router = useRouter();
@@ -143,6 +145,7 @@ export function LMSHeader({
     setProfileDrawerOpen(false);
     dispatch(setUser(null));
     dispatch(setCounts({ wishlistCount: 0, cartCount: 0 }));
+    window.location.assign("/lms");
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -202,7 +205,14 @@ export function LMSHeader({
 
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-[32px] py-3 sm:px-[36px]">
           <div ref={menuContainerRef} className="relative flex items-center gap-2 sm:gap-3">
-            <Link href="/lms" className="mr-2 flex items-center gap-2 font-bold text-[var(--text-heading)]">
+            <Link
+              href="/lms"
+              onClick={() => {
+                setActiveMenu(null);
+                onResetFilters?.();
+              }}
+              className="mr-2 flex items-center gap-2 font-bold text-[var(--text-heading)]"
+            >
               <GraduationCap className="h-7 w-7 text-emerald-500" />
               <span className="text-base sm:text-lg">{academyTitle}</span>
             </Link>

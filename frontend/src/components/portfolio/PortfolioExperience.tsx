@@ -451,7 +451,15 @@ export function PortfolioExperience({
       {/* Original-style Top Navbar: Logo/Name Left, Menus Right-Aligned, Zero Sign-In Button */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0f172a]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-[32px] sm:h-16 sm:px-[36px]">
-          <a href="#home" className="flex items-center gap-2.5 shrink-0">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.replaceState(null, "", "/");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex items-center gap-2.5 shrink-0"
+          >
             {settings?.logo && (
               <img src={settings.logo} alt={settings.brand_name} className="h-8 w-8 rounded-lg object-cover" />
             )}

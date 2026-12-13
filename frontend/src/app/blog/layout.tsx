@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { ScopedThemeWrapper } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle } from "@/lib/branding";
 import { fetchBlogBootstrap } from "@/lib/clientApi";
@@ -15,8 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogLayout({ children }: { children: React.ReactNode }) {
-  const data = await fetchBlogBootstrap();
-  const defaultTheme = data?.site_settings.default_theme || "dark";
+  const [data, cookieStore] = await Promise.all([fetchBlogBootstrap(), cookies()]);
+  const cookieTheme = cookieStore.get("pv2_theme_blog")?.value;
+  const defaultTheme: "dark" | "light" =
+    cookieTheme === "light" || cookieTheme === "dark"
+      ? cookieTheme
+      : data?.site_settings.default_theme || "dark";
 
   return (
     <ScopedThemeWrapper scope="blog" defaultTheme={defaultTheme}>

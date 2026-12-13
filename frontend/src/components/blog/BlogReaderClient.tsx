@@ -293,7 +293,7 @@ export function BlogReaderClient({
   const handleSignOut = async () => {
     await apiRequest("/api/v1/auth/logout/", { method: "POST" });
     dispatch(setUser(null));
-    showNotice("Signed out.");
+    window.location.assign("/blog");
   };
 
   const handleShare = async () => {

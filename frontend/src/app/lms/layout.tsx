@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { ScopedThemeWrapper } from "@/components/ui/ThemeToggle";
 import { resolveLMSTitle } from "@/lib/branding";
 import { fetchLMSBootstrap } from "@/lib/clientApi";
@@ -14,8 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LMSLayout({ children }: { children: React.ReactNode }) {
-  const data = await fetchLMSBootstrap();
-  const defaultTheme = data?.site_settings.default_theme || "dark";
+  const [data, cookieStore] = await Promise.all([fetchLMSBootstrap(), cookies()]);
+  const cookieTheme = cookieStore.get("pv2_theme_lms")?.value;
+  const defaultTheme: "dark" | "light" =
+    cookieTheme === "light" || cookieTheme === "dark"
+      ? cookieTheme
+      : data?.site_settings.default_theme || "dark";
 
   return (
     <ScopedThemeWrapper scope="lms" defaultTheme={defaultTheme}>

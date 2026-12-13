@@ -189,6 +189,7 @@ export function BlogCatalogClient({
     dispatch(setUser(null));
     setShowSavedOnly(false);
     setSavedPosts([]);
+    window.location.assign("/blog");
   };
 
   const resetAllFilters = () => {
@@ -198,6 +199,9 @@ export function BlogCatalogClient({
     setSortMode("latest");
     setShowSavedOnly(false);
     setFeedback("");
+    if (typeof window !== "undefined" && window.location.search) {
+      window.history.replaceState(null, "", "/blog");
+    }
     void fetchFilteredPosts("", "", "", "latest", 1, false);
   };
 

@@ -18,6 +18,7 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
   async headers() {
     return [
       {

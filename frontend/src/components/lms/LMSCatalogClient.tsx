@@ -220,7 +220,13 @@ export function LMSCatalogClient({
 
   return (
     <div className="min-h-screen">
-      <LMSHeader siteSettings={siteSettings} courses={courses} searchValue={query} onSearchChange={setQuery} />
+      <LMSHeader
+        siteSettings={siteSettings}
+        courses={courses}
+        searchValue={query}
+        onSearchChange={setQuery}
+        onResetFilters={resetFilters}
+      />
 
       {toast && (
         <div

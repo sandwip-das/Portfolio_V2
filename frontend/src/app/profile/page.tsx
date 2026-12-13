@@ -194,8 +194,10 @@ export default function UserProfilePage() {
             type="button"
             variant="danger"
             onClick={async () => {
+              const target = !user.has_lms_access && user.has_blog_access ? "/blog" : "/lms";
               await apiRequest("/api/v1/auth/logout/", { method: "POST" });
               dispatch(setUser(null));
+              window.location.assign(target);
             }}
           >
             Sign Out
