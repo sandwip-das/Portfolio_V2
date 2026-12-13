@@ -18,8 +18,9 @@ __pycache__/
 htmlcov/
 
 # Local SQLite Database & Celery Beat
-db.sqlite3
-db.sqlite3-journal
+*.sqlite3
+*.sqlite3-journal
+backend/data/
 celerybeat-schedule*
 
 # Static & Media Uploads
