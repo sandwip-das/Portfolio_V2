@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -24,6 +25,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.common.authentication import _enforce_csrf, clear_jwt_cookies, set_jwt_cookies
 from apps.common.email_utils import dispatch_email
 from apps.common.throttles import AuthRateThrottle, OTPRateThrottle
+from apps.common.validators import validate_image_file
 
 from .models import PendingRegistration, UserProfile
 from .serializers import (
@@ -418,6 +420,27 @@ class OAuthExchangeView(APIView):
         return response
 
 
+class OAuthConfigView(APIView):
+    """Public OAuth capability check exposing only non-secret client IDs."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        google_client_id = (getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '') or '').strip()
+        facebook_app_id = (getattr(settings, 'FACEBOOK_APP_ID', '') or '').strip()
+        facebook_secret_present = bool((getattr(settings, 'FACEBOOK_APP_SECRET', '') or '').strip())
+        facebook_enabled = bool(facebook_app_id and facebook_secret_present)
+        return Response(
+            {
+                'google_enabled': bool(google_client_id),
+                'google_client_id': google_client_id,
+                'facebook_enabled': facebook_enabled,
+                'facebook_app_id': facebook_app_id if facebook_enabled else '',
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class CurrentUserProfileView(APIView):
     """IDOR-safe endpoint for reading and updating the authenticated user's own profile."""
 
@@ -450,7 +473,12 @@ class CurrentUserProfileView(APIView):
             profile_payload = dict(profile_payload)
 
         if 'profile_picture' in request.FILES:
-            profile_payload['profile_picture'] = request.FILES['profile_picture']
+            uploaded = request.FILES['profile_picture']
+            try:
+                validate_image_file(uploaded)
+            except DjangoValidationError as exc:
+                return Response({'profile_picture': exc.messages}, status=status.HTTP_400_BAD_REQUEST)
+            profile_payload['profile_picture'] = uploaded
 
         profile_serializer = UserProfileSerializer(profile, data=profile_payload, partial=True)
         profile_serializer.is_valid(raise_exception=True)

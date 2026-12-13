@@ -2,15 +2,23 @@ import datetime
 import json
 import re
 from datetime import timedelta
+from io import BytesIO
+from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.contrib.admin.models import LogEntry
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from apps.common.storage import CloudinaryMediaStorage, configure_cloudinary_from_env
+from apps.common.validators import validate_document_file, validate_image_file
 
 from .models import (
     ContactMessage,
@@ -395,3 +403,75 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(act_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(len(act_resp.json()['bookings']), 1)
         self.assertEqual(act_resp.json()['bookings'][0]['date_from'], tomorrow.isoformat())
+
+    @override_settings(
+        GOOGLE_OAUTH_CLIENT_ID='google-client-test-id',
+        FACEBOOK_APP_ID='fb-app-test-id',
+        FACEBOOK_APP_SECRET='super-secret-fb-key-never-leak',
+    )
+    def test_oauth_config_never_exposes_secrets_and_google_exchange_works(self):
+        cfg_resp = self.client.get('/api/v1/auth/oauth/config/')
+        self.assertEqual(cfg_resp.status_code, status.HTTP_200_OK)
+        payload = cfg_resp.json()
+        self.assertTrue(payload['google_enabled'])
+        self.assertEqual(payload['google_client_id'], 'google-client-test-id')
+        self.assertTrue(payload['facebook_enabled'])
+        self.assertEqual(payload['facebook_app_id'], 'fb-app-test-id')
+        self.assertNotIn('super-secret-fb-key-never-leak', cfg_resp.content.decode('utf-8'))
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            'aud': 'google-client-test-id',
+            'email_verified': True,
+            'email': 'oauth_learner@example.com',
+            'given_name': 'OAuth',
+            'family_name': 'Learner',
+        }
+        with patch('apps.core.auth_views.http_requests.get', return_value=mock_resp):
+            ex_resp = self.client.post(
+                '/api/v1/auth/oauth/exchange/',
+                {'provider': 'google', 'token': 'mock-google-id-token'},
+                format='json',
+            )
+        self.assertEqual(ex_resp.status_code, status.HTTP_200_OK)
+        self.assertIn('pv2_access', ex_resp.cookies)
+        oauth_user = User.objects.get(email='oauth_learner@example.com')
+        self.assertFalse(oauth_user.is_staff)
+        self.assertFalse(oauth_user.is_superuser)
+
+    def test_media_upload_validation_and_cloudinary_storage_helper(self):
+        self.client.force_authenticate(user=self.regular_user)
+        fake_img = SimpleUploadedFile('spoof.png', b'not-a-valid-png-payload', content_type='image/png')
+        bad_resp = self.client.patch(
+            '/api/v1/auth/me/',
+            {'profile_picture': fake_img},
+            format='multipart',
+        )
+        self.assertEqual(bad_resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        buf = BytesIO()
+        Image.new('RGB', (4, 4), color=(249, 115, 22)).save(buf, format='PNG')
+        buf.seek(0)
+        good_img = SimpleUploadedFile('avatar.png', buf.read(), content_type='image/png')
+        ok_resp = self.client.patch(
+            '/api/v1/auth/me/',
+            {'profile_picture': good_img},
+            format='multipart',
+        )
+        self.assertEqual(ok_resp.status_code, status.HTTP_200_OK)
+
+        validate_document_file(SimpleUploadedFile('notebook.ipynb', b'{"cells": []}', content_type='application/json'))
+        with self.assertRaises(DjangoValidationError):
+            validate_document_file(SimpleUploadedFile('payload.exe', b'MZ\x90\x00', content_type='application/octet-stream'))
+        with self.assertRaises(DjangoValidationError):
+            validate_image_file(SimpleUploadedFile('empty.png', b'', content_type='image/png'))
+
+        with patch.dict('os.environ', {'CLOUDINARY_URL': 'cloudinary://123456:secretkey@demo_cloud'}, clear=False):
+            self.assertTrue(configure_cloudinary_from_env())
+        storage = CloudinaryMediaStorage()
+        with patch('cloudinary.utils.cloudinary_url', return_value=('https://res.cloudinary.com/demo_cloud/image/upload/v1/sample.png', {})):
+            self.assertEqual(
+                storage.url('sample.png'),
+                'https://res.cloudinary.com/demo_cloud/image/upload/v1/sample.png',
+            )

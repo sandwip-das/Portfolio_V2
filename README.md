@@ -66,6 +66,7 @@ cp backend/.env.example backend/.env
 | `DEFAULT_FROM_EMAIL` | Sender display string | `Portfolio V2 <noreply@example.com>` | Verified sender identity |
 | `GOOGLE_OAUTH_CLIENT_ID` | Optional Google OAuth client ID | Leave blank if unused | Web Client ID |
 | `FACEBOOK_APP_ID` / `_SECRET` | Optional Facebook OAuth keys | Leave blank if unused | App ID & Secret |
+| `CLOUDINARY_URL` / split keys | Production cloud media storage (`STORAGES['default']`) | Leave blank for local `media/` | `cloudinary://key:secret@cloud` |
 
 ### 2. Frontend Environment (`frontend/.env.local`)
 
@@ -79,6 +80,8 @@ cp frontend/.env.example frontend/.env.local
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_API_BASE_URL` | Browser-visible Backend API URL | `http://localhost:8000` |
 | `NEXT_PUBLIC_SITE_URL` | Canonical frontend URL | `http://localhost:3000` |
+| `NEXT_PUBLIC_BLOG_HOST` | Optional `blog.*` subdomain host for middleware rewrite | `blog.localhost` |
+| `NEXT_PUBLIC_LMS_HOST` | Optional `lms.*` subdomain host for middleware rewrite | `lms.localhost` |
 | `INTERNAL_API_BASE_URL` | Container/SSR internal backend URL | `http://backend:8000` (Docker) or `http://localhost:8000` (local) |
 | `CUSTOM_ADMIN_ROUTE` | Server-only hidden Next.js route for Custom Admin CRM | Secret route slug (never prefix with `NEXT_PUBLIC_`) |
 
