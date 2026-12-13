@@ -18,6 +18,7 @@ from .auth_views import (
 )
 from .views import (
     ContactSubmitView,
+    MyPortfolioActivityView,
     PortfolioBootstrapView,
     ReviewSubmitView,
     ServiceBookingSubmitView,
@@ -45,4 +46,5 @@ core_urlpatterns = [
     path('reviews/', ReviewSubmitView.as_view(), name='core-review-submit'),
     path('contact/', ContactSubmitView.as_view(), name='core-contact-submit'),
     path('visitors/track/', VisitorTrackView.as_view(), name='core-visitor-track'),
+    path('my-activity/', MyPortfolioActivityView.as_view(), name='core-my-activity'),
 ]

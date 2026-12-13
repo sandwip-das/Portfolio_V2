@@ -86,6 +86,22 @@ export function AuthGateModal() {
     }
   };
 
+  const handleResendOtp = async () => {
+    if (!verificationToken) return;
+    setBusy(true);
+    setErrorMsg("");
+    const res = await apiRequest<{ detail?: string }>("/api/v1/auth/resend-otp/", {
+      method: "POST",
+      body: JSON.stringify({ verification_token: verificationToken }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setStatusMsg(res.data.detail || "A fresh 6-digit OTP was sent to your email.");
+    } else {
+      setErrorMsg(res.data.detail || "Unable to resend OTP right now.");
+    }
+  };
+
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -204,6 +220,14 @@ export function AuthGateModal() {
           <GlossyButton type="submit" disabled={busy} variant="emerald" className="w-full">
             {busy ? "Verifying..." : "Verify & Activate Account"}
           </GlossyButton>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleResendOtp()}
+            className="text-xs font-medium text-[var(--text-muted)] hover:text-orange-400"
+          >
+            Didn&apos;t receive the email? Resend 6-digit OTP
+          </button>
         </form>
       )}
 

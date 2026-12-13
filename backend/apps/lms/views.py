@@ -700,6 +700,61 @@ class LMSAssessmentSubmitView(APIView):
         )
 
 
+class AdminPendingGradingListView(APIView):
+    """
+    Superuser-only endpoint listing assessment attempts awaiting manual grading
+    along with submitted Python code, execution output, written responses, and rubrics.
+    """
+
+    permission_classes = [IsStrictSuperuser]
+
+    def get(self, request):
+        status_filter = request.query_params.get('status', AssessmentAttempt.GradingStatus.PENDING_REVIEW)
+        qs = (
+            AssessmentAttempt.objects.select_related('user', 'assessment__course')
+            .prefetch_related('answers__question')
+            .order_by('-attempted_at')
+        )
+        if status_filter != 'all':
+            qs = qs.filter(grading_status=status_filter)
+
+        items = []
+        for att in qs[:50]:
+            items.append({
+                'attempt_id': att.pk,
+                'learner_email': att.user.email,
+                'course_title': att.assessment.course.title,
+                'assessment_title': att.assessment.title,
+                'assessment_type': att.assessment.assessment_type,
+                'attempt_number': att.attempt_number,
+                'max_attempts': att.assessment.max_attempts,
+                'total_marks': str(att.total_marks),
+                'score_obtained': str(att.score_obtained),
+                'score_percentage': str(att.score_percentage),
+                'pass_percentage': str(att.assessment.pass_percentage),
+                'passed': att.passed,
+                'grading_status': att.grading_status,
+                'attempted_at': att.attempted_at.isoformat(),
+                'answers': [
+                    {
+                        'question_id': ans.question_id,
+                        'question_text': ans.question.question_text,
+                        'question_format': ans.question.question_format,
+                        'max_marks': str(ans.question.marks),
+                        'rubric': ans.question.grading_keywords_or_rubric,
+                        'sample_answer': ans.question.sample_answer,
+                        'submitted_code': ans.submitted_code,
+                        'execution_output': ans.execution_output,
+                        'written_response': ans.written_response,
+                        'marks_awarded': str(ans.marks_awarded),
+                        'reviewer_feedback': ans.reviewer_feedback,
+                    }
+                    for ans in att.answers.all()
+                ],
+            })
+        return Response({'results': items}, status=status.HTTP_200_OK)
+
+
 class AdminManualGradeAttemptView(APIView):
     """
     Superuser-only Custom Admin grading console endpoint:

@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import {
   Bell,
   Check,
+  ClipboardCheck,
   Download,
   ExternalLink,
+  Eye,
   History,
   KeyRound,
   Layers,
@@ -15,6 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AdminGradingQueue } from "@/components/admin/AdminGradingQueue";
 import {
   GlassCard,
   GlossyButton,
@@ -23,6 +26,7 @@ import {
   GlossyTextarea,
 } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
+import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ensureCsrfToken } from "@/lib/clientApi";
 
 interface FieldDescriptor {
@@ -32,7 +36,15 @@ interface FieldDescriptor {
   required: boolean;
   read_only: boolean;
   help_text?: string;
+  related_target?: string;
   choices?: Array<{ value: string; label: string }> | null;
+}
+
+interface InlineSchemaMeta {
+  model_name: string;
+  verbose_name_plural: string;
+  fk_name: string;
+  fields: FieldDescriptor[];
 }
 
 interface ModelSchemaMeta {
@@ -46,6 +58,8 @@ interface ModelSchemaMeta {
   list_display: string[];
   list_editable: string[];
   fields: FieldDescriptor[];
+  date_hierarchy?: string | null;
+  inlines: InlineSchemaMeta[];
 }
 
 interface SchemaResponse {
@@ -67,6 +81,10 @@ interface NotificationsPayload {
   booking_conflicts: number;
   unread_contacts: number;
   unread_reviews: number;
+  pending_exam_reviews?: number;
+  visitors_today?: number;
+  total_visitors?: number;
+  total_users?: number;
 }
 
 export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
@@ -81,17 +99,28 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
   const [schema, setSchema] = useState<SchemaResponse | null>(null);
   const [notifications, setNotifications] = useState<NotificationsPayload | null>(null);
   const [selectedModel, setSelectedModel] = useState<ModelSchemaMeta | null>(null);
+  const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading">("dashboard");
+
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [searchQ, setSearchQ] = useState("");
+  const [sortCol, setSortCol] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [quickEditMode, setQuickEditMode] = useState(false);
 
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File>>({});
+  const [fkOptions, setFkOptions] = useState<Record<string, Array<{ id: number; label: string }>>>({});
+  const [inlinesState, setInlinesState] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const [editorTab, setEditorTab] = useState<"form" | "history" | "preview">("form");
+  const [newUserPassword, setNewUserPassword] = useState("");
+
   const [cascadePreview, setCascadePreview] = useState<Array<{ verbose_name: string; label: string }> | null>(null);
   const [toast, setToast] = useState("");
 
-  // Quick utility modals
+  // Quick utility widgets
   const [batchCategory, setBatchCategory] = useState("");
   const [batchCsv, setBatchCsv] = useState("");
   const [accessRawCode, setAccessRawCode] = useState("");
@@ -99,10 +128,13 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 3500);
+    setTimeout(() => setToast(""), 4000);
   };
 
-  const adminFetch = async <T,>(subpath: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; data: T }> => {
+  const adminFetch = async <T,>(
+    subpath: string,
+    init: RequestInit = {}
+  ): Promise<{ ok: boolean; status: number; data: T }> => {
     const method = (init.method || "GET").toUpperCase();
     const headers = new Headers(init.headers);
     if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
@@ -152,20 +184,43 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     }
   };
 
-  const openChangelist = async (meta: ModelSchemaMeta, q = "") => {
+  const openChangelist = async (meta: ModelSchemaMeta, q = "", ordering = sortCol, year = yearFilter, month = monthFilter) => {
     setSelectedModel(meta);
+    setActiveView("model");
     setSearchQ(q);
     setSelectedIds([]);
     setQuickEditMode(false);
-    const qs = q ? `?q=${encodeURIComponent(q)}` : "";
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (ordering) params.set("o", ordering);
+    if (year) params.set("year", year);
+    if (month) params.set("month", month);
+    const qs = params.toString() ? `?${params.toString()}` : "";
     const res = await adminFetch<{ results: Array<Record<string, unknown>> }>(
       `/models/${meta.app_label}/${meta.model_name}/${qs}`
     );
     if (res.ok) setRows(res.data.results || []);
   };
 
+  const loadFkOptions = async (target: string, query = "") => {
+    const res = await adminFetch<{ results: Array<{ id: number; label: string }> }>(
+      `/fk-options/${target}/?q=${encodeURIComponent(query)}`
+    );
+    if (res.ok) {
+      setFkOptions((prev) => ({ ...prev, [target]: res.data.results || [] }));
+    }
+  };
+
   const openEditor = async (pk?: number) => {
     if (!selectedModel) return;
+    setEditorTab("form");
+    setNewUserPassword("");
+    setPendingFiles({});
+    for (const f of selectedModel.fields) {
+      if (f.related_target && !fkOptions[f.related_target]) {
+        void loadFkOptions(f.related_target);
+      }
+    }
     if (pk) {
       const res = await adminFetch<Record<string, unknown>>(
         `/models/${selectedModel.app_label}/${selectedModel.model_name}/${pk}/`
@@ -173,10 +228,30 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       if (res.ok) {
         setEditingRecord(res.data);
         setFormValues(res.data);
+        setInlinesState((res.data._inlines as Record<string, Array<Record<string, unknown>>>) || {});
       }
     } else {
       setEditingRecord({ id: null });
       setFormValues({});
+      setInlinesState({});
+    }
+  };
+
+  const openSingletonSettings = async (appLabel: string, modelName: string) => {
+    const meta = schema?.apps[appLabel]?.find((m) => m.model_name === modelName);
+    if (!meta) return;
+    setSelectedModel(meta);
+    setActiveView("model");
+    setPendingFiles({});
+    const listRes = await adminFetch<{ results: Array<Record<string, unknown>> }>(`/models/${appLabel}/${modelName}/`);
+    const firstId = Number(listRes.data?.results?.[0]?.id || 1);
+    const detailRes = await adminFetch<Record<string, unknown>>(`/models/${appLabel}/${modelName}/${firstId}/`);
+    if (detailRes.ok) {
+      setRows(listRes.data.results || []);
+      setEditingRecord(detailRes.data);
+      setFormValues(detailRes.data);
+      setInlinesState((detailRes.data._inlines as Record<string, Array<Record<string, unknown>>>) || {});
+      setEditorTab("form");
     }
   };
 
@@ -197,16 +272,57 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       }
     }
 
+    const cleanedInlines: Record<string, Array<Record<string, unknown>>> = {};
+    for (const [mname, inlineRows] of Object.entries(inlinesState)) {
+      cleanedInlines[mname] = inlineRows.map((row) => {
+        const cleaned: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(row)) {
+          cleaned[k] = typeof v === "object" && v !== null && "id" in v ? (v as { id: number }).id : v;
+        }
+        return cleaned;
+      });
+    }
+    if (Object.keys(cleanedInlines).length > 0) {
+      payload._inlines = cleanedInlines;
+    }
+
+    let requestBody: BodyInit;
+    if (Object.keys(pendingFiles).length > 0) {
+      const fd = new FormData();
+      fd.append("_payload", JSON.stringify(payload));
+      for (const [fname, file] of Object.entries(pendingFiles)) {
+        fd.append(fname, file);
+      }
+      requestBody = fd;
+    } else {
+      requestBody = JSON.stringify(payload);
+    }
+
     const res = await adminFetch(subpath, {
       method: isEdit ? "PATCH" : "POST",
-      body: JSON.stringify(payload),
+      body: requestBody,
     });
     if (res.ok) {
       setEditingRecord(null);
-      notify(isEdit ? "Record updated and logged." : "Record created and logged.");
+      setPendingFiles({});
+      notify(isEdit ? "Record updated and logged in django_admin_log." : "Record created and logged.");
       await Promise.all([openChangelist(selectedModel, searchQ), loadSchemaAndBell()]);
     } else {
       notify("Validation error while saving.");
+    }
+  };
+
+  const handleSetUserPassword = async () => {
+    if (!editingRecord?.id || !newUserPassword) return;
+    const res = await adminFetch<{ detail?: string }>(`/users/${editingRecord.id}/set-password/`, {
+      method: "POST",
+      body: JSON.stringify({ new_password: newUserPassword }),
+    });
+    if (res.ok) {
+      setNewUserPassword("");
+      notify(res.data.detail || "Password reset.");
+    } else {
+      notify("Password failed Django validation rules.");
     }
   };
 
@@ -284,6 +400,15 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     }
   };
 
+  const computePromoPreview = (discountPctVal: unknown): string | null => {
+    if (selectedModel?.model_name !== "course") return null;
+    const price = Number(formValues.discount_price || formValues.price || 0);
+    const pct = Number(discountPctVal || 0);
+    if (!price || Number.isNaN(pct)) return null;
+    const net = Math.max(0, price * (1 - pct / 100));
+    return `Net Fee: ${String(formValues.currency || "BDT")} ${net.toFixed(2)}`;
+  };
+
   if (!authenticated) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
@@ -306,15 +431,34 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Top Admin Bar + Outbound App Launcher + Notification Bell */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedModel(null);
+              setActiveView("dashboard");
+            }}
+            className="flex items-center gap-2 font-bold text-white"
+          >
             <ShieldCheck className="h-5 w-5 text-orange-400" />
-            <span className="font-bold text-white">Portfolio V2 CRM</span>
-            <span className="hidden text-xs text-slate-400 sm:inline">({adminEmail})</span>
-          </div>
+            <span>Portfolio V2 CRM</span>
+            <span className="hidden text-xs font-normal text-slate-400 sm:inline">({adminEmail})</span>
+          </button>
+
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveView("grading")}
+              className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold ${
+                activeView === "grading"
+                  ? "bg-emerald-600 text-white"
+                  : "border border-emerald-400/40 text-emerald-300"
+              }`}
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Exam Grading ({notifications?.pending_exam_reviews ?? 0})
+            </button>
             <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-1.5 hover:border-orange-400">
               Visit Portfolio <ExternalLink className="h-3 w-3" />
             </a>
@@ -341,7 +485,6 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       )}
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-12">
-        {/* Sequential App Model Sidebar */}
         <aside className="space-y-4 lg:col-span-3">
           <GlassCard className="space-y-4 p-4">
             {schema &&
@@ -357,8 +500,10 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                         type="button"
                         onClick={() => void openChangelist(m)}
                         className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
-                          selectedModel?.model_name === m.model_name && selectedModel?.app_label === m.app_label
-                            ? "bg-orange-500 text-white font-semibold"
+                          activeView === "model" &&
+                          selectedModel?.model_name === m.model_name &&
+                          selectedModel?.app_label === m.app_label
+                            ? "bg-orange-500 font-semibold text-white"
                             : "text-slate-300 hover:bg-white/10"
                         }`}
                       >
@@ -386,31 +531,82 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
           </GlassCard>
         </aside>
 
-        {/* Main CRM Workspace */}
         <main className="space-y-6 lg:col-span-9">
-          {!selectedModel ? (
-            <div className="grid gap-5 md:grid-cols-2">
-              <GlassCard className="space-y-3">
-                <h2 className="flex items-center gap-2 font-bold text-white">
-                  <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
-                </h2>
-                <form onSubmit={handleSkillBatchAdd} className="space-y-3">
-                  <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
-                  <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
-                  <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
-                </form>
-              </GlassCard>
+          {activeView === "grading" ? (
+            <AdminGradingQueue
+              apiBase={apiBase}
+              onGraded={(msg) => {
+                notify(msg);
+                void loadSchemaAndBell();
+              }}
+            />
+          ) : activeView === "dashboard" || !selectedModel ? (
+            <div className="space-y-6">
+              {notifications && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Visitors Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-orange-400">
+                      {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Registered Users</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">{notifications.total_users ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Booking Conflicts</p>
+                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                      {notifications.booking_conflicts}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  </GlassCard>
+                </div>
+              )}
 
               <GlassCard className="space-y-3">
-                <h2 className="flex items-center gap-2 font-bold text-white">
-                  <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                <h2 className="text-sm font-bold uppercase tracking-wider text-orange-400">
+                  Three-App Site Settings (Singletons)
                 </h2>
-                <form onSubmit={handleIssueAccessCode} className="space-y-3">
-                  <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
-                  <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
-                  <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
-                </form>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+                    Core Site Settings
+                  </GlossyButton>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")}>
+                    Blog Site Settings
+                  </GlossyButton>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")}>
+                    LMS Site Settings
+                  </GlossyButton>
+                </div>
               </GlassCard>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
+                  </h2>
+                  <form onSubmit={handleSkillBatchAdd} className="space-y-3">
+                    <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
+                    <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
+                    <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
+                  </form>
+                </GlassCard>
+
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                  </h2>
+                  <form onSubmit={handleIssueAccessCode} className="space-y-3">
+                    <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
+                    <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
+                    <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
+                  </form>
+                </GlassCard>
+              </div>
             </div>
           ) : (
             <GlassCard className="space-y-4">
@@ -469,6 +665,30 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <GlossyButton type="submit" variant="secondary">Search</GlossyButton>
                 </form>
 
+                {selectedModel.date_hierarchy && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={yearFilter}
+                      onChange={(e) => setYearFilter(e.target.value)}
+                      placeholder="Year (YYYY)"
+                      className="glossy-field w-28 rounded-xl px-3 py-2 text-xs"
+                    />
+                    <input
+                      value={monthFilter}
+                      onChange={(e) => setMonthFilter(e.target.value)}
+                      placeholder="Month (1-12)"
+                      className="glossy-field w-24 rounded-xl px-3 py-2 text-xs"
+                    />
+                    <GlossyButton
+                      variant="secondary"
+                      onClick={() => void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter)}
+                      className="min-h-[38px] px-3 py-1 text-xs"
+                    >
+                      Filter Date
+                    </GlossyButton>
+                  </div>
+                )}
+
                 {selectedIds.length > 0 && (
                   <GlossyButton variant="danger" onClick={handleBulkDeletePreview}>
                     <Trash2 className="h-4 w-4" /> Delete ({selectedIds.length})
@@ -482,13 +702,17 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     <tr>
                       <th className="p-3">Select</th>
                       <th className="p-3">Record</th>
+                      {quickEditMode &&
+                        selectedModel.list_editable.map((col) => (
+                          <th key={col} className="p-3 uppercase">{col}</th>
+                        ))}
                       {selectedModel.model_name === "promocode" && <th className="p-3">Fee & Discount</th>}
-                      {selectedModel.model_name === "servicebooking" && <th className="p-3">Actions</th>}
+                      {selectedModel.model_name === "servicebooking" && <th className="p-3">Conflict & Actions</th>}
                       <th className="p-3 text-right">Edit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/10">
-                    {rows.map((r) => {
+                    {rows.map((r, rowIdx) => {
                       const pk = Number(r.id);
                       const checked = selectedIds.includes(pk);
                       return (
@@ -505,13 +729,51 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                             />
                           </td>
                           <td className="p-3 font-medium text-white">{String(r.__str__ || `#${pk}`)}</td>
+                          {quickEditMode &&
+                            selectedModel.list_editable.map((col) => {
+                              const val = r[col];
+                              return (
+                                <td key={col} className="p-2">
+                                  {typeof val === "boolean" ? (
+                                    <input
+                                      type="checkbox"
+                                      checked={val}
+                                      onChange={(e) => {
+                                        const next = [...rows];
+                                        next[rowIdx] = { ...r, [col]: e.target.checked };
+                                        setRows(next);
+                                      }}
+                                    />
+                                  ) : (
+                                    <input
+                                      value={String(val ?? "")}
+                                      onChange={(e) => {
+                                        const next = [...rows];
+                                        next[rowIdx] = { ...r, [col]: e.target.value };
+                                        setRows(next);
+                                      }}
+                                      className="glossy-field w-24 rounded-lg px-2 py-1 text-xs"
+                                    />
+                                  )}
+                                </td>
+                              );
+                            })}
                           {selectedModel.model_name === "promocode" && (
                             <td className="p-3 text-emerald-300">
                               Code: {String(r.code)} • Discount: {String(r.discount_percentage)}%
                             </td>
                           )}
                           {selectedModel.model_name === "servicebooking" && (
-                            <td className="flex gap-1.5 p-3">
+                            <td className="flex flex-wrap items-center gap-1.5 p-3">
+                              {Number(r.conflict_count || 0) > 0 ? (
+                                <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                                  Conflict ({String(r.conflict_count)})
+                                </span>
+                              ) : (
+                                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                                  No Conflict
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => void handleBookingAction(pk, "accept")}
@@ -548,75 +810,276 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
         </main>
       </div>
 
-      {/* Add / Change Form Modal */}
+      {/* Add / Change Form Modal with Nested Inlines, History & Blog Preview */}
       <BottomSheetModal
         open={Boolean(editingRecord)}
         onClose={() => setEditingRecord(null)}
         title={editingRecord?.id ? `Edit ${selectedModel?.verbose_name}` : `Add ${selectedModel?.verbose_name}`}
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-3xl"
       >
         {selectedModel && editingRecord && (
-          <form onSubmit={handleSaveRecord} className="space-y-3.5">
-            {selectedModel.fields.map((field) => {
-              if (field.read_only || field.type === "image" || field.type === "file") return null;
-              const rawVal = formValues[field.name];
-              const strVal =
-                rawVal && typeof rawVal === "object" && "id" in rawVal
-                  ? String((rawVal as { id: number }).id)
-                  : String(rawVal ?? "");
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-2 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setEditorTab("form")}
+                className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-slate-300"}`}
+              >
+                Fields & Inlines ({selectedModel.inlines?.length ?? 0})
+              </button>
+              {Boolean(editingRecord.id) && (
+                <button
+                  type="button"
+                  onClick={() => setEditorTab("history")}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
+                    editorTab === "history" ? "bg-orange-500 text-white" : "text-slate-300"
+                  }`}
+                >
+                  <History className="h-3.5 w-3.5" /> History
+                </button>
+              )}
+              {selectedModel.model_name === "blogpost" && (
+                <button
+                  type="button"
+                  onClick={() => setEditorTab("preview")}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
+                    editorTab === "preview" ? "bg-pink-500 text-white" : "text-slate-300"
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" /> Paragraph & Image Preview
+                </button>
+              )}
+            </div>
 
-              if (field.type === "boolean") {
-                return (
-                  <label key={field.name} className="flex items-center gap-2 text-sm text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(rawVal)}
-                      onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.checked })}
+            {editorTab === "history" ? (
+              <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
+                {((editingRecord._history as Array<{ id: number; action_time: string; user: string; change_message: string }>) || [])
+                  .length === 0 ? (
+                  <p className="text-slate-400">No history entries recorded yet.</p>
+                ) : (
+                  (editingRecord._history as Array<{ id: number; action_time: string; user: string; change_message: string }>).map(
+                    (h) => (
+                      <div key={h.id} className="rounded-xl border border-white/10 p-2.5">
+                        <p className="font-semibold text-orange-300">{h.user} • {new Date(h.action_time).toLocaleString()}</p>
+                        <p className="text-slate-300">{h.change_message}</p>
+                      </div>
+                    )
+                  )
+                )}
+              </div>
+            ) : editorTab === "preview" ? (
+              <div className="max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-slate-950 p-4">
+                <RichMediaRenderer html={String(formValues.content || "")} />
+              </div>
+            ) : (
+              <form onSubmit={handleSaveRecord} className="space-y-4">
+                {selectedModel.fields.map((field) => {
+                  if (field.read_only) return null;
+                  const rawVal = formValues[field.name];
+                  const strVal =
+                    rawVal && typeof rawVal === "object" && "id" in rawVal
+                      ? String((rawVal as { id: number }).id)
+                      : String(rawVal ?? "");
+
+                  if (field.type === "image" || field.type === "file") {
+                    const currentUrl = typeof rawVal === "string" ? rawVal : null;
+                    return (
+                      <div key={field.name} className="space-y-1.5 rounded-xl border border-white/10 p-3 text-xs">
+                        <span className="block font-semibold uppercase tracking-wide text-slate-400">{field.label}</span>
+                        {currentUrl && field.type === "image" && (
+                          <img src={currentUrl} alt={field.label} className="h-20 w-20 rounded-lg object-cover" />
+                        )}
+                        {currentUrl && field.type === "file" && (
+                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-orange-300 underline">
+                            View Current File
+                          </a>
+                        )}
+                        <input
+                          type="file"
+                          accept={field.type === "image" ? "image/*" : undefined}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setPendingFiles({ ...pendingFiles, [field.name]: file });
+                          }}
+                          className="block w-full text-xs text-slate-300"
+                        />
+                      </div>
+                    );
+                  }
+
+                  if (field.type === "foreign_key" && field.related_target) {
+                    const opts = fkOptions[field.related_target] || [];
+                    return (
+                      <GlossySelect
+                        key={field.name}
+                        label={field.label}
+                        value={strVal}
+                        onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+                      >
+                        <option value="">-- Select {field.label} --</option>
+                        {opts.map((opt) => (
+                          <option key={opt.id} value={String(opt.id)}>{opt.label}</option>
+                        ))}
+                      </GlossySelect>
+                    );
+                  }
+
+                  if (field.type === "boolean") {
+                    return (
+                      <label key={field.name} className="flex items-center gap-2 text-sm text-slate-200">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(rawVal)}
+                          onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.checked })}
+                        />
+                        <span>{field.label}</span>
+                      </label>
+                    );
+                  }
+                  if (field.choices) {
+                    return (
+                      <GlossySelect
+                        key={field.name}
+                        label={field.label}
+                        value={strVal}
+                        onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+                      >
+                        {field.choices.map((ch) => (
+                          <option key={ch.value} value={ch.value}>{ch.label}</option>
+                        ))}
+                      </GlossySelect>
+                    );
+                  }
+                  if (field.type === "text" || field.type === "json") {
+                    return (
+                      <GlossyTextarea
+                        key={field.name}
+                        label={field.label}
+                        rows={3}
+                        value={typeof rawVal === "object" ? JSON.stringify(rawVal) : strVal}
+                        onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+                      />
+                    );
+                  }
+                  return (
+                    <GlossyInput
+                      key={field.name}
+                      label={field.label}
+                      value={strVal}
+                      onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
                     />
-                    <span>{field.label}</span>
-                  </label>
-                );
-              }
-              if (field.choices) {
-                return (
-                  <GlossySelect
-                    key={field.name}
-                    label={field.label}
-                    value={strVal}
-                    onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
-                  >
-                    {field.choices.map((ch) => (
-                      <option key={ch.value} value={ch.value}>{ch.label}</option>
-                    ))}
-                  </GlossySelect>
-                );
-              }
-              if (field.type === "text" || field.type === "json") {
-                return (
-                  <GlossyTextarea
-                    key={field.name}
-                    label={field.label}
-                    rows={3}
-                    value={typeof rawVal === "object" ? JSON.stringify(rawVal) : strVal}
-                    onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
-                  />
-                );
-              }
-              return (
-                <GlossyInput
-                  key={field.name}
-                  label={field.label}
-                  value={strVal}
-                  onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
-                />
-              );
-            })}
-            <GlossyButton type="submit" className="w-full">Save Record</GlossyButton>
-          </form>
+                  );
+                })}
+
+                {/* Nested Inline Editors (PromoCode + Fee Preview, Modules, Images, Options, Navbar) */}
+                {(selectedModel.inlines || []).map((inl) => {
+                  const currentRows = inlinesState[inl.model_name] || [];
+                  return (
+                    <div key={inl.model_name} className="space-y-2 rounded-2xl border border-white/15 bg-slate-950/60 p-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold uppercase text-orange-400">{inl.verbose_name_plural}</h3>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInlinesState({
+                              ...inlinesState,
+                              [inl.model_name]: [...currentRows, {}],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20"
+                        >
+                          <Plus className="h-3 w-3" /> Add Row
+                        </button>
+                      </div>
+
+                      {currentRows.map((row, idx) => {
+                        const preview =
+                          inl.model_name === "promocode" ? computePromoPreview(row.discount_percentage) : null;
+                        return (
+                          <div key={idx} className="space-y-2 rounded-xl border border-white/10 p-2.5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-slate-300">
+                                Row #{idx + 1} {preview && <span className="ml-2 text-emerald-400">({preview})</span>}
+                              </span>
+                              <label className="inline-flex items-center gap-1 text-rose-400">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(row._delete)}
+                                  onChange={(e) => {
+                                    const copy = [...currentRows];
+                                    copy[idx] = { ...row, _delete: e.target.checked };
+                                    setInlinesState({ ...inlinesState, [inl.model_name]: copy });
+                                  }}
+                                />
+                                Delete
+                              </label>
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {inl.fields.map((inf) => {
+                                if (inf.read_only || inf.type === "image" || inf.type === "file") return null;
+                                const rval = row[inf.name];
+                                return inf.type === "boolean" ? (
+                                  <label key={inf.name} className="flex items-center gap-2 text-xs">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(rval)}
+                                      onChange={(e) => {
+                                        const copy = [...currentRows];
+                                        copy[idx] = { ...row, [inf.name]: e.target.checked };
+                                        setInlinesState({ ...inlinesState, [inl.model_name]: copy });
+                                      }}
+                                    />
+                                    <span>{inf.label}</span>
+                                  </label>
+                                ) : (
+                                  <GlossyInput
+                                    key={inf.name}
+                                    label={inf.label}
+                                    value={
+                                      rval && typeof rval === "object" && "id" in rval
+                                        ? String((rval as { id: number }).id)
+                                        : String(rval ?? "")
+                                    }
+                                    onChange={(e) => {
+                                      const copy = [...currentRows];
+                                      copy[idx] = { ...row, [inf.name]: e.target.value };
+                                      setInlinesState({ ...inlinesState, [inl.model_name]: copy });
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+
+                {/* User Set Password modal action */}
+                {selectedModel.model_name === "user" && Boolean(editingRecord.id) && (
+                  <div className="flex items-end gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                    <div className="flex-1">
+                      <GlossyInput
+                        label="Reset User Password"
+                        type="password"
+                        value={newUserPassword}
+                        onChange={(e) => setNewUserPassword(e.target.value)}
+                      />
+                    </div>
+                    <GlossyButton type="button" variant="secondary" onClick={handleSetUserPassword}>
+                      Set Password
+                    </GlossyButton>
+                  </div>
+                )}
+
+                <GlossyButton type="submit" className="w-full">Save Record</GlossyButton>
+              </form>
+            )}
+          </div>
         )}
       </BottomSheetModal>
 
-      {/* Cascade Deletion Tree Preview Modal */}
       <BottomSheetModal
         open={Boolean(cascadePreview)}
         onClose={() => setCascadePreview(null)}
