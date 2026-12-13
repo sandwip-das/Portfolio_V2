@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
@@ -8,6 +8,37 @@ import type { UserDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
 
 type AuthMode = "login" | "register" | "verify_otp" | "forgot" | "reset_confirm";
+
+interface OAuthConfig {
+  google_enabled: boolean;
+  google_client_id: string;
+  facebook_enabled: boolean;
+  facebook_app_id: string;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (cfg: {
+            client_id: string;
+            callback: (resp: { credential?: string }) => void;
+          }) => void;
+          renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+        };
+      };
+    };
+    FB?: {
+      init: (cfg: { appId: string; cookie: boolean; xfbml: boolean; version: string }) => void;
+      login: (
+        cb: (resp: { authResponse?: { accessToken?: string } }) => void,
+        opts: { scope: string }
+      ) => void;
+    };
+    fbAsyncInit?: () => void;
+  }
+}
 
 export function AuthGateModal() {
   const dispatch = useAppDispatch();
@@ -24,11 +55,138 @@ export function AuthGateModal() {
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [oauthConfig, setOauthConfig] = useState<OAuthConfig | null>(null);
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
 
-  const close = () => {
+  const close = useCallback(() => {
     setErrorMsg("");
     setStatusMsg("");
     dispatch(setAuthModalOpen(false));
+  }, [dispatch]);
+
+  const exchangeOAuthToken = useCallback(
+    async (provider: "google" | "facebook", token: string) => {
+      setBusy(true);
+      setErrorMsg("");
+      const res = await apiRequest<{ user?: UserDTO; detail?: string }>("/api/v1/auth/oauth/exchange/", {
+        method: "POST",
+        body: JSON.stringify({ provider, token }),
+      });
+      setBusy(false);
+      if (res.ok && res.data.user) {
+        dispatch(setUser(res.data.user));
+        close();
+      } else {
+        setErrorMsg(res.data.detail || `Unable to complete ${provider} sign in.`);
+      }
+    },
+    [close, dispatch]
+  );
+
+  useEffect(() => {
+    if (!open || oauthConfig !== null) return;
+    let cancelled = false;
+    apiRequest<OAuthConfig>("/api/v1/auth/oauth/config/").then((res) => {
+      if (!cancelled && res.ok) {
+        setOauthConfig(res.data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, oauthConfig]);
+
+  useEffect(() => {
+    if (!open || !oauthConfig?.google_enabled || !oauthConfig.google_client_id) return;
+    if (mode !== "login" && mode !== "register") return;
+
+    const initGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleButtonRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: oauthConfig.google_client_id,
+        callback: (resp) => {
+          if (resp.credential) {
+            void exchangeOAuthToken("google", resp.credential);
+          } else {
+            setErrorMsg("Google did not return a credential token.");
+          }
+        },
+      });
+      googleButtonRef.current.innerHTML = "";
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: mode === "register" ? "signup_with" : "signin_with",
+        width: 320,
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
+      return;
+    }
+
+    const existing = document.getElementById("google-gsi-script") as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", initGoogleButton);
+      return () => existing.removeEventListener("load", initGoogleButton);
+    }
+
+    const script = document.createElement("script");
+    script.id = "google-gsi-script";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogleButton;
+    document.head.appendChild(script);
+  }, [open, mode, oauthConfig, exchangeOAuthToken]);
+
+  const handleFacebookSignIn = () => {
+    if (!oauthConfig?.facebook_enabled || !oauthConfig.facebook_app_id) return;
+    setErrorMsg("");
+
+    const launchLogin = () => {
+      if (!window.FB) {
+        setErrorMsg("Facebook SDK is still loading. Please try again.");
+        return;
+      }
+      window.FB.login(
+        (resp) => {
+          const accessToken = resp?.authResponse?.accessToken;
+          if (accessToken) {
+            void exchangeOAuthToken("facebook", accessToken);
+          } else {
+            setErrorMsg("Facebook sign in was cancelled.");
+          }
+        },
+        { scope: "public_profile,email" }
+      );
+    };
+
+    if (window.FB) {
+      launchLogin();
+      return;
+    }
+
+    window.fbAsyncInit = () => {
+      window.FB?.init({
+        appId: oauthConfig.facebook_app_id,
+        cookie: true,
+        xfbml: false,
+        version: "v20.0",
+      });
+      launchLogin();
+    };
+
+    if (!document.getElementById("facebook-jssdk")) {
+      const script = document.createElement("script");
+      script.id = "facebook-jssdk";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -249,6 +407,31 @@ export function AuthGateModal() {
           </GlossyButton>
         </form>
       )}
+      {(mode === "login" || mode === "register") &&
+        oauthConfig &&
+        (oauthConfig.google_enabled || oauthConfig.facebook_enabled) && (
+          <div className="mt-5 border-t border-[var(--glass-border)] pt-4">
+            <p className="mb-3 text-center text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Or continue with
+            </p>
+            <div className="flex flex-col items-center gap-2.5">
+              {oauthConfig.google_enabled && (
+                <div ref={googleButtonRef} className="flex min-h-[42px] w-full justify-center" />
+              )}
+              {oauthConfig.facebook_enabled && (
+                <GlossyButton
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={handleFacebookSignIn}
+                  className="w-full max-w-[320px]"
+                >
+                  Continue with Facebook
+                </GlossyButton>
+              )}
+            </div>
+          </div>
+        )}
     </BottomSheetModal>
   );
 }

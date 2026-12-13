@@ -158,9 +158,15 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+from apps.common.storage import configure_cloudinary_from_env
+
+_USE_CLOUDINARY = not RUNNING_TESTS and configure_cloudinary_from_env()
+
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': 'apps.common.storage.CloudinaryMediaStorage'
+        if _USE_CLOUDINARY
+        else 'django.core.files.storage.FileSystemStorage',
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
