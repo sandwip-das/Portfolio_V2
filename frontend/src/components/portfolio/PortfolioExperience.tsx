@@ -1,19 +1,27 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   ArrowUpRight,
   Award,
   BookOpen,
   Briefcase,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Code2,
   ExternalLink,
+  Globe,
   GraduationCap,
+  Mail,
   Menu,
   MessageSquare,
   Play,
+  Quote,
   Search,
+  Send,
+  Sparkles,
   Star,
   ThumbsUp,
   User as UserIcon,
@@ -31,6 +39,168 @@ import type {
   ServiceItem,
 } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
+
+function SectionTitle({
+  title,
+  accentWord,
+  subtitle,
+}: {
+  title: string;
+  accentWord?: string;
+  subtitle?: string;
+}) {
+  const words = title.trim().split(/\s+/);
+  const head = accentWord
+    ? title.replace(new RegExp(`${accentWord}$`, "i"), "").trim()
+    : words.length > 1
+    ? words.slice(0, -1).join(" ")
+    : title;
+  const tail = accentWord ?? (words.length > 1 ? words[words.length - 1] : "");
+
+  return (
+    <div className="mb-10 text-center">
+      <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+        {head}{" "}
+        {tail && <span className="gradient-text">{tail}</span>}
+      </h2>
+      {subtitle && (
+        <p className="mx-auto mt-2 max-w-2xl text-sm italic text-slate-300 sm:text-base">{subtitle}</p>
+      )}
+      <div className="mx-auto mt-3.5 h-1 w-24 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
+    </div>
+  );
+}
+
+function GitHubMark({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+    </svg>
+  );
+}
+
+function SocialPlatformIcon({ platform, iconClass }: { platform: string; iconClass: string }) {
+  const key = `${platform} ${iconClass}`.toLowerCase();
+  if (key.includes("linkedin")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+        <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.38 8.22 13.5 9.2 13.04 9.93V8.5H9.67C9.72 9.48 9.67 19.5 9.67 19.5H13.04V13.36C13.04 13.02 13.07 12.69 13.17 12.45C13.44 11.78 14.05 11.09 15.08 11.09C16.43 11.09 17.06 12.12 17.06 13.62V19.5H20.44V13.02Z" />
+      </svg>
+    );
+  }
+  if (key.includes("github")) return <GitHubMark className="h-4 w-4" />;
+  if (key.includes("facebook")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+        <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.87.24-1.46 1.5-1.46h1.6V5a21.5 21.5 0 0 0-2.34-.12c-2.32 0-3.9 1.42-3.9 4.02V11H7.7v3h2.66v8h3.14Z" />
+      </svg>
+    );
+  }
+  if (key.includes("instagram")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (key.includes("youtube")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+        <path d="M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.26 5 12 5 12 5s-6.26 0-7.82.42a2.5 2.5 0 0 0-1.76 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81a2.5 2.5 0 0 0 1.76 1.77C5.74 19 12 19 12 19s6.26 0 7.82-.42a2.5 2.5 0 0 0 1.76-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81ZM10 15V9l5.2 3-5.2 3Z" />
+      </svg>
+    );
+  }
+  if (key.includes("twitter") || key.includes("x-")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+      </svg>
+    );
+  }
+  if (key.includes("mail") || key.includes("email")) return <Mail className="h-4 w-4" />;
+  return <Globe className="h-4 w-4" />;
+}
+
+function AnimatedContactArtwork() {
+  return (
+    <div className="relative flex min-h-[220px] w-full items-center justify-center py-4 select-none">
+      <div className="absolute h-48 w-48 rounded-full bg-rose-500/15 blur-3xl animate-pulse" />
+      <div className="animate-float-slow relative flex items-center justify-center drop-shadow-[0_0_20px_rgba(225,29,72,0.35)]">
+        <svg
+          viewBox="0 0 260 200"
+          className="h-48 w-64"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          {/* Dashed signal flight path */}
+          <path
+            d="M36 144 C 72 62, 168 38, 224 54"
+            stroke="url(#contactArc)"
+            strokeWidth="2.5"
+            strokeDasharray="6 6"
+            strokeLinecap="round"
+          />
+          {/* Floating glass envelope */}
+          <rect
+            x="42"
+            y="64"
+            width="136"
+            height="92"
+            rx="16"
+            fill="rgba(30,41,59,0.88)"
+            stroke="rgba(244,63,94,0.65)"
+            strokeWidth="2"
+          />
+          <path
+            d="M46 72 L110 116 L174 72"
+            stroke="url(#envelopeFlap)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M48 148 L88 112 M172 148 L132 112"
+            stroke="rgba(255,255,255,0.2)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          {/* Paper plane accent */}
+          <g transform="translate(182 28) rotate(12)">
+            <path
+              d="M2 22 L44 4 L28 40 L20 26 Z"
+              fill="url(#planeGrad)"
+              stroke="#fda4af"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <path d="M20 26 L44 4" stroke="#fff1f2" strokeWidth="1.4" />
+          </g>
+          {/* Accent sparkles */}
+          <circle cx="34" cy="54" r="4" fill="#fb7185" opacity="0.85" />
+          <circle cx="212" cy="142" r="5" fill="#f97316" opacity="0.75" />
+          <circle cx="196" cy="112" r="2.5" fill="#38bdf8" opacity="0.8" />
+          <defs>
+            <linearGradient id="contactArc" x1="36" y1="144" x2="224" y2="54" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#f97316" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#e11d48" />
+            </linearGradient>
+            <linearGradient id="envelopeFlap" x1="46" y1="72" x2="174" y2="116" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#f97316" />
+              <stop offset="1" stopColor="#e11d48" />
+            </linearGradient>
+            <linearGradient id="planeGrad" x1="2" y1="22" x2="44" y2="4" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#e11d48" />
+              <stop offset="1" stopColor="#f97316" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 export function PortfolioExperience({
   bootstrap,
@@ -52,11 +222,11 @@ export function PortfolioExperience({
   const [activeSection, setActiveSection] = useState("home");
   const [activeGallery, setActiveGallery] = useState<ProjectItem | null>(null);
   const [bookingService, setBookingService] = useState<ServiceItem | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [blogSearch, setBlogSearch] = useState("");
+  const [blogPage, setBlogPage] = useState(1);
 
-  // Hero typewriter role cycler
+  // Character-by-character typewriter effect matching original _home.html
   const taglineParts = useMemo(() => {
     const raw = (settings?.hero_tagline || "Python Developer | Scientific Computing | ML & Physics")
       .split("|")
@@ -64,13 +234,39 @@ export function PortfolioExperience({
       .filter(Boolean);
     return raw.length ? raw : ["Python Developer"];
   }, [settings?.hero_tagline]);
-  const [roleIdx, setRoleIdx] = useState(0);
+
+  const [typedText, setTypedText] = useState(taglineParts[0] || "Python Developer");
 
   useEffect(() => {
-    if (taglineParts.length <= 1) return;
-    const timer = setInterval(() => setRoleIdx((i) => (i + 1) % taglineParts.length), 2800);
-    return () => clearInterval(timer);
-  }, [taglineParts.length]);
+    let phraseIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timerId: ReturnType<typeof setTimeout>;
+
+    const tick = () => {
+      const current = taglineParts[phraseIdx] || "";
+      if (deleting) {
+        charIdx = Math.max(0, charIdx - 1);
+      } else {
+        charIdx = Math.min(current.length, charIdx + 1);
+      }
+      setTypedText(current.slice(0, charIdx));
+
+      let delay = deleting ? 45 : 90;
+      if (!deleting && charIdx === current.length) {
+        deleting = true;
+        delay = 1900;
+      } else if (deleting && charIdx === 0) {
+        deleting = false;
+        phraseIdx = (phraseIdx + 1) % taglineParts.length;
+        delay = 420;
+      }
+      timerId = setTimeout(tick, delay);
+    };
+
+    timerId = setTimeout(tick, 300);
+    return () => clearTimeout(timerId);
+  }, [taglineParts]);
 
   const [bookingForm, setBookingForm] = useState({
     client_name: "",
@@ -81,15 +277,6 @@ export function PortfolioExperience({
     time_from: "10:00",
     time_to: "11:00",
     additional_message: "",
-  });
-
-  const [reviewForm, setReviewForm] = useState({
-    reviewer_name: "",
-    reviewer_email: "",
-    profession: "",
-    location: "",
-    rating: 5,
-    comment: "",
   });
 
   const [contactForm, setContactForm] = useState({
@@ -116,7 +303,7 @@ export function PortfolioExperience({
       body: JSON.stringify({ visited_path: "/", browsing_source: document.referrer || "" }),
     });
 
-    const sectionIds = ["home", "about", "experience", "expertise", "projects", "services", "reviews", "contact"];
+    const sectionIds = ["home", "about", "experience", "expertise", "projects", "services", "blog-preview", "contact", "reviews"];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -164,20 +351,6 @@ export function PortfolioExperience({
     }
   };
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await apiRequest<{ detail?: string }>("/api/v1/core/reviews/", {
-      method: "POST",
-      body: JSON.stringify(reviewForm),
-    });
-    if (res.ok) {
-      setReviewOpen(false);
-      showToast(res.data.detail || "Review submitted for approval!");
-    } else {
-      showToast(res.data.detail || "Unable to submit review.");
-    }
-  };
-
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await apiRequest<{ detail?: string }>("/api/v1/core/contact/", {
@@ -207,7 +380,6 @@ export function PortfolioExperience({
       return;
     }
 
-    // Browser WebAssembly Pyodide execution for public homepage visitors
     try {
       setTeaserOut("Loading in-browser Python WASM...");
       if (!window.__pv2PyodideInstance) {
@@ -242,415 +414,42 @@ export function PortfolioExperience({
     if (!cleanBase || !/^https?:\/\//i.test(cleanBase)) {
       return `${defaultPrefix}${subpath}`;
     }
-    if (cleanBase.endsWith(defaultPrefix)) {
-      return `${cleanBase}${subpath}`;
-    }
     return `${cleanBase}${subpath}`;
   };
 
   const blogUrl = (subpath = "") => buildSubdomainUrl(settings?.blog_app_url, "/blog", subpath);
   const lmsUrl = (subpath = "") => buildSubdomainUrl(settings?.lms_app_url, "/lms", subpath);
 
-  const filteredBlogPosts = blogPosts.filter(
-    (p) =>
-      !blogSearch.trim() ||
-      p.title.toLowerCase().includes(blogSearch.toLowerCase()) ||
-      p.excerpt.toLowerCase().includes(blogSearch.toLowerCase())
+  const filteredBlogPosts = useMemo(() => {
+    const needle = blogSearch.trim().toLowerCase();
+    return blogPosts.filter(
+      (p) =>
+        !needle ||
+        p.title.toLowerCase().includes(needle) ||
+        p.excerpt.toLowerCase().includes(needle) ||
+        (p.category?.name || "").toLowerCase().includes(needle)
+    );
+  }, [blogPosts, blogSearch]);
+
+  const BLOG_PAGE_SIZE = 3;
+  const totalBlogPages = Math.max(1, Math.ceil(filteredBlogPosts.length / BLOG_PAGE_SIZE));
+  const safeBlogPage = Math.min(blogPage, totalBlogPages);
+  const paginatedBlogPosts = filteredBlogPosts.slice(
+    (safeBlogPage - 1) * BLOG_PAGE_SIZE,
+    safeBlogPage * BLOG_PAGE_SIZE
   );
 
-  // Ordered sections dictionary driven by NavbarMenu
-  const sectionNodes: Record<string, React.ReactNode> = {
-    home: (
-      <section key="home" id="home" className="relative grid items-center gap-8 overflow-hidden rounded-3xl pt-4 lg:grid-cols-12">
-        {settings?.hero_bg_image && (
-          <img
-            src={settings.hero_bg_image}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 h-full w-full rounded-3xl object-cover opacity-15 blur-[1px]"
-          />
-        )}
-        <div className="space-y-5 lg:col-span-7">
-          <span className="inline-block rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-300">
-            {settings?.hero_greeting || "Hello, I am"}
-          </span>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-            {settings?.hero_name || "Portfolio V2"}
-          </h1>
-          <p className="min-h-[28px] bg-gradient-to-r from-orange-400 to-pink-400 bg-clip-text text-lg font-semibold text-transparent transition-all sm:text-xl">
-            {taglineParts[roleIdx]}
-          </p>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            {settings?.hero_description}
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <a href="#contact">
-              <GlossyButton>{settings?.hero_primary_cta_text || "Hire Me"}</GlossyButton>
-            </a>
-            {settings?.resume_file && (
-              <a href={settings.resume_file} target="_blank" rel="noopener noreferrer">
-                <GlossyButton variant="secondary">{settings?.hero_secondary_cta_text || "My Resume"}</GlossyButton>
-              </a>
-            )}
-            <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
-              <GlossyButton variant="secondary">
-                <BookOpen className="h-4 w-4 text-pink-400" />
-                <span>{settings?.blog_preview_cta_text || "Explore Full Blog"}</span>
-              </GlossyButton>
-            </a>
-            <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
-              <GlossyButton variant="emerald">
-                <GraduationCap className="h-4 w-4" />
-                <span>{settings?.lms_preview_cta_text || "Open Learning Portal"}</span>
-              </GlossyButton>
-            </a>
-          </div>
-        </div>
+  // Use Learners' Review title everywhere (overriding legacy default "Client Reviews")
+  const learnersReviewTitle =
+    !settings?.reviews_section_title || settings.reviews_section_title.trim().toLowerCase() === "client reviews"
+      ? "Learners' Review"
+      : settings.reviews_section_title;
 
-        <GlassCard className="flex flex-col items-center justify-center p-6 text-center lg:col-span-5">
-          {settings?.hero_profile_image ? (
-            <img
-              src={settings.hero_profile_image}
-              alt={settings.hero_name}
-              className="h-64 w-64 rounded-full border-2 border-orange-400/40 object-cover shadow-2xl shadow-orange-500/20"
-            />
-          ) : (
-            <div className="flex h-52 w-52 items-center justify-center rounded-full border border-orange-400/30 bg-gradient-to-br from-orange-500/20 to-pink-500/20">
-              <Code2 className="h-20 w-20 text-orange-400" />
-            </div>
-          )}
-          <p className="mt-4 text-xs font-medium text-slate-400">{settings?.brand_name}</p>
-        </GlassCard>
-      </section>
-    ),
-    about: (
-      <section key="about" id="about" className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">{settings?.about_title || "About Me"}</h2>
-          <p className="mt-1 text-sm font-medium text-orange-400">{settings?.about_who_am_i}</p>
-        </div>
-        {settings?.about_description && (
-          <GlassCard>
-            <p className="leading-relaxed text-slate-300">{settings.about_description}</p>
-          </GlassCard>
-        )}
-        {(bootstrap?.academic_backgrounds.length ?? 0) > 0 && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {bootstrap!.academic_backgrounds.map((acad) => (
-              <GlassCard key={acad.id} className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {acad.institution_logo && (
-                      <img src={acad.institution_logo} alt={acad.institution_name} className="h-6 w-6 rounded object-cover" />
-                    )}
-                    <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
-                  </div>
-                  {acad.institution_link && (
-                    <a href={acad.institution_link} target="_blank" rel="noopener noreferrer" className="text-xs text-slate-400 hover:text-orange-400">
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
-                </div>
-                <h3 className="text-base font-bold text-white">{acad.degree_name}</h3>
-                {acad.summary_text && <p className="text-sm text-slate-300">{acad.summary_text}</p>}
-              </GlassCard>
-            ))}
-          </div>
-        )}
-      </section>
-    ),
-    experience:
-      (bootstrap?.experiences.length ?? 0) > 0 ? (
-        <section key="experience" id="experience" className="space-y-6">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.experience_section_title || "Experience"}
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {bootstrap!.experiences.map((exp) => (
-              <GlassCard key={exp.id} className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-orange-400">
-                    {exp.company_logo ? (
-                      <img src={exp.company_logo} alt={exp.company_name} className="h-5 w-5 rounded object-cover" />
-                    ) : (
-                      <Briefcase className="h-4 w-4" />
-                    )}
-                    {exp.company_name}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {exp.start_date} – {exp.is_current ? "Present" : exp.end_date}
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white">{exp.designation}</h3>
-                <p className="text-sm text-slate-300">{exp.description}</p>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      ) : null,
-    expertise: (
-      <section key="expertise" id="expertise" className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.technical_skills_title || "Technical Expertise"}
-          </h2>
-          {settings?.technical_skills_description && (
-            <p className="mt-1 text-sm text-slate-400">{settings.technical_skills_description}</p>
-          )}
-        </div>
-
-        {featuredSkills.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {featuredSkills.map((fs) => (
-              <div
-                key={`feat_${fs.id}`}
-                className="glass-surface rounded-xl px-4 py-2 text-xs font-bold text-white"
-                style={{ borderColor: fs.technology?.dominant_color || "rgba(249,115,22,0.5)" }}
-              >
-                {fs.name}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {(bootstrap?.skill_categories ?? []).map((cat) => (
-            <GlassCard key={cat.id} className="space-y-3">
-              <h3 className="text-base font-bold text-orange-300">{cat.name}</h3>
-              <div className="flex flex-wrap gap-2">
-                {cat.skills.map((skill) => (
-                  <span
-                    key={skill.id}
-                    className="rounded-lg border border-white/15 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200"
-                  >
-                    {skill.name}
-                  </span>
-                ))}
-              </div>
-            </GlassCard>
-          ))}
-        </div>
-
-        {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {[...(bootstrap?.trainings ?? []), ...(bootstrap?.certifications ?? [])].map((item) => (
-              <GlassCard key={item.id} className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  {item.badge_image ? (
-                    <img src={item.badge_image} alt={item.course_name} className="mt-0.5 h-8 w-8 shrink-0 rounded-lg object-cover" />
-                  ) : (
-                    <Award className={`mt-1 h-5 w-5 shrink-0 ${item.record_type === "certification" ? "text-amber-400" : "text-emerald-400"}`} />
-                  )}
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      {item.record_type} • {item.delivery_mode}
-                    </span>
-                    <h4 className="font-semibold text-white">{item.course_name}</h4>
-                    <p className="text-xs text-slate-400">{item.organization_name}</p>
-                  </div>
-                </div>
-                {item.verification_link && (
-                  <a
-                    href={item.verification_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-orange-400 hover:underline"
-                  >
-                    Verify
-                  </a>
-                )}
-              </GlassCard>
-            ))}
-          </div>
-        )}
-      </section>
-    ),
-    projects:
-      (bootstrap?.projects.length ?? 0) > 0 ? (
-        <section key="projects" id="projects" className="space-y-6">
-          <div>
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">
-              {settings?.projects_section_title || "Featured Projects"}
-            </h2>
-            {settings?.projects_description && (
-              <p className="mt-1 text-sm text-slate-400">{settings.projects_description}</p>
-            )}
-          </div>
-          <SliderCarousel>
-            {bootstrap!.projects.map((proj) => (
-              <GlassCard key={proj.id} className="flex h-full flex-col justify-between space-y-4">
-                <div className="space-y-3">
-                  {proj.cover_image && (
-                    <img src={proj.cover_image} alt={proj.title} className="h-44 w-full rounded-xl object-cover" />
-                  )}
-                  <h3 className="text-lg font-bold text-white">{proj.title}</h3>
-                  <p className="line-clamp-3 text-sm text-slate-300">{proj.description}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {proj.technologies.map((t) => (
-                      <span key={t.id} className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-300">
-                        {t.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {proj.live_link && (
-                    <a href={proj.live_link} target="_blank" rel="noopener noreferrer">
-                      <GlossyButton className="px-3 py-1.5 text-xs">Live Demo</GlossyButton>
-                    </a>
-                  )}
-                  {proj.repo_link && (
-                    <a href={proj.repo_link} target="_blank" rel="noopener noreferrer">
-                      <GlossyButton variant="secondary" className="px-3 py-1.5 text-xs">Code</GlossyButton>
-                    </a>
-                  )}
-                  <GlossyButton variant="secondary" onClick={() => setActiveGallery(proj)} className="px-3 py-1.5 text-xs">
-                    Gallery
-                  </GlossyButton>
-                </div>
-              </GlassCard>
-            ))}
-          </SliderCarousel>
-        </section>
-      ) : null,
-    services:
-      (bootstrap?.services.length ?? 0) > 0 ? (
-        <section key="services" id="services" className="space-y-6">
-          <div>
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">
-              {settings?.services_section_title || "Services"}
-            </h2>
-            {settings?.services_description && (
-              <p className="mt-1 text-sm text-slate-400">{settings.services_description}</p>
-            )}
-          </div>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {bootstrap!.services.map((svc) => (
-              <GlassCard key={svc.id} className="flex flex-col justify-between space-y-4">
-                <div className="space-y-3">
-                  <h3 className="text-lg font-bold text-white">{svc.title}</h3>
-                  <p className="text-sm text-slate-300">{svc.short_summary}</p>
-                  <ul className="space-y-1 text-xs text-slate-300">
-                    {svc.features.map((f) => (
-                      <li key={f.id}>• {f.feature_text}</li>
-                    ))}
-                  </ul>
-                </div>
-                <GlossyButton onClick={() => setBookingService(svc)} className="w-full">
-                  Book Consultation
-                </GlossyButton>
-              </GlassCard>
-            ))}
-          </div>
-        </section>
-      ) : null,
-    reviews: (
-      <section key="reviews" id="reviews" className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.reviews_section_title || "Client Reviews"}
-          </h2>
-          <GlossyButton variant="secondary" onClick={() => setReviewOpen(true)}>
-            Write a Review
-          </GlossyButton>
-        </div>
-        {(bootstrap?.reviews.length ?? 0) > 0 && (
-          <SliderCarousel autoPlayMs={4500}>
-            {bootstrap!.reviews.map((rev) => (
-              <GlassCard key={rev.id} className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 text-amber-400">
-                    {Array.from({ length: rev.rating }).map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-current" />
-                    ))}
-                  </div>
-                  {rev.avatar_image && (
-                    <img src={rev.avatar_image} alt={rev.reviewer_name} className="h-9 w-9 rounded-full border border-white/15 object-cover" />
-                  )}
-                </div>
-                <p className="text-sm italic text-slate-200">&ldquo;{rev.comment}&rdquo;</p>
-                <p className="text-xs font-semibold text-orange-300">
-                  {rev.reviewer_name}
-                  {rev.profession ? ` — ${rev.profession}` : ""}
-                  {rev.location ? ` (${rev.location})` : ""}
-                </p>
-              </GlassCard>
-            ))}
-          </SliderCarousel>
-        )}
-      </section>
-    ),
-    contact: (
-      <section key="contact" id="contact" className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-5">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
-            {settings?.contact_heading || "Get In Touch"}
-          </h2>
-          <p className="text-base font-medium text-orange-400">{settings?.contact_sub_heading}</p>
-          <p className="text-sm text-slate-300">{settings?.contact_text}</p>
-        </div>
-        <GlassCard className="lg:col-span-7">
-          <form onSubmit={handleContactSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <GlossyInput
-                label="Your Name"
-                value={contactForm.sender_name}
-                onChange={(e) => setContactForm({ ...contactForm, sender_name: e.target.value })}
-                required
-              />
-              <GlossyInput
-                label="Email Address"
-                type="email"
-                value={contactForm.sender_email}
-                onChange={(e) => setContactForm({ ...contactForm, sender_email: e.target.value })}
-                required
-              />
-              <GlossyInput
-                label="Phone"
-                value={contactForm.sender_phone}
-                onChange={(e) => setContactForm({ ...contactForm, sender_phone: e.target.value })}
-              />
-            </div>
-            <GlossyInput
-              label="Subject"
-              value={contactForm.subject}
-              onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-              required
-            />
-            <GlossyTextarea
-              label="Message"
-              rows={4}
-              value={contactForm.message}
-              onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-              required
-            />
-            <GlossyButton type="submit" className="w-full">
-              Send Inquiry
-            </GlossyButton>
-          </form>
-        </GlassCard>
-      </section>
-    ),
-  };
-
-  // Compute dynamic order from NavbarMenu, placing blog & lms previews right before contact
-  const orderedIds = useMemo(() => {
-    const validIds = menus
-      .filter((m) => m.target_type === "section" && m.target_identifier in sectionNodes)
-      .map((m) => m.target_identifier);
-    for (const fallbackId of ["home", "about", "experience", "expertise", "projects", "services", "reviews", "contact"]) {
-      if (!validIds.includes(fallbackId)) validIds.push(fallbackId);
-    }
-    return validIds;
-  }, [menus]);
+  const reviews = bootstrap?.reviews ?? [];
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
-        <div className="absolute -right-24 bottom-20 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
-      </div>
-
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0f172a] text-slate-100">
+      {/* Scroll progress hairline */}
       <div className="fixed left-0 right-0 top-0 z-50 h-0.5 bg-transparent">
         <div
           className="h-full bg-gradient-to-r from-orange-500 via-pink-500 to-emerald-400 transition-all"
@@ -658,14 +457,19 @@ export function PortfolioExperience({
         />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-3 py-3 sm:px-4">
-          <a href="#home" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-orange-400">
-            {settings?.logo && <img src={settings.logo} alt={settings.brand_name} className="h-8 w-8 rounded-lg object-cover" />}
-            <span>{settings?.nav_name || "Portfolio"}</span>
+      {/* Original-style Top Navbar with Dancing Script gradient title */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0f172a]/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-3 sm:h-16 sm:px-4">
+          <a href="#home" className="flex items-center gap-2.5 shrink-0">
+            {settings?.logo && (
+              <img src={settings.logo} alt={settings.brand_name} className="h-8 w-8 rounded-lg object-cover" />
+            )}
+            <span className="font-script gradient-text text-2xl font-bold tracking-wide sm:text-3xl">
+              {settings?.nav_name || "Portfolio"}
+            </span>
           </a>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-5 lg:flex">
             {menus.map((item) => {
               const href =
                 item.target_type === "section"
@@ -682,14 +486,15 @@ export function PortfolioExperience({
                   href={href}
                   target={item.open_in_new_tab ? "_blank" : undefined}
                   rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
-                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium transition ${
-                    isActive
-                      ? "bg-gradient-to-r from-orange-500/20 to-pink-500/20 text-orange-300 ring-1 ring-orange-400/40"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  className={`relative inline-flex items-center gap-1 py-1 text-sm font-semibold transition-colors ${
+                    isActive ? "text-orange-400" : "text-slate-200 hover:text-orange-400"
                   }`}
                 >
                   <span>{item.name}</span>
                   {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
+                  {isActive && (
+                    <span className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-gradient-to-r from-orange-500 to-pink-500" />
+                  )}
                 </a>
               );
             })}
@@ -697,16 +502,21 @@ export function PortfolioExperience({
 
           <div className="flex items-center gap-2">
             {user ? (
-              <ThreeDotMenu
-                actions={[
-                  { label: `My Profile (${user.username})`, onClick: () => (window.location.href = "/profile") },
-                  { label: "LMS My Progress", onClick: () => window.open(lmsUrl("/my-progress"), "_blank") },
-                  { label: "Saved Blogs", onClick: () => window.open(blogUrl("?saved=1"), "_blank") },
-                  { label: "Sign Out", onClick: handleSignOut, danger: true },
-                ]}
-              />
+              <div className="flex items-center gap-2">
+                <span className="hidden rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 sm:inline">
+                  {user.username}
+                </span>
+                <ThreeDotMenu
+                  actions={[
+                    { label: `My Profile (${user.username})`, onClick: () => (window.location.href = "/profile") },
+                    { label: "LMS My Progress", onClick: () => window.open(lmsUrl("/my-progress"), "_blank") },
+                    { label: "Saved Blogs", onClick: () => window.open(blogUrl("?saved=1"), "_blank") },
+                    { label: "Sign Out", onClick: handleSignOut, danger: true },
+                  ]}
+                />
+              </div>
             ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="px-4 py-2 text-xs">
+              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-4 py-1.5 text-xs">
                 <UserIcon className="h-4 w-4" />
                 <span>Sign In</span>
               </GlossyButton>
@@ -715,7 +525,7 @@ export function PortfolioExperience({
               type="button"
               aria-label="Toggle Menu"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -723,7 +533,7 @@ export function PortfolioExperience({
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-slate-900/95 px-4 py-3 lg:hidden">
+          <div className="border-t border-white/10 bg-[#0f172a]/95 px-4 py-3 lg:hidden">
             <div className="grid grid-cols-2 gap-2">
               {menus.map((item) => {
                 const mobileHref =
@@ -735,17 +545,17 @@ export function PortfolioExperience({
                     ? lmsUrl("")
                     : item.target_identifier;
                 return (
-                <a
-                  key={item.id}
-                  href={mobileHref}
-                  target={item.open_in_new_tab ? "_blank" : undefined}
-                  rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/10 px-3 text-sm text-slate-200"
-                >
-                  <span>{item.name}</span>
-                  {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
-                </a>
+                  <a
+                    key={item.id}
+                    href={mobileHref}
+                    target={item.open_in_new_tab ? "_blank" : undefined}
+                    rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[42px] items-center justify-between rounded-xl border border-white/10 px-3 text-sm font-medium text-slate-200 hover:border-orange-500/40"
+                  >
+                    <span>{item.name}</span>
+                    {item.open_in_new_tab && <ArrowUpRight className="h-3.5 w-3.5 text-orange-400" />}
+                  </a>
                 );
               })}
             </div>
@@ -759,123 +569,889 @@ export function PortfolioExperience({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-16 px-3 py-8 sm:px-4">
-        {orderedIds
-          .filter((id) => id !== "contact")
-          .map((id) => sectionNodes[id])}
+      <main>
+        {/* 1. HOME / HERO SECTION — Parity with E:\Deployment\Portfolio\templates\partials\sections\_home.html */}
+        <section id="home" className="portfolio-section-band relative overflow-hidden py-14 sm:py-20">
+          {settings?.hero_bg_image && (
+            <img
+              src={settings.hero_bg_image}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 blur-[1px]"
+            />
+          )}
+          <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
 
-        {/* BLOG PREVIEW SECTION WITH GLOSSY SEARCH */}
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-bold text-white sm:text-3xl">
-                {resolveBlogTitle(settings?.blog_preview_title)}
-              </h2>
-              <p className="text-sm text-slate-400">{settings?.blog_preview_description}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  value={blogSearch}
-                  onChange={(e) => setBlogSearch(e.target.value)}
-                  placeholder="Filter preview articles..."
-                  className="glossy-field min-h-[40px] rounded-xl pl-9 pr-3 text-xs"
-                />
+          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-12 px-3 sm:px-4 md:grid-cols-12">
+            {/* Left Intro Column */}
+            <div className="order-2 space-y-6 md:order-1 md:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
+                <Sparkles className="h-3.5 w-3.5 text-orange-400" />
+                <span>{settings?.hero_greeting || "Welcome to My World"}</span>
               </div>
-              <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
-                <GlossyButton>{settings?.blog_preview_cta_text || "Explore Full Blog"}</GlossyButton>
-              </a>
+
+              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+                Hi, I&apos;m <span className="gradient-text">{settings?.hero_name || "Sandwip"}</span>
+              </h1>
+
+              {/* Bordered Glass Typewriter Bar from _home.html */}
+              <div className="inline-flex min-h-[48px] max-w-full flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-base font-medium text-slate-200 backdrop-blur-md sm:text-lg">
+                <span className="text-slate-300">I have expertise in</span>
+                <span className="gradient-text font-bold">{typedText}</span>
+                <span className="inline-block h-5 w-0.5 animate-pulse bg-orange-400" />
+              </div>
+
+              {/* Hero Description in Bordered Glass Card */}
+              {settings?.hero_description && (
+                <div className="max-w-2xl rounded-2xl border border-white/15 bg-white/5 p-5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
+                  {settings.hero_description}
+                </div>
+              )}
+
+              {/* Circular Social Links Row */}
+              {(bootstrap?.social_links?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {bootstrap!.social_links.map((s) => (
+                    <a
+                      key={s.id}
+                      href={s.profile_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={s.platform_name}
+                      aria-label={s.platform_name}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-slate-200 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-lg hover:shadow-orange-500/30"
+                    >
+                      <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <a href="#contact">
+                  <GlossyButton className="rounded-full px-7 py-3">
+                    <span>{settings?.hero_primary_cta_text || "Hire Me"}</span>
+                  </GlossyButton>
+                </a>
+                {settings?.resume_file && (
+                  <a href={settings.resume_file} target="_blank" rel="noopener noreferrer">
+                    <GlossyButton variant="secondary" className="rounded-full px-6 py-3">
+                      <span>{settings?.hero_secondary_cta_text || "My Resume"}</span>
+                    </GlossyButton>
+                  </a>
+                )}
+                <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
+                  <GlossyButton variant="secondary" className="rounded-full px-5 py-3">
+                    <BookOpen className="h-4 w-4 text-pink-400" />
+                    <span>{resolveBlogTitle(settings?.blog_preview_title)}</span>
+                  </GlossyButton>
+                </a>
+                <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
+                  <GlossyButton variant="emerald" className="rounded-full px-5 py-3">
+                    <GraduationCap className="h-4 w-4" />
+                    <span>{resolveLMSTitle(settings?.lms_preview_title)}</span>
+                  </GlossyButton>
+                </a>
+              </div>
+            </div>
+
+            {/* Right Framed Profile Portrait — matches _home.html gradient frame & blur glow */}
+            <div className="order-1 flex justify-center md:order-2 md:col-span-5 md:justify-end">
+              <div className="group relative inline-block">
+                <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-orange-500 to-pink-500 opacity-30 blur-2xl animate-pulse" />
+                <div className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-r from-orange-500 via-[#FF8E53] to-pink-500 opacity-85 shadow-[0_0_32px_rgba(249,115,22,0.42)] transition duration-500 group-hover:scale-[1.03]" />
+                {settings?.hero_profile_image ? (
+                  <img
+                    src={settings.hero_profile_image}
+                    alt={settings.hero_name || "Profile"}
+                    className="relative z-10 block aspect-[4/5] w-[78vw] max-w-[380px] rounded-3xl border border-white/15 bg-slate-900/40 object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <div className="relative z-10 flex aspect-[4/5] w-[78vw] max-w-[380px] flex-col items-center justify-center rounded-3xl border border-white/20 bg-slate-900/90 text-slate-400 transition duration-500 group-hover:scale-[1.03]">
+                    <Code2 className="h-20 w-20 text-orange-400" />
+                    <span className="mt-3 text-sm font-semibold text-slate-300">
+                      {settings?.brand_name || "Portfolio"}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          {filteredBlogPosts.length > 0 && (
-            <SliderCarousel>
-              {filteredBlogPosts.map((post) => (
-                <a key={post.id} href={blogUrl(`/${post.slug}`)} target="_blank" rel="noopener noreferrer">
-                  <GlassCard className="flex h-full flex-col justify-between space-y-3 transition hover:border-orange-400/50">
-                    <div className="space-y-2">
-                      <span className="text-xs font-semibold text-orange-400">{post.category?.name}</span>
-                      <h3 className="text-base font-bold text-white">{post.title}</h3>
-                      <p className="line-clamp-3 text-xs text-slate-300">{post.excerpt}</p>
+        </section>
+
+        {/* 2. ABOUT ME — 2-column layout matching _about.html */}
+        <section id="about" className="portfolio-dark-band py-16">
+          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <SectionTitle title={settings?.about_title || "About Me"} />
+
+            <div className="grid gap-10 lg:grid-cols-12">
+              <div className="space-y-5 lg:col-span-6">
+                <h3 className="text-2xl font-bold text-white sm:text-3xl">
+                  {settings?.about_who_am_i || "Who am I?"}
+                </h3>
+                {(bootstrap?.academic_backgrounds.length ?? 0) > 0 && (
+                  <div className="space-y-4">
+                    {bootstrap!.academic_backgrounds.map((acad) => (
+                      <div
+                        key={acad.id}
+                        className="portfolio-glass-card rounded-2xl border-l-4 border-l-orange-500 p-5"
+                      >
+                        <div className="flex items-start gap-4">
+                          {acad.institution_logo ? (
+                            <img
+                              src={acad.institution_logo}
+                              alt={acad.institution_name}
+                              className="h-12 w-12 shrink-0 rounded-xl bg-white p-1 object-contain"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
+                              <GraduationCap className="h-6 w-6" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="text-base font-bold text-white sm:text-lg">{acad.degree_name}</h4>
+                              {acad.institution_link && (
+                                <a
+                                  href={acad.institution_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="shrink-0 text-slate-400 hover:text-orange-400"
+                                  aria-label={acad.institution_name}
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                </a>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
+                            {acad.summary_text && (
+                              <p className="pt-1 text-sm leading-relaxed text-slate-300">{acad.summary_text}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-6">
+                <div className="portfolio-glass-card flex h-full flex-col justify-center rounded-2xl p-6 sm:p-8">
+                  <h4 className="mb-3 text-sm font-bold uppercase tracking-wider text-orange-400">
+                    Background &amp; Mission
+                  </h4>
+                  <p className="whitespace-pre-line text-base leading-relaxed text-slate-200">
+                    {settings?.about_description || "Passionate educator, researcher, and full-stack software engineer."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. MY EXPERIENCE — 3-col cards with white logo box & duration pill matching _experience.html */}
+        {(bootstrap?.experiences.length ?? 0) > 0 && (
+          <section id="experience" className="portfolio-section-band py-16">
+            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+              <SectionTitle title={settings?.experience_section_title || "My Experience"} />
+
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {bootstrap!.experiences.map((exp) => (
+                  <div key={exp.id} className="portfolio-glass-card flex flex-col justify-between rounded-2xl p-6">
+                    <div>
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-md">
+                          {exp.company_logo ? (
+                            <img src={exp.company_logo} alt={exp.company_name} className="h-full w-full object-contain" />
+                          ) : (
+                            <Briefcase className="h-7 w-7 text-slate-800" />
+                          )}
+                        </div>
+                        <span className="rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
+                          {exp.start_date} – {exp.is_current ? "Present" : exp.end_date}
+                        </span>
+                      </div>
+
+                      <h3 className="text-xl font-bold text-white">{exp.designation}</h3>
+                      <p className="mt-1 text-sm font-semibold text-orange-400">{exp.company_name}</p>
+                      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-300">{exp.description}</p>
                     </div>
-                    <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-slate-400">
-                      <span>{post.reading_time_minutes} min read</span>
-                      <div className="flex items-center gap-2.5">
-                        <span className="inline-flex items-center gap-1"><ThumbsUp className="h-3 w-3" /> {post.like_count}</span>
-                        <span className="inline-flex items-center gap-1"><MessageSquare className="h-3 w-3" /> {post.comment_count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. MY EXPERTISE — Trainings/Certifications + Technical Skills & Skill Cards matching _skills.html */}
+        <section id="expertise" className="portfolio-dark-band relative pb-20 pt-16">
+          <div className="mx-auto w-full max-w-[1440px] space-y-12 px-3 sm:px-4">
+            <SectionTitle title={settings?.technical_skills_title || "My Expertise"} />
+
+            {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
+              <div className="grid gap-8 lg:grid-cols-2">
+                {/* Professional Trainings */}
+                <div className="portfolio-glass-card rounded-2xl p-6">
+                  <h3 className="mb-5 text-xl font-bold text-white">
+                    Professional <span className="text-orange-400">Trainings</span>
+                  </h3>
+                  <div className="space-y-4">
+                    {(bootstrap?.trainings ?? []).length === 0 ? (
+                      <p className="text-sm italic text-slate-400">No professional trainings listed yet.</p>
+                    ) : (
+                      bootstrap!.trainings.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-col gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center"
+                        >
+                          {item.badge_image ? (
+                            <img
+                              src={item.badge_image}
+                              alt={item.course_name}
+                              className="h-16 w-20 shrink-0 rounded-xl bg-white/5 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+                              <Award className="h-7 w-7" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-bold text-white">{item.course_name}</h4>
+                            <p className="text-xs text-slate-400">{item.organization_name}</p>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-bold uppercase text-emerald-300">
+                                {item.delivery_mode}
+                              </span>
+                              {item.verification_link && (
+                                <a
+                                  href={item.verification_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-0.5 text-[11px] font-bold uppercase text-white hover:opacity-90"
+                                >
+                                  Verify <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Global Certifications */}
+                <div className="portfolio-glass-card rounded-2xl p-6">
+                  <h3 className="mb-5 text-xl font-bold text-white">
+                    Global <span className="text-pink-400">Certifications</span>
+                  </h3>
+                  <div className="space-y-4">
+                    {(bootstrap?.certifications ?? []).length === 0 ? (
+                      <p className="text-sm italic text-slate-400">No global certifications listed yet.</p>
+                    ) : (
+                      bootstrap!.certifications.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-col gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center"
+                        >
+                          {item.badge_image ? (
+                            <img
+                              src={item.badge_image}
+                              alt={item.course_name}
+                              className="h-16 w-20 shrink-0 rounded-xl bg-white/5 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+                              <Award className="h-7 w-7" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-bold text-white">{item.course_name}</h4>
+                            <p className="text-xs text-slate-400">{item.organization_name}</p>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-0.5 text-[11px] font-bold uppercase text-sky-300">
+                                {item.delivery_mode}
+                              </span>
+                              {item.verification_link && (
+                                <a
+                                  href={item.verification_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-0.5 text-[11px] font-bold uppercase text-white hover:opacity-90"
+                                >
+                                  Verify <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Row 2: Technical Skills Categories + Skill Cards */}
+            <div className="grid gap-8 lg:grid-cols-12">
+              <div className="space-y-5 lg:col-span-6">
+                <div>
+                  <h3 className="text-2xl font-bold text-white">
+                    Technical <span className="text-orange-400">Skills</span>
+                  </h3>
+                  {settings?.technical_skills_description && (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                      {settings.technical_skills_description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="portfolio-glass-card space-y-5 rounded-2xl p-6">
+                  {(bootstrap?.skill_categories ?? []).map((cat, idx) => (
+                    <div key={cat.id}>
+                      {idx > 0 && <div className="mb-5 h-px w-full bg-white/10" />}
+                      <h4 className="mb-3 flex items-center text-base font-bold text-white">
+                        <span className="mr-3 h-5 w-1.5 rounded-full bg-gradient-to-b from-orange-500 to-pink-500" />
+                        {cat.name}
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {cat.skills.map((skill) => (
+                          <span
+                            key={skill.id}
+                            className="rounded-lg border border-slate-600 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:-translate-y-0.5 hover:border-orange-500 hover:bg-white/5 hover:text-white"
+                          >
+                            {skill.name}
+                          </span>
+                        ))}
                       </div>
                     </div>
-                  </GlassCard>
-                </a>
-              ))}
-            </SliderCarousel>
-          )}
-          {filteredBlogPosts.length === 0 && blogSearch.trim() && (
-            <p className="text-xs text-slate-400">No blog preview articles match &ldquo;{blogSearch}&rdquo;.</p>
-          )}
-        </section>
-
-        {/* LMS PREVIEW & LIVE PYTHON TEASER */}
-        <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-bold text-white sm:text-3xl">
-                {resolveLMSTitle(settings?.lms_preview_title)}
-              </h2>
-              <p className="text-sm text-slate-400">{settings?.lms_preview_description}</p>
-            </div>
-            <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
-              <GlossyButton variant="emerald">{settings?.lms_preview_cta_text || "Open Learning Portal"}</GlossyButton>
-            </a>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-              {lmsCourses.slice(0, 4).map((course) => (
-                <a key={course.id} href={lmsUrl(`/courses/${course.slug}`)} target="_blank" rel="noopener noreferrer">
-                  <GlassCard className="h-full space-y-2 transition hover:border-emerald-400/50">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-emerald-400">{course.short_nav_label}</span>
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
-                        {course.course_type === "free" ? "Free" : `${course.pricing.currency} ${course.pricing.final_fee}`}
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-white">{course.title}</h3>
-                    <p className="line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
-                  </GlassCard>
-                </a>
-              ))}
-            </div>
-
-            <GlassCard className="space-y-3 lg:col-span-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase text-emerald-400">Live Python Scientific Teaser</span>
-                <GlossyButton variant="emerald" onClick={handleRunTeaser} className="min-h-[36px] px-3 py-1.5 text-xs">
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Run Snippet</span>
-                </GlossyButton>
+                  ))}
+                </div>
               </div>
-              <textarea
-                value={teaserCode}
-                onChange={(e) => setTeaserCode(e.target.value)}
-                rows={4}
-                className="w-full rounded-xl border border-white/10 bg-slate-950 p-3 font-mono text-xs text-slate-200"
-              />
-              <pre className="rounded-xl bg-slate-950/90 p-3 font-mono text-xs text-emerald-300">{teaserOut}</pre>
-            </GlassCard>
+
+              <div className="portfolio-glass-card rounded-2xl p-5 lg:col-span-6">
+                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-300">
+                  Core Stack &amp; Tooling
+                </h3>
+                {featuredSkills.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-400">
+                    Featured skill cards configured in admin appear here.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+                    {featuredSkills.map((fs) => {
+                      const tint = fs.technology?.dominant_color || "#f97316";
+                      return (
+                        <div
+                          key={`feat_${fs.id}`}
+                          className="group flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border p-3 text-center transition duration-300 hover:-translate-y-1.5"
+                          style={{
+                            borderColor: `${tint}55`,
+                            background: `linear-gradient(145deg, ${tint}24, rgba(15,23,42,0.85))`,
+                          }}
+                        >
+                          <div
+                            className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-sm font-extrabold text-white"
+                            style={{ backgroundColor: `${tint}35`, border: `1px solid ${tint}75` }}
+                          >
+                            {fs.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <span className="text-xs font-bold text-slate-200 group-hover:text-white">{fs.name}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
-        {sectionNodes.contact}
+        {/* 5. FEATURED PROJECTS — _project_card.html style with hover overlay */}
+        {(bootstrap?.projects.length ?? 0) > 0 && (
+          <section id="projects" className="portfolio-section-band py-16">
+            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+              <SectionTitle
+                title={settings?.projects_section_title || "Featured Projects"}
+                subtitle={settings?.projects_description}
+              />
+
+              <SliderCarousel>
+                {bootstrap!.projects.map((proj) => (
+                  <div
+                    key={proj.id}
+                    className="portfolio-glass-card group flex h-full flex-col overflow-hidden rounded-2xl"
+                  >
+                    <div className="relative h-52 overflow-hidden bg-slate-900">
+                      {proj.cover_image ? (
+                        <img
+                          src={proj.cover_image}
+                          alt={proj.title}
+                          className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-slate-800 text-slate-600">
+                          <Code2 className="h-12 w-12" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100">
+                        {proj.live_link && (
+                          <a
+                            href={proj.live_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="View Live"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-orange-500 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-orange-600"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        )}
+                        {proj.repo_link && (
+                          <a
+                            href={proj.repo_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="View Code"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-slate-800 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-slate-900"
+                          >
+                            <GitHubMark className="h-4 w-4" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveGallery(proj)}
+                          title="Open Gallery"
+                          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-pink-600 text-white shadow-lg transition hover:scale-110"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-6">
+                      <h3 className="line-clamp-2 text-xl font-bold text-white transition-colors group-hover:text-rose-400">
+                        {proj.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-300">
+                        {proj.description}
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/15 pt-4">
+                        {proj.technologies.map((t) => (
+                          <span
+                            key={t.id}
+                            className="rounded-md bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-300"
+                          >
+                            {t.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </SliderCarousel>
+            </div>
+          </section>
+        )}
+
+        {/* 6. MY SERVICES — 2-col rose icon badge cards matching _service.html */}
+        {(bootstrap?.services.length ?? 0) > 0 && (
+          <section id="services" className="portfolio-dark-band py-16">
+            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+              <SectionTitle
+                title={settings?.services_section_title || "My Services"}
+                subtitle={settings?.services_description}
+              />
+
+              <div className="grid gap-8 md:grid-cols-2">
+                {bootstrap!.services.map((svc) => (
+                  <div
+                    key={svc.id}
+                    className="portfolio-glass-card flex flex-col justify-between rounded-2xl p-6 sm:p-8"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-400">
+                          <Briefcase className="h-7 w-7" />
+                        </div>
+                        <h3 className="text-xl font-bold text-white sm:text-2xl">{svc.title}</h3>
+                      </div>
+
+                      <p className="text-sm leading-relaxed text-slate-300">{svc.short_summary}</p>
+
+                      {svc.features.length > 0 && (
+                        <ul className="space-y-2 pt-2">
+                          {svc.features.map((f) => (
+                            <li key={f.id} className="flex items-start gap-2.5 text-sm text-slate-200">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                              <span>{f.feature_text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="mt-6 pt-2">
+                      <GlossyButton onClick={() => setBookingService(svc)} className="w-full rounded-full py-3">
+                        Book Now
+                      </GlossyButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 7. MY BLOG & LEARN WITH SANDWIP PREVIEW BAND */}
+        <section id="blog-preview" className="portfolio-section-band py-16">
+          <div className="mx-auto w-full max-w-[1440px] space-y-14 px-3 sm:px-4">
+            {/* Blog Showcase matching _blog.html */}
+            <div className="space-y-6">
+              <SectionTitle
+                title={resolveBlogTitle(settings?.blog_preview_title)}
+                subtitle={settings?.blog_preview_description}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative w-full max-w-sm">
+                  <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    value={blogSearch}
+                    onChange={(e) => {
+                      setBlogSearch(e.target.value);
+                      setBlogPage(1);
+                    }}
+                    placeholder="Search articles by title or category..."
+                    className="glossy-field min-h-[42px] w-full rounded-xl pl-10 pr-3 text-sm"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {totalBlogPages > 1 && (
+                    <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs">
+                      <button
+                        type="button"
+                        aria-label="Previous blog page"
+                        disabled={safeBlogPage <= 1}
+                        onClick={() => setBlogPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg p-1 text-slate-200 hover:bg-white/10 disabled:opacity-40"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <span className="font-semibold text-slate-300">
+                        {safeBlogPage} / {totalBlogPages}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Next blog page"
+                        disabled={safeBlogPage >= totalBlogPages}
+                        onClick={() => setBlogPage((p) => Math.min(totalBlogPages, p + 1))}
+                        className="rounded-lg p-1 text-slate-200 hover:bg-white/10 disabled:opacity-40"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
+                    <GlossyButton>
+                      <BookOpen className="h-4 w-4" />
+                      <span>{settings?.blog_preview_cta_text || "Explore My Blog"}</span>
+                    </GlossyButton>
+                  </a>
+                </div>
+              </div>
+
+              {paginatedBlogPosts.length > 0 ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {paginatedBlogPosts.map((post) => (
+                    <a
+                      key={post.id}
+                      href={blogUrl(`/${post.slug}`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group"
+                    >
+                      <div className="portfolio-glass-card flex h-full flex-col overflow-hidden rounded-2xl">
+                        {post.cover_image ? (
+                          <img
+                            src={post.cover_image}
+                            alt={post.title}
+                            className="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-32 items-center justify-center bg-slate-900/80 text-orange-400">
+                            <BookOpen className="h-9 w-9" />
+                          </div>
+                        )}
+                        <div className="flex flex-1 flex-col justify-between p-5">
+                          <div className="space-y-2.5">
+                            {post.category?.name && (
+                              <span className="inline-block rounded-full bg-[#2ecc71]/20 px-3 py-0.5 text-[11px] font-bold text-[#2ecc71]">
+                                {post.category.name}
+                              </span>
+                            )}
+                            <h3 className="text-lg font-bold text-white transition group-hover:text-orange-400">
+                              {post.title}
+                            </h3>
+                            <p className="line-clamp-3 text-xs leading-relaxed text-slate-300">{post.excerpt}</p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5 text-orange-400" /> {post.reading_time_minutes} min read
+                            </span>
+                            <div className="flex items-center gap-3">
+                              <span className="inline-flex items-center gap-1">
+                                <ThumbsUp className="h-3 w-3" /> {post.like_count}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <MessageSquare className="h-3 w-3" /> {post.comment_count}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-300">
+                  No blog articles match &ldquo;{blogSearch}&rdquo;.
+                </p>
+              )}
+            </div>
+
+            {/* Compact LMS Preview & Python Sandbox Teaser */}
+            <div className="portfolio-glass-card rounded-3xl p-6 sm:p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-2xl font-bold text-white sm:text-3xl">
+                    {resolveLMSTitle(settings?.lms_preview_title)}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-300">{settings?.lms_preview_description}</p>
+                </div>
+                <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
+                  <GlossyButton variant="emerald">
+                    <GraduationCap className="h-4 w-4" />
+                    <span>{settings?.lms_preview_cta_text || "Open Learning Portal"}</span>
+                  </GlossyButton>
+                </a>
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+                  {lmsCourses.slice(0, 4).map((course) => (
+                    <a
+                      key={course.id}
+                      href={lmsUrl(`/courses/${course.slug}`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <div className="flex h-full flex-col justify-between rounded-2xl border border-white/15 bg-slate-950/65 p-4 transition hover:border-emerald-400/50">
+                        <div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-emerald-400">{course.short_nav_label}</span>
+                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold">
+                              {course.course_type === "free"
+                                ? "Free"
+                                : `${course.pricing.currency} ${course.pricing.final_fee}`}
+                            </span>
+                          </div>
+                          <h4 className="mt-2 font-bold text-white">{course.title}</h4>
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
+                        </div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+
+                <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-slate-950/80 p-4 lg:col-span-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                      Interactive Python Teaser
+                    </span>
+                    <GlossyButton variant="emerald" onClick={handleRunTeaser} className="min-h-[34px] px-3 py-1 text-xs">
+                      <Play className="h-3.5 w-3.5" />
+                      <span>Run Code</span>
+                    </GlossyButton>
+                  </div>
+                  <textarea
+                    value={teaserCode}
+                    onChange={(e) => setTeaserCode(e.target.value)}
+                    rows={4}
+                    className="w-full rounded-xl border border-white/15 bg-slate-900 p-3 font-mono text-xs text-slate-200 focus:border-emerald-400 focus:outline-none"
+                  />
+                  <pre className="rounded-xl bg-black/50 p-3 font-mono text-xs text-emerald-300">{teaserOut}</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. LET'S CONTACT! — Original 2-Div layout with Left Animated Contact Icon (_contact.html) */}
+        <section id="contact" className="portfolio-dark-band py-16">
+          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+            <SectionTitle title={settings?.contact_heading || "Let's Contact!"} />
+
+            <div className="flex flex-col gap-10 lg:flex-row lg:items-stretch">
+              {/* Left Div: Highlight Subheading + Text + Prominent Contact Icon */}
+              <div className="portfolio-glass-card flex flex-1 flex-col justify-between rounded-3xl p-7 sm:p-9">
+                <div className="space-y-3">
+                  <h3 className="text-2xl font-extrabold text-[#e11d48] sm:text-3xl">
+                    {settings?.contact_sub_heading || "Have a project, research collaboration, or consultation in mind?"}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+                    {settings?.contact_text ||
+                      "Feel free to reach out using the form. I respond directly to technical, consulting, and teaching inquiries."}
+                  </p>
+                </div>
+
+                <AnimatedContactArtwork />
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-rose-300">
+                    <Send className="h-3.5 w-3.5" /> Direct Inbox Response
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Div: "Contact With Me" Form */}
+              <div className="portfolio-glass-card flex-1 rounded-3xl p-7 sm:p-9">
+                <div className="mb-6">
+                  <h3 className="text-2xl font-bold text-white">Contact With Me</h3>
+                  <div className="mt-2 h-1 w-16 rounded-full bg-white/80" />
+                </div>
+
+                <form onSubmit={handleContactSubmit} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <GlossyInput
+                      label="Your Name"
+                      value={contactForm.sender_name}
+                      onChange={(e) => setContactForm({ ...contactForm, sender_name: e.target.value })}
+                      required
+                    />
+                    <GlossyInput
+                      label="Email Address"
+                      type="email"
+                      value={contactForm.sender_email}
+                      onChange={(e) => setContactForm({ ...contactForm, sender_email: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <GlossyInput
+                      label="Phone (Optional)"
+                      value={contactForm.sender_phone}
+                      onChange={(e) => setContactForm({ ...contactForm, sender_phone: e.target.value })}
+                    />
+                    <GlossyInput
+                      label="Subject"
+                      value={contactForm.subject}
+                      onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <GlossyTextarea
+                    label="Message"
+                    rows={4}
+                    value={contactForm.message}
+                    onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                    required
+                  />
+                  <GlossyButton type="submit" className="w-full py-3">
+                    <Send className="h-4 w-4" />
+                    <span>Send Message</span>
+                  </GlossyButton>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 9. LEARNERS' REVIEW — Read-Only Showcase on Portfolio (Review Creation lives exclusively in LMS) */}
+        {reviews.length > 0 && (
+          <section id="reviews" className="portfolio-section-band border-t border-white/10 py-14">
+            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
+                    {learnersReviewTitle}
+                  </h2>
+                  <div className="mt-3 h-1 w-24 rounded-full bg-gradient-to-r from-teal-400 to-emerald-500" />
+                </div>
+                <a href={lmsUrl("#learners-review")} target="_blank" rel="noopener noreferrer">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-4 py-2 text-xs font-semibold text-teal-300 transition hover:bg-teal-500/20">
+                    <GraduationCap className="h-4 w-4" />
+                    <span>Verified LMS Learner Feedback</span>
+                  </span>
+                </a>
+              </div>
+
+              <SliderCarousel autoPlayMs={4500}>
+                {reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="group relative flex h-full flex-col items-center rounded-2xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-6 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1.5 hover:border-teal-400/45"
+                  >
+                    {rev.avatar_image ? (
+                      <img
+                        src={rev.avatar_image}
+                        alt={rev.reviewer_name}
+                        className="mb-3 h-16 w-16 rounded-full border-4 border-white/15 object-cover shadow-lg"
+                      />
+                    ) : (
+                      <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/15 bg-gradient-to-br from-teal-400 to-emerald-600 text-2xl font-bold text-white shadow-lg">
+                        {rev.reviewer_name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+
+                    <h4 className="text-lg font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
+                    <p className="mt-0.5 text-xs font-medium text-teal-300/90">
+                      {[rev.profession, rev.location].filter(Boolean).join(" | ")}
+                    </p>
+
+                    <div className="my-3 flex items-center gap-1 text-yellow-400">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`h-4 w-4 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="relative mt-auto pt-2">
+                      <Quote className="mx-auto mb-1 h-4 w-4 text-teal-300/40" />
+                      <p className="line-clamp-5 text-sm italic leading-relaxed text-slate-200">
+                        &ldquo;{rev.comment}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </SliderCarousel>
+            </div>
+          </section>
+        )}
       </main>
 
-      <footer className="mt-16 border-t border-white/10 py-8 text-center text-xs text-slate-400">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-3 sm:px-4">
-          <span>{settings?.footer_copyright || "Portfolio V2"}</span>
-          <div className="flex gap-4">
+      {/* Footer matching _footer.html */}
+      <footer className="border-t border-slate-800 bg-slate-900 py-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-3 text-xs font-semibold text-slate-300 sm:px-4">
+          <span>
+            &copy; {new Date().getFullYear()} {settings?.footer_copyright || settings?.brand_name || "Portfolio V2"}
+          </span>
+          <div className="flex flex-wrap items-center gap-4">
             {(bootstrap?.social_links ?? []).map((s) => (
-              <a key={s.id} href={s.profile_url} target="_blank" rel="noopener noreferrer" className="hover:text-orange-400">
-                {s.platform_name}
+              <a
+                key={s.id}
+                href={s.profile_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 transition hover:scale-110 hover:text-orange-400"
+                aria-label={s.platform_name}
+              >
+                <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
               </a>
             ))}
           </div>
@@ -967,56 +1543,6 @@ export function PortfolioExperience({
           />
           <GlossyButton type="submit" className="w-full">
             Confirm Booking Request
-          </GlossyButton>
-        </form>
-      </BottomSheetModal>
-
-      <BottomSheetModal open={reviewOpen} onClose={() => setReviewOpen(false)} title="Submit a Client Review">
-        <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <GlossyInput
-              label="Your Name"
-              value={reviewForm.reviewer_name}
-              onChange={(e) => setReviewForm({ ...reviewForm, reviewer_name: e.target.value })}
-              required
-            />
-            <GlossyInput
-              label="Email (Private)"
-              type="email"
-              value={reviewForm.reviewer_email}
-              onChange={(e) => setReviewForm({ ...reviewForm, reviewer_email: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <GlossyInput
-              label="Profession"
-              value={reviewForm.profession}
-              onChange={(e) => setReviewForm({ ...reviewForm, profession: e.target.value })}
-            />
-            <GlossyInput
-              label="Location"
-              value={reviewForm.location}
-              onChange={(e) => setReviewForm({ ...reviewForm, location: e.target.value })}
-            />
-          </div>
-          <GlossyInput
-            label="Rating (1-5)"
-            type="number"
-            min={1}
-            max={5}
-            value={reviewForm.rating}
-            onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
-            required
-          />
-          <GlossyTextarea
-            label="Your Feedback"
-            rows={4}
-            value={reviewForm.comment}
-            onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-            required
-          />
-          <GlossyButton type="submit" className="w-full">
-            Submit Review
           </GlossyButton>
         </form>
       </BottomSheetModal>

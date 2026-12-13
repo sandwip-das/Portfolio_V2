@@ -55,6 +55,47 @@ code, pre, .font-mono {
   font-family: var(--font-dancing), cursive;
 }
 
+.gradient-text {
+  background: linear-gradient(90deg, #f97316, #ec4899);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.portfolio-section-band {
+  background: linear-gradient(90deg, #1a1a2e 0%, #2e1a3d 50%, #4a3526 100%);
+}
+
+.portfolio-dark-band {
+  background: #0f172a;
+}
+
+.portfolio-glass-card {
+  background: rgba(30, 41, 59, 0.65);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: all 0.35s ease;
+}
+
+.portfolio-glass-card:hover {
+  background: rgba(30, 41, 59, 0.82);
+  border-color: rgba(249, 115, 22, 0.38);
+  box-shadow: 0 20px 55px rgba(249, 115, 22, 0.16);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
 /* Signature Glossy Glass Input Sheen */
 .glossy-field {
   background: linear-gradient(180deg, var(--sheen-top) 0%, var(--input-bg) 28%);
