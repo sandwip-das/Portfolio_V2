@@ -220,8 +220,8 @@ export default function UserProfilePage() {
       )}
 
       <GlassCard>
-        <form onSubmit={handleSave} className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 border-b border-white/10 pb-4">
+        <form onSubmit={handleSave} className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
             {user?.profile?.profile_picture ? (
               <img
                 src={user.profile.profile_picture}
@@ -256,29 +256,29 @@ export default function UserProfilePage() {
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <GlossyInput label="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-            <GlossyInput label="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-            <GlossyInput label="Contact Number" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} />
-            <GlossyInput label="Profession" value={profession} onChange={(e) => setProfession(e.target.value)} />
-            <GlossyInput label="Organization" value={organization} onChange={(e) => setOrganization(e.target.value)} />
-            <GlossyInput label="Highest Degree" value={highestDegree} onChange={(e) => setHighestDegree(e.target.value)} />
-            <GlossyInput label="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
-            <GlossyInput label="Interest Field" value={interestField} onChange={(e) => setInterestField(e.target.value)} />
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <GlossyInput label="First Name" placeholder="Enter first name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            <GlossyInput label="Last Name" placeholder="Enter last name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <GlossyInput label="Contact Number" placeholder="+880 1XXX-XXXXXX" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} />
+            <GlossyInput label="Profession" placeholder="e.g., Data Scientist / Researcher" value={profession} onChange={(e) => setProfession(e.target.value)} />
+            <GlossyInput label="Organization" placeholder="University or company name" value={organization} onChange={(e) => setOrganization(e.target.value)} />
+            <GlossyInput label="Highest Degree" placeholder="e.g., MSc in Physics" value={highestDegree} onChange={(e) => setHighestDegree(e.target.value)} />
+            <GlossyInput label="Location" placeholder="City, Country" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <GlossyInput label="Interest Field" placeholder="e.g., Machine Learning, Physics" value={interestField} onChange={(e) => setInterestField(e.target.value)} />
           </div>
-          <GlossyTextarea label="Bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+          <GlossyTextarea label="Bio" rows={3} placeholder="Write a short bio about yourself..." value={bio} onChange={(e) => setBio(e.target.value)} />
           <GlossyButton type="submit">Save Profile Changes</GlossyButton>
         </form>
       </GlassCard>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <GlassCard className="space-y-4">
+      <div className="grid gap-5 md:grid-cols-2">
+        <GlassCard className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <KeyRound className="h-4 w-4 text-orange-400" /> Change Password
           </h2>
-          <form onSubmit={handleChangePassword} className="space-y-3">
-            <GlossyInput label="Current Password" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
-            <GlossyInput label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+          <form onSubmit={handleChangePassword} className="space-y-2.5">
+            <GlossyInput label="Current Password" type="password" placeholder="Enter current password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
+            <GlossyInput label="New Password" type="password" placeholder="Enter new password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
             <GlossyButton type="submit" variant="secondary" className="w-full">
               Update Password
             </GlossyButton>

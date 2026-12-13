@@ -276,10 +276,11 @@ export function AdminGradingQueue({
                         </p>
                       )}
 
-                      <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                      <div className="grid gap-2.5 pt-1 sm:grid-cols-3">
                         <div className="space-y-1.5">
                           <GlossyInput
                             label={`Marks (0 - ${ans.max_marks})`}
+                            placeholder="0.00"
                             value={marksMap[key] ?? ans.marks_awarded}
                             onChange={(e) => setMarksMap({ ...marksMap, [key]: e.target.value })}
                           />
@@ -303,6 +304,7 @@ export function AdminGradingQueue({
                         <div className="sm:col-span-2">
                           <GlossyInput
                             label="Reviewer Feedback"
+                            placeholder="Enter concise grading feedback..."
                             value={feedbackMap[key] ?? ans.reviewer_feedback}
                             onChange={(e) => setFeedbackMap({ ...feedbackMap, [key]: e.target.value })}
                           />

@@ -96,19 +96,18 @@ code, pre, .font-mono {
   animation: floatSlow 5s ease-in-out infinite;
 }
 
-/* Signature Glossy Glass Input Sheen */
+/* Clean Minimal Form Input */
 .glossy-field {
-  background: linear-gradient(180deg, var(--sheen-top) 0%, var(--input-bg) 28%);
+  background-color: var(--input-bg);
   border: 1px solid var(--border-subtle);
   color: var(--text-heading);
-  backdrop-filter: blur(16px);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .glossy-field:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22), 0 0 22px rgba(236, 72, 153, 0.14);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.18);
 }
 
 .glass-surface {

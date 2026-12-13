@@ -669,17 +669,30 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   if (!authenticated) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
-        <GlassCard className="w-full space-y-5">
+      <main className="mx-auto flex min-h-screen max-w-[390px] items-center justify-center px-4">
+        <GlassCard className="w-full space-y-3.5 p-5">
           <div className="text-center">
-            <ShieldCheck className="mx-auto h-10 w-10 text-orange-400" />
-            <h1 className="mt-2 text-2xl font-extrabold text-white">Portfolio CRM</h1>
+            <ShieldCheck className="mx-auto h-9 w-9 text-orange-400" />
+            <h1 className="mt-1.5 text-xl font-bold text-white">Portfolio CRM</h1>
             <p className="text-xs text-slate-400">Restricted Central Administration Console</p>
           </div>
-          {loginError && <p className="rounded-xl bg-rose-500/15 p-3 text-xs text-rose-300">{loginError}</p>}
-          <form onSubmit={handleLogin} className="space-y-4">
-            <GlossyInput label="Superuser Email or Username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} required />
-            <GlossyInput label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {loginError && <p className="rounded-lg bg-rose-500/15 p-2.5 text-xs text-rose-300">{loginError}</p>}
+          <form onSubmit={handleLogin} className="space-y-2.5">
+            <GlossyInput
+              label="Superuser Email or Username"
+              placeholder="Enter email or username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              required
+            />
+            <GlossyInput
+              label="Password"
+              type="password"
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
             <GlossyButton type="submit" className="w-full">Authenticate Console</GlossyButton>
           </form>
         </GlassCard>
@@ -1045,8 +1058,8 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <h2 className="flex items-center gap-2 font-bold text-white">
                     <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
                   </h2>
-                  <form onSubmit={handleSkillBatchAdd} className="grid gap-3 sm:grid-cols-3">
-                    <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
+                  <form onSubmit={handleSkillBatchAdd} className="grid gap-2.5 sm:grid-cols-3">
+                    <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
                     <div className="flex items-end">
                       <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
@@ -1060,9 +1073,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <h2 className="flex items-center gap-2 font-bold text-white">
                     <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
                   </h2>
-                  <form onSubmit={handleIssueAccessCode} className="grid gap-3 sm:grid-cols-3">
+                  <form onSubmit={handleIssueAccessCode} className="grid gap-2.5 sm:grid-cols-3">
                     <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
-                    <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
+                    <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
                     <div className="flex items-end">
                       <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
                     </div>
@@ -1226,8 +1239,8 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <h2 className="flex items-center gap-2 font-bold text-white">
                     <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
                   </h2>
-                  <form onSubmit={handleSkillBatchAdd} className="space-y-3">
-                    <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
+                  <form onSubmit={handleSkillBatchAdd} className="space-y-2.5">
+                    <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
                     <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
                   </form>
@@ -1237,9 +1250,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <h2 className="flex items-center gap-2 font-bold text-white">
                     <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
                   </h2>
-                  <form onSubmit={handleIssueAccessCode} className="space-y-3">
+                  <form onSubmit={handleIssueAccessCode} className="space-y-2.5">
                     <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
-                    <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
+                    <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
                     <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
                   </form>
                 </GlassCard>
@@ -1291,7 +1304,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   className="flex flex-1 gap-2"
                 >
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <GlossyInput
                       value={searchQ}
                       onChange={(e) => setSearchQ(e.target.value)}
@@ -1675,7 +1688,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 />
               </div>
             ) : (
-              <form onSubmit={handleSaveRecord} className="space-y-4">
+              <form onSubmit={handleSaveRecord} className="space-y-2.5">
                 {selectedModel.fields.map((field) => {
                   if (field.read_only) return null;
                   const rawVal = formValues[field.name];
@@ -1805,6 +1818,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                       <GlossyTextarea
                         key={field.name}
                         label={field.label}
+                        placeholder={field.help_text || `Enter ${field.label.toLowerCase()}...`}
                         rows={3}
                         value={typeof rawVal === "object" ? JSON.stringify(rawVal) : strVal}
                         onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
@@ -1815,6 +1829,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     <GlossyInput
                       key={field.name}
                       label={field.label}
+                      placeholder={field.help_text || `Enter ${field.label.toLowerCase()}`}
                       value={strVal}
                       onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
                     />
@@ -1968,6 +1983,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                   <GlossyInput
                                     key={inf.name}
                                     label={inf.label}
+                                    placeholder={`Enter ${inf.label.toLowerCase()}`}
                                     value={
                                       rval && typeof rval === "object" && "id" in rval
                                         ? String((rval as { id: number }).id)
@@ -1996,6 +2012,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                       <GlossyInput
                         label="Reset User Password"
                         type="password"
+                        placeholder="Enter new password"
                         value={newUserPassword}
                         onChange={(e) => setNewUserPassword(e.target.value)}
                       />

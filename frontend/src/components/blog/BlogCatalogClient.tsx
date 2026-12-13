@@ -334,12 +334,12 @@ export function BlogCatalogClient({
           <div className="relative z-10 mt-6 space-y-4 border-t border-[var(--border-subtle)] pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <form onSubmit={handleSearchSubmit} className="relative min-w-[240px] flex-1 max-w-xl">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                 <GlossyInput
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={siteSettings?.search_placeholder || "Search articles, tags, architecture topics..."}
-                  className="pl-10"
+                  className="pl-9"
                 />
               </form>
 

@@ -145,7 +145,7 @@ function CommentBranch({
 
         {editingCommentId === comment.id ? (
           <div className="mt-2 space-y-2">
-            <GlossyTextarea rows={2} value={editingText} onChange={(e) => setEditingText(e.target.value)} />
+            <GlossyTextarea rows={2} placeholder="Update your comment..." value={editingText} onChange={(e) => setEditingText(e.target.value)} />
             <div className="flex gap-2">
               <GlossyButton type="button" onClick={() => onSaveEdit(comment.id)} className="min-h-[34px] px-3 py-1 text-xs">
                 Save
@@ -674,7 +674,7 @@ export function BlogReaderClient({
                   <MessageSquare className="h-5 w-5 text-orange-400" />
                   <span>Comments ({article.comments?.length ?? 0})</span>
                 </h2>
-                <form onSubmit={handleCommentSubmit} className="space-y-3">
+                <form onSubmit={handleCommentSubmit} className="space-y-2.5">
                   {replyParentId && (
                     <p className="text-xs text-orange-400">
                       Replying to comment #{replyParentId}{" "}

@@ -407,12 +407,12 @@ export function LMSCatalogClient({
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative min-w-[240px] flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                 <GlossyInput
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={siteSettings?.search_placeholder || "Search Python, NumPy, Pandas, Quantum Physics..."}
-                  className="pl-10"
+                  className="pl-9"
                 />
               </div>
 
@@ -613,10 +613,11 @@ export function LMSCatalogClient({
       )}
 
       <BottomSheetModal open={reviewOpen} onClose={() => setReviewOpen(false)} title="Write a Learner Review">
-        <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <form onSubmit={handleReviewSubmit} className="space-y-2.5">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <GlossyInput
               label="Your Name"
+              placeholder="Enter your full name"
               value={reviewForm.reviewer_name}
               onChange={(e) => setReviewForm({ ...reviewForm, reviewer_name: e.target.value })}
               required
@@ -624,11 +625,12 @@ export function LMSCatalogClient({
             <GlossyInput
               label="Email (Private)"
               type="email"
+              placeholder="you@example.com"
               value={reviewForm.reviewer_email}
               onChange={(e) => setReviewForm({ ...reviewForm, reviewer_email: e.target.value })}
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <GlossyInput
               label="Profession / Track"
               value={reviewForm.profession}
@@ -647,13 +649,14 @@ export function LMSCatalogClient({
             type="number"
             min={1}
             max={5}
+            placeholder="5"
             value={reviewForm.rating}
             onChange={(e) => setReviewForm({ ...reviewForm, rating: Math.min(5, Math.max(1, Number(e.target.value) || 5)) })}
             required
           />
           <GlossyTextarea
             label="Your Experience & Feedback"
-            rows={4}
+            rows={3}
             value={reviewForm.comment}
             onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
             placeholder="Share how the courses, Python playground, or assessments helped you..."

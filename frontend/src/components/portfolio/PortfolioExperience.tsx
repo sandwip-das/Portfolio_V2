@@ -1318,16 +1318,17 @@ export function PortfolioExperience({
               </div>
 
               {/* Right Div: "Contact With Me" Form */}
-              <div className="portfolio-glass-card flex-1 rounded-3xl p-7 sm:p-9">
-                <div className="mb-6">
-                  <h3 className="text-2xl font-bold text-white">Contact With Me</h3>
-                  <div className="mt-2 h-1 w-16 rounded-full bg-white/80" />
+              <div className="portfolio-glass-card flex-1 rounded-2xl p-5 sm:p-6">
+                <div className="mb-4">
+                  <h3 className="text-xl font-bold text-white sm:text-2xl">Contact With Me</h3>
+                  <div className="mt-1.5 h-1 w-14 rounded-full bg-white/80" />
                 </div>
 
-                <form onSubmit={handleContactSubmit} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
+                <form onSubmit={handleContactSubmit} className="space-y-2.5">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
                     <GlossyInput
                       label="Your Name"
+                      placeholder="Enter your full name"
                       value={contactForm.sender_name}
                       onChange={(e) => setContactForm({ ...contactForm, sender_name: e.target.value })}
                       required
@@ -1335,19 +1336,22 @@ export function PortfolioExperience({
                     <GlossyInput
                       label="Email Address"
                       type="email"
+                      placeholder="you@example.com"
                       value={contactForm.sender_email}
                       onChange={(e) => setContactForm({ ...contactForm, sender_email: e.target.value })}
                       required
                     />
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
                     <GlossyInput
                       label="Phone (Optional)"
+                      placeholder="+880 1XXX-XXXXXX"
                       value={contactForm.sender_phone}
                       onChange={(e) => setContactForm({ ...contactForm, sender_phone: e.target.value })}
                     />
                     <GlossyInput
                       label="Subject"
+                      placeholder="Project or inquiry subject"
                       value={contactForm.subject}
                       onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
                       required
@@ -1355,12 +1359,13 @@ export function PortfolioExperience({
                   </div>
                   <GlossyTextarea
                     label="Message"
-                    rows={4}
+                    rows={3}
+                    placeholder="Write your message here..."
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                     required
                   />
-                  <GlossyButton type="submit" className="w-full py-3">
+                  <GlossyButton type="submit" className="w-full py-2">
                     <Send className="h-4 w-4" />
                     <span>Send Message</span>
                   </GlossyButton>
@@ -1481,28 +1486,31 @@ export function PortfolioExperience({
         onClose={() => setBookingService(null)}
         title={`Book: ${bookingService?.title || ""}`}
       >
-        <form onSubmit={handleBookingSubmit} className="space-y-3.5">
+        <form onSubmit={handleBookingSubmit} className="space-y-2.5">
           <GlossyInput
             label="Full Name"
+            placeholder="Enter your full name"
             value={bookingForm.client_name}
             onChange={(e) => setBookingForm({ ...bookingForm, client_name: e.target.value })}
             required
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             <GlossyInput
               label="Email"
               type="email"
+              placeholder="you@example.com"
               value={bookingForm.client_email}
               onChange={(e) => setBookingForm({ ...bookingForm, client_email: e.target.value })}
               required
             />
             <GlossyInput
               label="Phone"
+              placeholder="+880 1XXX-XXXXXX"
               value={bookingForm.client_phone}
               onChange={(e) => setBookingForm({ ...bookingForm, client_phone: e.target.value })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <GlossyInput
               label="Date From"
               type="date"
@@ -1518,7 +1526,7 @@ export function PortfolioExperience({
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <GlossyInput
               label="Time From"
               type="time"
@@ -1536,7 +1544,8 @@ export function PortfolioExperience({
           </div>
           <GlossyTextarea
             label="Notes"
-            rows={3}
+            rows={2}
+            placeholder="Optional project notes or agenda..."
             value={bookingForm.additional_message}
             onChange={(e) => setBookingForm({ ...bookingForm, additional_message: e.target.value })}
           />

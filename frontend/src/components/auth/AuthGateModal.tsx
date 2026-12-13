@@ -370,42 +370,42 @@ export function AuthGateModal() {
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-[var(--text-heading)] shadow-2xl sm:p-8">
+      <div className="relative w-full max-w-[390px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5 text-[var(--text-heading)] shadow-2xl">
         <button
           type="button"
           aria-label="Close modal"
           onClick={close}
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] transition hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
 
         {isBlogPortal ? (
-          <div className="space-y-5 pt-2">
-            <div className="space-y-1.5 text-center">
-              <h2 className="text-2xl font-extrabold text-[var(--text-heading)]">Continue Reading</h2>
+          <div className="space-y-3.5 pt-1">
+            <div className="space-y-1 text-center">
+              <h2 className="text-xl font-bold text-[var(--text-heading)]">Continue Reading</h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Enter your name and email address to unlock full articles, bookmarks, and comments on My Blog.
               </p>
             </div>
 
             {statusMsg && (
-              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-400">
                 {statusMsg}
               </p>
             )}
             {errorMsg && (
-              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+              <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-400">
                 {errorMsg}
               </p>
             )}
 
-            <form onSubmit={handleBlogReaderSubmit} className="space-y-4">
+            <form onSubmit={handleBlogReaderSubmit} className="space-y-2.5">
               <GlossyInput
                 label="Name or Username"
                 value={blogReaderName}
                 onChange={(e) => setBlogReaderName(e.target.value)}
-                placeholder="e.g., Alex Reader"
+                placeholder="Enter your name or username"
                 required
               />
               <GlossyInput
@@ -413,7 +413,7 @@ export function AuthGateModal() {
                 type="email"
                 value={blogReaderEmail}
                 onChange={(e) => setBlogReaderEmail(e.target.value)}
-                placeholder="alex@example.com"
+                placeholder="you@example.com"
                 required
               />
               {blogPasswordRequired && (
@@ -422,19 +422,19 @@ export function AuthGateModal() {
                   type="password"
                   value={blogReaderPassword}
                   onChange={(e) => setBlogReaderPassword(e.target.value)}
+                  placeholder="Enter your account password"
                   required
                 />
               )}
-              <GlossyButton type="submit" disabled={busy} className="w-full">
+              <GlossyButton type="submit" disabled={busy} className="mt-1 w-full">
                 {busy ? "Continuing..." : "Continue to My Blog"}
               </GlossyButton>
             </form>
           </div>
         ) : (
-          <div className="space-y-5 pt-1">
-            {/* Centered Header matching Uploaded Screenshot #2 */}
-            <div className="space-y-1.5 text-center">
-              <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-[26px]">
+          <div className="space-y-3.5 pt-1">
+            <div className="space-y-1 text-center">
+              <h2 className="text-xl font-bold text-[var(--text-heading)] sm:text-2xl">
                 {mode === "login"
                   ? "Sign in"
                   : mode === "register"
@@ -443,14 +443,14 @@ export function AuthGateModal() {
                   ? "Verify OTP"
                   : "Reset Password"}
               </h2>
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)] sm:text-sm">
                 {mode === "verify_otp"
                   ? "Enter the 6-digit verification code sent to your email"
                   : "Get access to interactive lessons, tests & progress"}
               </p>
 
               {(mode === "login" || mode === "register") && (
-                <p className="pt-1 text-sm text-[var(--text-muted)]">
+                <p className="pt-0.5 text-xs text-[var(--text-muted)] sm:text-sm">
                   {mode === "login" ? "Don't have an account? " : "Already have an account? "}
                   <button
                     type="button"
@@ -464,12 +464,12 @@ export function AuthGateModal() {
             </div>
 
             {statusMsg && (
-              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-400">
                 {statusMsg}
               </p>
             )}
             {errorMsg && (
-              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+              <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-400">
                 {errorMsg}
               </p>
             )}
@@ -477,17 +477,17 @@ export function AuthGateModal() {
             {/* OAuth Row + Divider when configured */}
             {hasOAuth && (
               <>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  {oauthConfig?.google_enabled && <div ref={googleButtonRef} className="min-h-[42px]" />}
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  {oauthConfig?.google_enabled && <div ref={googleButtonRef} className="min-h-[38px]" />}
                   {oauthConfig?.facebook_enabled && (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={handleFacebookSignIn}
                       aria-label="Continue with Facebook"
-                      className="flex h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 text-sm font-semibold text-[var(--text-heading)] transition hover:border-[#04AA6D]"
+                      className="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 text-xs font-semibold text-[var(--text-heading)] transition hover:border-[#04AA6D]"
                     >
-                      <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#1877F2]" fill="currentColor" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#1877F2]" fill="currentColor" aria-hidden="true">
                         <path d="M12 2a10 10 0 0 0-1.56 19.88v-7.03H7.9v-2.85h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.87h2.78l-.44 2.85h-2.34v7.03A10 10 0 0 0 12 2Z" />
                       </svg>
                       <span>Facebook</span>
@@ -503,14 +503,14 @@ export function AuthGateModal() {
             )}
 
             {mode === "login" && (
-              <form onSubmit={handleLogin} className="space-y-3.5">
+              <form onSubmit={handleLogin} className="space-y-2.5">
                 <input
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Email"
+                  placeholder="Email or username"
                   required
-                  className="glossy-field min-h-[46px] w-full rounded-xl px-4 text-sm placeholder:text-[var(--text-muted)]"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
 
                 <div className="relative">
@@ -518,15 +518,15 @@ export function AuthGateModal() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
+                    placeholder="Enter your password"
                     required
-                    className="glossy-field min-h-[46px] w-full rounded-xl pl-4 pr-11 text-sm placeholder:text-[var(--text-muted)]"
+                    className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -545,7 +545,7 @@ export function AuthGateModal() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-1 min-h-[46px] w-full rounded-xl bg-[#04AA6D] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-[#059862] disabled:opacity-60"
+                  className="min-h-[38px] w-full rounded-lg bg-[#04AA6D] px-4 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-[#059862] disabled:opacity-60"
                 >
                   {busy ? "Signing In..." : "Sign In"}
                 </button>
@@ -553,44 +553,44 @@ export function AuthGateModal() {
             )}
 
             {mode === "register" && (
-              <form onSubmit={handleRegister} className="space-y-3">
+              <form onSubmit={handleRegister} className="space-y-2.5">
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Full Name"
-                  className="glossy-field min-h-[44px] w-full rounded-xl px-4 text-sm placeholder:text-[var(--text-muted)]"
+                  placeholder="Full name"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Username"
+                  placeholder="Choose a username"
                   required
-                  className="glossy-field min-h-[44px] w-full rounded-xl px-4 text-sm placeholder:text-[var(--text-muted)]"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email"
+                  placeholder="Email address"
                   required
-                  className="glossy-field min-h-[44px] w-full rounded-xl px-4 text-sm placeholder:text-[var(--text-muted)]"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password (min 6 characters)"
+                    placeholder="Create password (min 6 chars)"
                     required
-                    className="glossy-field min-h-[44px] w-full rounded-xl pl-4 pr-11 text-sm placeholder:text-[var(--text-muted)]"
+                    className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -598,7 +598,7 @@ export function AuthGateModal() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[46px] w-full rounded-xl bg-[#04AA6D] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-[#059862] disabled:opacity-60"
+                  className="min-h-[38px] w-full rounded-lg bg-[#04AA6D] px-4 py-2 text-sm font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-[#059862] disabled:opacity-60"
                 >
                   {busy ? "Sending OTP..." : "Register & Verify Email"}
                 </button>
@@ -606,20 +606,20 @@ export function AuthGateModal() {
             )}
 
             {mode === "verify_otp" && (
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <form onSubmit={handleVerifyOtp} className="space-y-2.5">
                 <input
                   type="text"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   maxLength={6}
-                  placeholder="6-Digit Email Code"
+                  placeholder="Enter 6-digit OTP code"
                   required
-                  className="glossy-field min-h-[46px] w-full rounded-xl px-4 text-center font-mono text-lg tracking-widest"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-center font-mono text-base tracking-widest placeholder:text-xs placeholder:tracking-normal"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[46px] w-full rounded-xl bg-[#04AA6D] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
+                  className="min-h-[38px] w-full rounded-lg bg-[#04AA6D] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
                 >
                   {busy ? "Verifying..." : "Verify & Activate"}
                 </button>
@@ -637,19 +637,19 @@ export function AuthGateModal() {
             )}
 
             {mode === "forgot" && (
-              <form onSubmit={handleForgot} className="space-y-4">
+              <form onSubmit={handleForgot} className="space-y-2.5">
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Registered Email"
+                  placeholder="Enter registered email"
                   required
-                  className="glossy-field min-h-[46px] w-full rounded-xl px-4 text-sm placeholder:text-[var(--text-muted)]"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[46px] w-full rounded-xl bg-[#04AA6D] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
+                  className="min-h-[38px] w-full rounded-lg bg-[#04AA6D] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
                 >
                   Send Reset OTP
                 </button>
@@ -666,29 +666,29 @@ export function AuthGateModal() {
             )}
 
             {mode === "reset_confirm" && (
-              <form onSubmit={handleResetConfirm} className="space-y-3.5">
+              <form onSubmit={handleResetConfirm} className="space-y-2.5">
                 <input
                   type="text"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
-                  placeholder="6-Digit OTP"
+                  placeholder="6-digit OTP code"
                   required
-                  className="glossy-field min-h-[46px] w-full rounded-xl px-4 text-sm"
+                  className="glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                 />
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="New Password"
+                    placeholder="Enter new password"
                     required
-                    className="glossy-field min-h-[46px] w-full rounded-xl pl-4 pr-11 text-sm"
+                    className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -696,7 +696,7 @@ export function AuthGateModal() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[46px] w-full rounded-xl bg-[#04AA6D] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
+                  className="min-h-[38px] w-full rounded-lg bg-[#04AA6D] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#059862] disabled:opacity-60"
                 >
                   Update Password
                 </button>

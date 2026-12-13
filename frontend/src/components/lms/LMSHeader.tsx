@@ -396,7 +396,7 @@ export function LMSHeader({
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--text-muted)]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 value={onSearchChange ? searchValue : localSearch}
                 onChange={(e) => {
@@ -404,7 +404,7 @@ export function LMSHeader({
                   if (onSearchChange) onSearchChange(e.target.value);
                 }}
                 placeholder={resolvedSettings?.search_placeholder || "Search courses..."}
-                className="glossy-field h-10 w-44 rounded-xl pl-9 pr-3 text-sm lg:w-56"
+                className="glossy-field h-9 w-44 rounded-lg pl-9 pr-3 text-sm lg:w-56"
               />
             </form>
 

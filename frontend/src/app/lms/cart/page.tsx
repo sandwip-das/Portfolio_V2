@@ -198,14 +198,14 @@ export default function LMSCartCheckoutPage() {
               ))}
             </div>
 
-            <GlassCard className="h-fit space-y-5 lg:col-span-5">
+            <GlassCard className="h-fit space-y-3.5 lg:col-span-5">
               <h2 className="text-lg font-bold text-[var(--text-heading)]">Fee & Promo Summary</h2>
 
               <form onSubmit={handleApplyPromo} className="flex items-end gap-2">
                 <div className="flex-1">
                   <GlossyInput
                     label="Promo Code"
-                    placeholder="e.g. QUANTUM25"
+                    placeholder="Enter promo code (e.g. QUANTUM25)"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
                   />

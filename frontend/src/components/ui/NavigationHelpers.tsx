@@ -117,17 +117,17 @@ export function BottomSheetModal({
       aria-modal="true"
     >
       <div
-        className={`glass-surface max-h-[92vh] w-full overflow-y-auto rounded-t-3xl p-5 sm:rounded-2xl sm:p-6 ${maxWidth}`}
+        className={`glass-surface max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-4 sm:rounded-xl sm:p-5 ${maxWidth}`}
       >
-        <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-          <h3 className="text-lg font-bold text-[var(--text-heading)]">{title}</h3>
+        <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+          <h3 className="text-base font-bold text-[var(--text-heading)] sm:text-lg">{title}</h3>
           <button
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/10"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
         {children}
