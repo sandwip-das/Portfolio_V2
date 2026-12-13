@@ -142,13 +142,24 @@ class AssessmentOutlineSerializer(serializers.ModelSerializer):
 class CourseDetailSerializer(CourseSummarySerializer):
     modules = ModuleOutlineSerializer(many=True, read_only=True)
     assessments = serializers.SerializerMethodField()
+    module_exercises = serializers.SerializerMethodField()
 
     class Meta(CourseSummarySerializer.Meta):
-        fields = CourseSummarySerializer.Meta.fields + ['overview', 'seo_meta_description', 'modules', 'assessments']
+        fields = CourseSummarySerializer.Meta.fields + [
+            'overview',
+            'seo_meta_description',
+            'modules',
+            'assessments',
+            'module_exercises',
+        ]
 
     def get_assessments(self, obj):
         qs = obj.assessments.filter(is_published=True).order_by('display_order', 'id')
         return AssessmentOutlineSerializer(qs, many=True).data
+
+    def get_module_exercises(self, obj):
+        qs = obj.exercises.filter(lesson__isnull=True).order_by('display_order', 'id')
+        return ExerciseSafeSerializer(qs, many=True).data
 
 
 class LessonImageSerializer(serializers.ModelSerializer):

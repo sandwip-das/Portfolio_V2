@@ -23,6 +23,7 @@ from .models import (
     CodeRedemption,
     Course,
     CourseCategory,
+    Enrollment,
     ExampleLibrary,
     Exercise,
     LMSSiteSettings,
@@ -51,12 +52,15 @@ LMS_MODEL_ORDER = {
     'Exercise': 9,
     'Assessment': 10,
     'AssessmentQuestion': 11,
-    'AccessCode': 12,
-    'WishlistItem': 13,
-    'CartItem': 14,
-    'CodeRedemption': 15,
-    'AssessmentAttempt': 16,
-    'Certificate': 17,
+    'QuestionOption': 12,
+    'AccessCode': 13,
+    'Enrollment': 14,
+    'WishlistItem': 15,
+    'CartItem': 16,
+    'CodeRedemption': 17,
+    'AssessmentAttempt': 18,
+    'LessonBookmark': 19,
+    'Certificate': 20,
 }
 register_app_model_order('lms', LMS_MODEL_ORDER)
 
@@ -218,8 +222,9 @@ class LessonAdmin(admin.ModelAdmin):
 
 @admin.register(Exercise)
 class ExerciseAdmin(admin.ModelAdmin):
-    list_display = ('title', 'course', 'lesson', 'exercise_type', 'access_level', 'xp_reward', 'display_order')
+    list_display = ('title', 'course', 'module', 'lesson', 'exercise_type', 'access_level', 'xp_reward', 'display_order')
     list_filter = ('exercise_type', 'access_level', 'course')
+    list_editable = ('access_level', 'xp_reward', 'display_order')
     search_fields = ('title', 'prompt')
 
 
@@ -232,7 +237,18 @@ class QuestionOptionInline(admin.TabularInline):
 class AssessmentQuestionInline(admin.StackedInline):
     model = AssessmentQuestion
     extra = 0
-    fields = ('question_format', 'pool_tier', 'question_text', 'marks', 'display_order')
+    fields = (
+        'question_format',
+        'pool_tier',
+        'question_text',
+        'code_snippet',
+        'starter_code',
+        'test_assertions_code',
+        'grading_keywords_or_rubric',
+        'sample_answer',
+        'marks',
+        'display_order',
+    )
 
 
 @admin.register(Assessment)
@@ -252,6 +268,28 @@ class AssessmentQuestionAdmin(admin.ModelAdmin):
     list_filter = ('question_format', 'pool_tier', 'assessment__course')
     search_fields = ('question_text', 'assessment__title')
     inlines = [QuestionOptionInline]
+
+
+@admin.register(QuestionOption)
+class QuestionOptionAdmin(admin.ModelAdmin):
+    list_display = ('question', 'option_text', 'is_correct', 'display_order')
+    list_filter = ('is_correct', 'question__assessment')
+    list_editable = ('is_correct', 'display_order')
+    search_fields = ('option_text', 'question__question_text')
+
+
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+    list_display = ('user', 'course', 'access_tier', 'unlock_source', 'status', 'enrolled_at')
+    list_filter = ('access_tier', 'unlock_source', 'status', 'course')
+    list_editable = ('access_tier', 'status')
+    search_fields = ('user__email', 'course__title')
+
+
+@admin.register(LessonBookmark)
+class LessonBookmarkAdmin(admin.ModelAdmin):
+    list_display = ('user', 'lesson', 'created_at')
+    search_fields = ('user__email', 'lesson__title', 'personal_note')
 
 
 class AccessCodeAdminForm(forms.ModelForm):

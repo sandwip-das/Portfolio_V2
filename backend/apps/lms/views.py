@@ -9,11 +9,14 @@ Python-first Scientific, AI, and Physics LMS DRF API views:
 - My Progress dashboard & Public certificate verification
 """
 
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -180,7 +183,7 @@ class LMSCourseDetailView(APIView):
         course = (
             Course.objects.filter(slug=slug, is_published=True)
             .select_related('category', 'primary_language')
-            .prefetch_related('modules__lessons')
+            .prefetch_related('modules__lessons', 'exercises')
             .first()
         )
         if not course:
@@ -189,10 +192,49 @@ class LMSCourseDetailView(APIView):
         site_settings = LMSSiteSettings.get_solo()
         ctx = {'request': request, **_user_catalog_context(request.user)}
         payload = CourseDetailSerializer(course, context=ctx).data
-        payload['has_paid_access'] = user_has_paid_course_access(request.user, course)
+        has_paid = user_has_paid_course_access(request.user, course)
+        payload['has_paid_access'] = has_paid
         payload['is_gated'] = site_settings.require_login_for_access and not request.user.is_authenticated
         payload['auth_gate_heading'] = site_settings.auth_gate_heading
         payload['auth_gate_message'] = site_settings.auth_gate_message
+
+        if request.user.is_authenticated:
+            payload['completed_lesson_ids'] = list(
+                LessonProgress.objects.filter(
+                    user=request.user,
+                    lesson__module__course=course,
+                    is_completed=True,
+                ).values_list('lesson_id', flat=True)
+            )
+            payload['solved_exercise_ids'] = list(
+                ExerciseProgress.objects.filter(
+                    user=request.user,
+                    exercise__course=course,
+                    is_solved=True,
+                ).values_list('exercise_id', flat=True)
+            )
+            cert = Certificate.objects.filter(user=request.user, course=course, is_valid=True).first()
+            payload['certificate_code'] = cert.certificate_code if cert else None
+
+            attempts_qs = AssessmentAttempt.objects.filter(
+                user=request.user,
+                assessment__course=course,
+            ).order_by('attempt_number', 'id')
+            summaries = {}
+            for att in attempts_qs:
+                summaries[att.assessment_id] = {
+                    'attempts_used': att.attempt_number,
+                    'latest_score_percentage': str(att.score_percentage),
+                    'latest_passed': att.passed,
+                    'latest_grading_status': att.grading_status,
+                }
+            payload['assessment_summaries'] = summaries
+        else:
+            payload['completed_lesson_ids'] = []
+            payload['solved_exercise_ids'] = []
+            payload['certificate_code'] = None
+            payload['assessment_summaries'] = {}
+
         return Response(payload, status=status.HTTP_200_OK)
 
 
@@ -552,7 +594,25 @@ class LMSExerciseSubmitView(APIView):
 
         submitted = str(request.data.get('answer', '')).strip()
         expected = (exercise.expected_answer_text or '').strip()
-        is_correct = bool(expected and submitted.lower() == expected.lower())
+        assertions = (exercise.test_assertions_code or '').strip()
+
+        sandbox_stdout = ''
+        sandbox_stderr = ''
+        sandbox_plots: list[str] = []
+
+        if assertions:
+            if not submitted:
+                is_correct = False
+                sandbox_stderr = 'Please enter Python code before submitting.'
+            else:
+                combined_code = f'{submitted}\n\n{assertions}'
+                res = execute_sandbox_code(combined_code, 'python3-scientific')
+                is_correct = res.ok
+                sandbox_stdout = res.stdout
+                sandbox_stderr = res.stderr
+                sandbox_plots = res.plots
+        else:
+            is_correct = bool(expected and submitted.lower() == expected.lower())
 
         prog, _ = ExerciseProgress.objects.get_or_create(user=request.user, exercise=exercise)
         prog.attempts_count += 1
@@ -565,8 +625,11 @@ class LMSExerciseSubmitView(APIView):
         return Response(
             {
                 'is_solved': is_correct,
-                'hint': '' if is_correct else exercise.hint,
+                'hint': '' if is_correct else (sandbox_stderr or exercise.hint),
                 'attempts_count': prog.attempts_count,
+                'stdout': sandbox_stdout,
+                'stderr': sandbox_stderr,
+                'plots': sandbox_plots,
             },
             status=status.HTTP_200_OK,
         )
@@ -601,6 +664,23 @@ class LMSAssessmentDetailView(APIView):
             tier_qs = assessment.questions.prefetch_related('options')
 
         questions = tier_qs[: assessment.questions_per_attempt]
+
+        start_key = f'assm_start:{request.user.pk}:{assessment.pk}:{next_attempt}'
+        started_iso = cache.get(start_key)
+        if not started_iso:
+            started_dt = timezone.now()
+            started_iso = started_dt.isoformat()
+            ttl_seconds = max(3600, (assessment.time_limit_minutes + 15) * 60)
+            cache.set(start_key, started_iso, timeout=ttl_seconds)
+        else:
+            started_dt = parse_datetime(started_iso) or timezone.now()
+
+        expires_at = (
+            (started_dt + timedelta(minutes=assessment.time_limit_minutes)).isoformat()
+            if assessment.time_limit_minutes > 0
+            else None
+        )
+
         return Response(
             {
                 'id': assessment.pk,
@@ -612,6 +692,8 @@ class LMSAssessmentDetailView(APIView):
                 'max_attempts': assessment.max_attempts,
                 'requires_manual_review': assessment.requires_manual_review,
                 'time_limit_minutes': assessment.time_limit_minutes,
+                'started_at': started_iso,
+                'expires_at': expires_at,
                 'questions': AssessmentQuestionSafeSerializer(questions, many=True).data,
             },
             status=status.HTTP_200_OK,
@@ -642,6 +724,24 @@ class LMSAssessmentSubmitView(APIView):
         attempt_number = previous_count + 1
         if attempt_number > assessment.max_attempts:
             return Response({'detail': 'Maximum attempts exhausted.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        start_key = f'assm_start:{request.user.pk}:{assessment.pk}:{attempt_number}'
+        started_iso = cache.get(start_key)
+        time_taken_seconds = 0
+        if started_iso:
+            started_dt = parse_datetime(started_iso)
+            if started_dt:
+                elapsed = timezone.now() - started_dt
+                time_taken_seconds = max(0, int(elapsed.total_seconds()))
+                if (
+                    assessment.time_limit_minutes > 0
+                    and elapsed > timedelta(minutes=assessment.time_limit_minutes, seconds=30)
+                ):
+                    cache.delete(start_key)
+                    return Response(
+                        {'detail': f'Time limit ({assessment.time_limit_minutes}m) exceeded for this attempt.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
         question_ids = [item.get('question_id') for item in answers_payload if item.get('question_id')]
         questions_map = {
@@ -705,15 +805,37 @@ class LMSAssessmentSubmitView(APIView):
                         ],
                     })
                 else:
+                    sub_code = str(item.get('submitted_code', ''))
+                    exec_out = str(item.get('execution_output', ''))
+                    suggested_marks = Decimal('0.00')
+                    auto_passed = None
+                    if (
+                        q.question_format == AssessmentQuestion.QuestionFormat.PYTHON_CODING
+                        and q.test_assertions_code.strip()
+                        and sub_code.strip()
+                    ):
+                        test_res = execute_sandbox_code(
+                            f'{sub_code}\n\n{q.test_assertions_code}',
+                            'python3-scientific',
+                        )
+                        auto_passed = test_res.ok
+                        if test_res.ok:
+                            suggested_marks = q.marks
+                        badge = '[AUTO-TEST PASS]' if test_res.ok else '[AUTO-TEST FAIL]'
+                        auto_trace = '\n'.join(p for p in [badge, test_res.stdout, test_res.stderr] if p)
+                        exec_out = f'{exec_out}\n{auto_trace}'.strip() if exec_out else auto_trace
+
                     AttemptAnswer.objects.create(
                         attempt=attempt,
                         question=q,
-                        submitted_code=str(item.get('submitted_code', '')),
-                        execution_output=str(item.get('execution_output', '')),
+                        submitted_code=sub_code,
+                        execution_output=exec_out,
                         written_response=sanitize_plain_text(str(item.get('written_response', ''))),
-                        marks_awarded=Decimal('0.00'),
-                        is_correct=None,
+                        marks_awarded=suggested_marks,
+                        is_correct=auto_passed,
                     )
+
+            cache.delete(start_key)
 
             if not needs_manual:
                 pct = ((auto_score / total_possible) * Decimal('100.00')).quantize(
@@ -737,6 +859,7 @@ class LMSAssessmentSubmitView(APIView):
                 'attempt_id': attempt.pk,
                 'attempt_number': attempt.attempt_number,
                 'grading_status': attempt.grading_status,
+                'time_taken_seconds': time_taken_seconds,
                 'score_obtained': str(attempt.score_obtained),
                 'total_marks': str(attempt.total_marks),
                 'score_percentage': str(attempt.score_percentage),
@@ -788,6 +911,8 @@ class AdminPendingGradingListView(APIView):
                         'question_id': ans.question_id,
                         'question_text': ans.question.question_text,
                         'question_format': ans.question.question_format,
+                        'code_snippet': ans.question.code_snippet,
+                        'test_assertions_code': ans.question.test_assertions_code,
                         'max_marks': str(ans.question.marks),
                         'rubric': ans.question.grading_keywords_or_rubric,
                         'sample_answer': ans.question.sample_answer,
@@ -796,6 +921,7 @@ class AdminPendingGradingListView(APIView):
                         'written_response': ans.written_response,
                         'marks_awarded': str(ans.marks_awarded),
                         'reviewer_feedback': ans.reviewer_feedback,
+                        'is_correct': ans.is_correct,
                     }
                     for ans in att.answers.all()
                 ],
@@ -857,6 +983,29 @@ class AdminManualGradeAttemptView(APIView):
                 'passed': attempt.passed,
                 'grading_status': attempt.grading_status,
                 'certificate_code': cert.certificate_code if cert else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminManualGradeRunCodeView(APIView):
+    """Superuser-only sandbox test runner inside Custom Admin CRM grading console."""
+
+    permission_classes = [IsStrictSuperuser]
+
+    def post(self, request):
+        code = str(request.data.get('code', ''))
+        assertions = str(request.data.get('test_assertions_code', '')).strip()
+        if not code.strip():
+            return Response({'detail': 'Code is empty.'}, status=status.HTTP_400_BAD_REQUEST)
+        combined = f'{code}\n\n{assertions}' if assertions else code
+        res = execute_sandbox_code(combined, 'python3-scientific')
+        return Response(
+            {
+                'ok': res.ok,
+                'stdout': res.stdout,
+                'stderr': res.stderr,
+                'plots': res.plots,
             },
             status=status.HTTP_200_OK,
         )
@@ -941,7 +1090,7 @@ class LMSMyProgressView(APIView):
                 },
                 'courses': courses_progress,
                 'bookmarks': LessonBookmarkSerializer(bookmarks, many=True).data,
-                'certificates': CertificatePublicSerializer(certificates, many=True).data,
+                'certificates': CertificatePublicSerializer(certificates, many=True, context={'request': request}).data,
                 'wishlist_count': WishlistItem.objects.filter(user=request.user).count(),
                 'cart_count': CartItem.objects.filter(user=request.user).count(),
             },

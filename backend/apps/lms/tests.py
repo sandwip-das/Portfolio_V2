@@ -286,3 +286,65 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
 
         bm_del = self.client.delete(f'/api/v1/lms/lessons/{self.free_lesson.pk}/bookmark/')
         self.assertFalse(bm_del.json()['is_bookmarked'])
+
+        # 6. Course detail exposes completed_lesson_ids, solved_exercise_ids, assessment_summaries & certificate_code
+        detail_after = self.client.get(f'/api/v1/lms/courses/{self.course.slug}/').json()
+        self.assertIn(self.free_lesson.pk, detail_after['completed_lesson_ids'])
+        self.assertIn(self.paid_lesson.pk, detail_after['completed_lesson_ids'])
+        self.assertIn(self.exercise.pk, detail_after['solved_exercise_ids'])
+        self.assertEqual(detail_after['certificate_code'], cert_code)
+        self.assertIn(str(self.final_exam.pk), detail_after['assessment_summaries'])
+
+        # 7. Python coding exercise with test_assertions_code runs inside sandbox
+        coding_ex = Exercise.objects.create(
+            course=self.course,
+            module=self.free_mod,
+            title='Write Kinetic Energy Function',
+            prompt='Define ke(m, v) returning 0.5 * m * v**2',
+            exercise_type=Exercise.ExerciseType.PYTHON_PROBLEM,
+            code_template='def ke(m, v):\n    pass\n',
+            test_assertions_code='assert abs(ke(2, 3) - 9.0) < 1e-6\nprint("PASS_KE")',
+        )
+        fail_sub = self.client.post(
+            f'/api/v1/lms/exercises/{coding_ex.pk}/submit/',
+            {'answer': 'def ke(m, v):\n    return 0'},
+            format='json',
+        )
+        self.assertEqual(fail_sub.status_code, status.HTTP_200_OK)
+        self.assertFalse(fail_sub.json()['is_solved'])
+
+        pass_sub = self.client.post(
+            f'/api/v1/lms/exercises/{coding_ex.pk}/submit/',
+            {'answer': 'def ke(m, v):\n    return 0.5 * m * (v ** 2)'},
+            format='json',
+        )
+        self.assertEqual(pass_sub.status_code, status.HTTP_200_OK)
+        self.assertTrue(pass_sub.json()['is_solved'])
+        self.assertIn('PASS_KE', pass_sub.json()['stdout'])
+
+        # 8. Admin live code runner inside grading console & coding question auto-assertion trace
+        self.q_pool3.test_assertions_code = 'assert energy(1) == 1\nprint("E1_OK")'
+        self.q_pool3.save(update_fields=['test_assertions_code'])
+        att3_get = self.client.get(f'/api/v1/lms/assessments/{self.final_exam.pk}/')
+        self.assertIsNotNone(att3_get.json()['expires_at'])
+        att3_submit = self.client.post(
+            f'/api/v1/lms/assessments/{self.final_exam.pk}/submit/',
+            {'answers': [{'question_id': self.q_pool3.pk, 'submitted_code': 'def energy(n): return n**2'}]},
+            format='json',
+        )
+        self.assertEqual(att3_submit.status_code, status.HTTP_201_CREATED)
+        att3_id = att3_submit.json()['attempt_id']
+
+        pending_with_trace = admin_client.get(f'{self.admin_prefix}lms/attempts/?status=pending_review').json()['results']
+        att3_item = next(item for item in pending_with_trace if item['attempt_id'] == att3_id)
+        self.assertTrue(att3_item['answers'][0]['is_correct'])
+        self.assertIn('[AUTO-TEST PASS]', att3_item['answers'][0]['execution_output'])
+
+        live_run = admin_client.post(
+            f'{self.admin_prefix}lms/run-code/',
+            {'code': 'def energy(n): return n**2', 'test_assertions_code': 'assert energy(2) == 4\nprint("LIVE_OK")'},
+            format='json',
+        )
+        self.assertEqual(live_run.status_code, status.HTTP_200_OK)
+        self.assertTrue(live_run.json()['ok'])
+        self.assertIn('LIVE_OK', live_run.json()['stdout'])

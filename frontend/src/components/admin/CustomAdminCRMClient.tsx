@@ -1401,6 +1401,19 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                     />
                                     <span>{inf.label}</span>
                                   </label>
+                                ) : inf.type === "text" || inf.type === "json" ? (
+                                  <div key={inf.name} className="sm:col-span-2">
+                                    <GlossyTextarea
+                                      label={inf.label}
+                                      rows={2}
+                                      value={typeof rval === "object" && rval !== null ? JSON.stringify(rval) : String(rval ?? "")}
+                                      onChange={(e) => {
+                                        const copy = [...currentRows];
+                                        copy[idx] = { ...row, [inf.name]: e.target.value };
+                                        setInlinesState({ ...inlinesState, [inl.model_name]: copy });
+                                      }}
+                                    />
+                                  </div>
                                 ) : (
                                   <GlossyInput
                                     key={inf.name}

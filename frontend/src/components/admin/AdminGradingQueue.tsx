@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, CheckCircle2, ClipboardCheck } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Play } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ensureCsrfToken } from "@/lib/clientApi";
 
@@ -9,6 +9,8 @@ interface PendingAnswer {
   question_id: number;
   question_text: string;
   question_format: string;
+  code_snippet?: string;
+  test_assertions_code?: string;
   max_marks: string;
   rubric: string;
   sample_answer: string;
@@ -17,6 +19,7 @@ interface PendingAnswer {
   written_response: string;
   marks_awarded: string;
   reviewer_feedback: string;
+  is_correct?: boolean | null;
 }
 
 interface PendingAttempt {
@@ -28,8 +31,12 @@ interface PendingAttempt {
   attempt_number: number;
   max_attempts: number;
   total_marks: string;
+  score_obtained?: string;
+  score_percentage?: string;
   pass_percentage: string;
+  passed?: boolean;
   grading_status: string;
+  attempted_at?: string;
   answers: PendingAnswer[];
 }
 
@@ -40,14 +47,20 @@ export function AdminGradingQueue({
   apiBase: string;
   onGraded: (message: string) => void;
 }) {
+  const [statusFilter, setStatusFilter] = useState<"pending_review" | "graded" | "all">("pending_review");
   const [attempts, setAttempts] = useState<PendingAttempt[]>([]);
   const [marksMap, setMarksMap] = useState<Record<string, string>>({});
   const [feedbackMap, setFeedbackMap] = useState<Record<string, string>>({});
+  const [liveRuns, setLiveRuns] = useState<
+    Record<string, { ok: boolean; stdout: string; stderr: string; plots: string[] }>
+  >({});
+  const [runningKey, setRunningKey] = useState<string | null>(null);
+  const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadAttempts = async () => {
+  const loadAttempts = async (targetStatus = statusFilter) => {
     setLoading(true);
-    const res = await fetch(`${apiBase}/lms/attempts/?status=pending_review`, { credentials: "include" });
+    const res = await fetch(`${apiBase}/lms/attempts/?status=${targetStatus}`, { credentials: "include" });
     if (res.ok) {
       const data = (await res.json()) as { results: PendingAttempt[] };
       setAttempts(data.results || []);
@@ -56,10 +69,30 @@ export function AdminGradingQueue({
   };
 
   useEffect(() => {
-    void loadAttempts();
-  }, [apiBase]);
+    void loadAttempts(statusFilter);
+  }, [apiBase, statusFilter]);
+
+  const handleRunLiveCode = async (key: string, code: string, assertions = "") => {
+    setRunningKey(key);
+    const csrf = await ensureCsrfToken();
+    const res = await fetch(`${apiBase}/lms/run-code/`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrf ? { "X-CSRFToken": csrf } : {}),
+      },
+      body: JSON.stringify({ code, test_assertions_code: assertions }),
+    });
+    setRunningKey(null);
+    if (res.ok) {
+      const data = (await res.json()) as { ok: boolean; stdout: string; stderr: string; plots: string[] };
+      setLiveRuns((prev) => ({ ...prev, [key]: data }));
+    }
+  };
 
   const handleGradeSubmit = async (attempt: PendingAttempt) => {
+    setSubmittingId(attempt.attempt_id);
     const csrf = await ensureCsrfToken();
     const grades = attempt.answers.map((ans) => {
       const key = `${attempt.attempt_id}_${ans.question_id}`;
@@ -79,6 +112,7 @@ export function AdminGradingQueue({
       },
       body: JSON.stringify({ grades }),
     });
+    setSubmittingId(null);
     if (res.ok) {
       const data = (await res.json()) as {
         score_percentage: string;
@@ -90,87 +124,205 @@ export function AdminGradingQueue({
           data.certificate_code ? ` • Certificate Issued: ${data.certificate_code}` : ""
         }`
       );
-      await loadAttempts();
+      await loadAttempts(statusFilter);
+    } else {
+      onGraded("Unable to save grade. Please verify mark values.");
     }
   };
 
   return (
     <GlassCard className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
           <ClipboardCheck className="h-5 w-5 text-emerald-400" />
-          <span>Manual Exam Grading Console</span>
+          <span>Manual Exam Grading Console (Paper Checking)</span>
         </h2>
-        <GlossyButton variant="secondary" onClick={() => void loadAttempts()} className="px-3 py-1.5 text-xs">
-          Refresh Queue
-        </GlossyButton>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {(["pending_review", "graded", "all"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`rounded-xl px-3 py-1.5 font-semibold capitalize ${
+                statusFilter === tab
+                  ? "bg-orange-500 text-white"
+                  : "border border-white/15 text-slate-300 hover:border-orange-400"
+              }`}
+            >
+              {tab.replace("_", " ")}
+            </button>
+          ))}
+          <GlossyButton variant="secondary" onClick={() => void loadAttempts(statusFilter)} className="px-3 py-1.5 text-xs">
+            Refresh
+          </GlossyButton>
+        </div>
       </div>
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading pending review attempts...</p>
+        <p className="text-xs text-slate-400">Loading exam attempts...</p>
       ) : attempts.length === 0 ? (
         <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
-          All coding, written, and final exams are graded! Zero submissions pending review.
+          No exam papers match the &ldquo;{statusFilter.replace("_", " ")}&rdquo; queue.
         </p>
       ) : (
         <div className="space-y-5">
-          {attempts.map((att) => (
-            <div key={att.attempt_id} className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/80 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-xs">
-                <div>
-                  <span className="font-bold text-orange-300">{att.course_title}</span> —{" "}
-                  <span className="font-semibold text-white">{att.assessment_title}</span>
+          {attempts.map((att) => {
+            const previewTotal = att.answers.reduce((acc, ans) => {
+              const key = `${att.attempt_id}_${ans.question_id}`;
+              const val = Number(marksMap[key] ?? ans.marks_awarded ?? 0);
+              return acc + (Number.isFinite(val) ? val : 0);
+            }, 0);
+            return (
+              <div key={att.attempt_id} className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/80 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-xs">
+                  <div>
+                    <span className="font-bold text-orange-300">{att.course_title}</span> —{" "}
+                    <span className="font-semibold text-white">{att.assessment_title}</span>
+                    <span className="ml-2 rounded bg-white/10 px-2 py-0.5 text-[10px] uppercase">
+                      {att.grading_status.replace("_", " ")}
+                    </span>
+                  </div>
+                  <span className="text-slate-300">
+                    Learner: <strong>{att.learner_email}</strong> • Attempt {att.attempt_number}/{att.max_attempts} •
+                    Pass {att.pass_percentage}% • Preview Total:{" "}
+                    <strong className="text-emerald-400">
+                      {previewTotal.toFixed(2)} / {att.total_marks}
+                    </strong>
+                  </span>
                 </div>
-                <span className="text-slate-300">
-                  Learner: <strong>{att.learner_email}</strong> • Attempt {att.attempt_number}/{att.max_attempts} • Pass {att.pass_percentage}%
-                </span>
-              </div>
 
-              {att.answers.map((ans) => {
-                const key = `${att.attempt_id}_${ans.question_id}`;
-                return (
-                  <div key={key} className="space-y-2 rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs">
-                    <div className="flex justify-between font-semibold text-white">
-                      <span>{ans.question_text}</span>
-                      <span className="text-amber-300">Max: {ans.max_marks}</span>
-                    </div>
-                    {ans.rubric && <p className="text-slate-400">Rubric: {ans.rubric}</p>}
-                    {ans.submitted_code && (
-                      <pre className="overflow-x-auto rounded-lg bg-black/60 p-2 font-mono text-emerald-300">
-                        {ans.submitted_code}
-                      </pre>
-                    )}
-                    {ans.execution_output && (
-                      <pre className="overflow-x-auto rounded-lg bg-slate-900 p-2 font-mono text-slate-300">
-                        Output: {ans.execution_output}
-                      </pre>
-                    )}
-                    {ans.written_response && (
-                      <p className="rounded-lg bg-slate-900 p-2 text-slate-200">{ans.written_response}</p>
-                    )}
-                    <div className="grid gap-3 pt-1 sm:grid-cols-3">
-                      <GlossyInput
-                        label={`Marks (0 - ${ans.max_marks})`}
-                        value={marksMap[key] ?? ans.marks_awarded}
-                        onChange={(e) => setMarksMap({ ...marksMap, [key]: e.target.value })}
-                      />
-                      <div className="sm:col-span-2">
-                        <GlossyInput
-                          label="Reviewer Feedback"
-                          value={feedbackMap[key] ?? ans.reviewer_feedback}
-                          onChange={(e) => setFeedbackMap({ ...feedbackMap, [key]: e.target.value })}
-                        />
+                {att.answers.map((ans) => {
+                  const key = `${att.attempt_id}_${ans.question_id}`;
+                  const runData = liveRuns[key];
+                  return (
+                    <div key={key} className="space-y-2.5 rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-white">
+                        <span>{ans.question_text}</span>
+                        <div className="flex items-center gap-2">
+                          {ans.is_correct === true && (
+                            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
+                              Auto-Test Passed
+                            </span>
+                          )}
+                          {ans.is_correct === false && (
+                            <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] text-rose-300">
+                              Auto-Test Failed
+                            </span>
+                          )}
+                          <span className="text-amber-300">Max: {ans.max_marks}</span>
+                        </div>
+                      </div>
+
+                      {ans.rubric && <p className="text-slate-400">Rubric: {ans.rubric}</p>}
+                      {ans.sample_answer && (
+                        <p className="rounded bg-slate-900/70 p-2 text-slate-300">
+                          <strong className="text-orange-300">Reference Answer:</strong> {ans.sample_answer}
+                        </p>
+                      )}
+
+                      {ans.submitted_code && (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-300">Submitted Python Code:</span>
+                            <GlossyButton
+                              type="button"
+                              variant="secondary"
+                              disabled={runningKey === key}
+                              onClick={() =>
+                                void handleRunLiveCode(key, ans.submitted_code, ans.test_assertions_code || "")
+                              }
+                              className="min-h-[32px] px-2.5 py-1 text-[11px]"
+                            >
+                              <Play className="h-3 w-3 text-emerald-400" />{" "}
+                              {runningKey === key ? "Running..." : "Run Code & Assertions"}
+                            </GlossyButton>
+                          </div>
+                          <pre className="overflow-x-auto rounded-lg bg-black/60 p-2.5 font-mono text-emerald-300">
+                            {ans.submitted_code}
+                          </pre>
+                          {ans.test_assertions_code && (
+                            <pre className="overflow-x-auto rounded-lg border border-white/10 bg-slate-900/80 p-2 font-mono text-[11px] text-amber-300">
+                              Assertions: {ans.test_assertions_code}
+                            </pre>
+                          )}
+                        </div>
+                      )}
+
+                      {runData && (
+                        <div className="space-y-2 rounded-lg border border-white/15 bg-black/60 p-2.5">
+                          <p className={`font-bold ${runData.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                            Live Sandbox Result: {runData.ok ? "PASSED" : "FAILED"}
+                          </p>
+                          {runData.stdout && (
+                            <pre className="whitespace-pre-wrap font-mono text-emerald-300">{runData.stdout}</pre>
+                          )}
+                          {runData.stderr && (
+                            <pre className="whitespace-pre-wrap font-mono text-rose-300">{runData.stderr}</pre>
+                          )}
+                          {runData.plots.map((src, i) => (
+                            <img key={i} src={src} alt={`Plot ${i + 1}`} className="max-h-60 rounded border bg-white p-1" />
+                          ))}
+                        </div>
+                      )}
+
+                      {ans.execution_output && (
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-2 font-mono text-slate-300">
+                          Recorded Output: {ans.execution_output}
+                        </pre>
+                      )}
+                      {ans.written_response && (
+                        <p className="whitespace-pre-wrap rounded-lg bg-slate-900 p-2.5 text-slate-200">
+                          {ans.written_response}
+                        </p>
+                      )}
+
+                      <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                        <div className="space-y-1.5">
+                          <GlossyInput
+                            label={`Marks (0 - ${ans.max_marks})`}
+                            value={marksMap[key] ?? ans.marks_awarded}
+                            onChange={(e) => setMarksMap({ ...marksMap, [key]: e.target.value })}
+                          />
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setMarksMap({ ...marksMap, [key]: ans.max_marks })}
+                              className="rounded bg-emerald-600/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-600/50"
+                            >
+                              Full Marks ({ans.max_marks})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMarksMap({ ...marksMap, [key]: "0.00" })}
+                              className="rounded bg-rose-600/30 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-600/50"
+                            >
+                              0
+                            </button>
+                          </div>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <GlossyInput
+                            label="Reviewer Feedback"
+                            value={feedbackMap[key] ?? ans.reviewer_feedback}
+                            onChange={(e) => setFeedbackMap({ ...feedbackMap, [key]: e.target.value })}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
 
-              <GlossyButton variant="emerald" onClick={() => void handleGradeSubmit(att)}>
-                <CheckCircle2 className="h-4 w-4" /> Submit Final Marks & Evaluate Certificate
-              </GlossyButton>
-            </div>
-          ))}
+                <GlossyButton
+                  variant="emerald"
+                  disabled={submittingId === att.attempt_id}
+                  onClick={() => void handleGradeSubmit(att)}
+                >
+                  <CheckCircle2 className="h-4 w-4" />{" "}
+                  {submittingId === att.attempt_id ? "Saving..." : "Submit Final Marks & Evaluate Certificate"}
+                </GlossyButton>
+              </div>
+            );
+          })}
         </div>
       )}
     </GlassCard>
