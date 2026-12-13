@@ -348,3 +348,19 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
         self.assertEqual(live_run.status_code, status.HTTP_200_OK)
         self.assertTrue(live_run.json()['ok'])
         self.assertIn('LIVE_OK', live_run.json()['stdout'])
+
+    def test_guest_w3schools_free_lesson_access_and_paid_tier_lock(self):
+        anon = APIClient()
+        # Guests can read FREE lessons without authentication (W3Schools-style)
+        free_resp = anon.get(f'/api/v1/lms/lessons/{self.free_lesson.pk}/')
+        self.assertEqual(free_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(free_resp.json()['title'], self.free_lesson.title)
+
+        # Guests are still blocked on PAID lessons and tests
+        paid_resp = anon.get(f'/api/v1/lms/lessons/{self.paid_lesson.pk}/')
+        self.assertEqual(paid_resp.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(paid_resp.json()['locked'])
+        self.assertTrue(paid_resp.json()['requires_login'])
+
+        quiz_anon = anon.get(f'/api/v1/lms/assessments/{self.quiz.pk}/')
+        self.assertEqual(quiz_anon.status_code, status.HTTP_401_UNAUTHORIZED)

@@ -174,7 +174,18 @@ class LessonCodeExampleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LessonCodeExample
-        fields = ['id', 'title', 'description', 'starter_code', 'expected_output', 'supports_plot_output', 'is_runnable', 'language', 'libraries']
+        fields = [
+            'id',
+            'title',
+            'description',
+            'starter_code',
+            'expected_output',
+            'supports_plot_output',
+            'is_runnable',
+            'insert_after_paragraph',
+            'language',
+            'libraries',
+        ]
 
 
 class ExerciseSafeSerializer(serializers.ModelSerializer):

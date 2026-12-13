@@ -3,6 +3,7 @@
 from django.urls import path
 
 from .auth_views import (
+    BlogReaderAuthView,
     CSRFCookieView,
     ChangePasswordView,
     CurrentUserProfileView,
@@ -28,6 +29,7 @@ from .views import (
 
 auth_urlpatterns = [
     path('csrf/', CSRFCookieView.as_view(), name='auth-csrf'),
+    path('blog-reader/', BlogReaderAuthView.as_view(), name='auth-blog-reader'),
     path('register/', RegisterView.as_view(), name='auth-register'),
     path('verify-otp/', VerifyOTPView.as_view(), name='auth-verify-otp'),
     path('resend-otp/', ResendOTPView.as_view(), name='auth-resend-otp'),

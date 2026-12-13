@@ -51,9 +51,10 @@ export function PythonPlayground({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
+  const lmsUser = user && (user.has_lms_access ?? true) ? user : null;
 
   const [code, setCode] = useState(initialCode);
-  const [mode, setMode] = useState<"sandbox" | "pyodide">(user ? "sandbox" : "pyodide");
+  const [mode, setMode] = useState<"sandbox" | "pyodide">(lmsUser ? "sandbox" : "pyodide");
   const [runtimeId, setRuntimeId] = useState("python3-scientific");
   const [languages, setLanguages] = useState<Array<{ id: number; name: string; runtime_identifier: string }>>([]);
   const [libraries, setLibraries] = useState<Array<{ id: number; display_name: string; package_name: string }>>([]);
@@ -68,10 +69,10 @@ export function PythonPlayground({
   }, [initialCode]);
 
   useEffect(() => {
-    if (user) {
+    if (lmsUser) {
       setMode("sandbox");
     }
-  }, [user]);
+  }, [lmsUser]);
 
   useEffect(() => {
     void apiRequest<{
@@ -91,8 +92,8 @@ export function PythonPlayground({
   }, []);
 
   const runServerSandbox = async () => {
-    if (!user) {
-      setStderr("Sign in to run code on the Server Sandbox (or switch to Browser WASM).");
+    if (!lmsUser) {
+      setStderr("Sign in with an LMS Learner account to run code on the Server Sandbox (or use Browser WASM).");
       dispatch(setAuthModalOpen(true));
       return;
     }

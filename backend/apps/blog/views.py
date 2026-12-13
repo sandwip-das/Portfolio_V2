@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.pagination import StandardResultsSetPagination
+from apps.common.permissions import IsBlogPortalUser
 from apps.common.throttles import AuthenticatedActionThrottle
 
 from .models import (
@@ -142,7 +143,11 @@ class BlogPostDetailView(APIView):
             return Response({'detail': 'Article not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         site_settings = BlogSiteSettings.get_solo()
-        is_gated = (site_settings.require_login_for_access or site_settings.require_login_for_full_article) and not request.user.is_authenticated
+        is_blog_user = bool(
+            request.user.is_authenticated
+            and (request.user.is_superuser or getattr(request.user, 'has_blog_access', False))
+        )
+        is_gated = (site_settings.require_login_for_access or site_settings.require_login_for_full_article) and not is_blog_user
 
         client_ip = _client_ip(request)
         viewer_key = f'blog_view:{post.pk}:{request.user.pk if request.user.is_authenticated else client_ip}'
@@ -172,7 +177,7 @@ class BlogPostDetailView(APIView):
 
         user_reaction = None
         is_bookmarked = False
-        if request.user.is_authenticated:
+        if is_blog_user:
             rxn = BlogReaction.objects.filter(post=post, user=request.user).first()
             user_reaction = rxn.reaction_type if rxn else None
             is_bookmarked = BlogBookmark.objects.filter(post=post, user=request.user).exists()
@@ -200,7 +205,7 @@ class BlogPostDetailView(APIView):
 class BlogReactionToggleView(APIView):
     """Toggle like/dislike reaction on an article."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
     throttle_classes = [AuthenticatedActionThrottle]
 
     def post(self, request, slug: str):
@@ -236,7 +241,7 @@ class BlogReactionToggleView(APIView):
 class BlogBookmarkToggleView(APIView):
     """Toggle article bookmark for the signed-in reader."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
 
     def post(self, request, slug: str):
         post = BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED).first()
@@ -253,7 +258,7 @@ class BlogBookmarkToggleView(APIView):
 class BlogBookmarkListView(APIView):
     """List saved blog posts belonging exclusively to request.user."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
 
     def get(self, request):
         bookmarks = (
@@ -272,7 +277,7 @@ class BlogBookmarkListView(APIView):
 class BlogCommentCreateView(APIView):
     """Post a top-level comment or nested reply on a published article."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
     throttle_classes = [AuthenticatedActionThrottle]
 
     def post(self, request, slug: str):
@@ -296,7 +301,7 @@ class BlogCommentCreateView(APIView):
 class BlogCommentDetailView(APIView):
     """Edit or delete a user's own blog comment (IDOR-safe)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
 
     def patch(self, request, comment_id: int):
         comment = BlogComment.objects.filter(pk=comment_id).first()
@@ -322,7 +327,7 @@ class BlogCommentDetailView(APIView):
 class BlogCommentReactionToggleView(APIView):
     """Toggle like/dislike on a blog comment."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsBlogPortalUser]
 
     def post(self, request, comment_id: int):
         comment = BlogComment.objects.filter(pk=comment_id).first()

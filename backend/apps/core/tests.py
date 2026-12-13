@@ -559,3 +559,49 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(proj_resp.status_code, status.HTTP_201_CREATED)
         proj = Project.objects.get(slug='inline-upload-project')
         self.assertEqual(proj.gallery_images.count(), 1)
+
+    def test_stale_jwt_cookie_does_not_block_login_or_public_endpoints(self):
+        self.client.cookies[settings.SIMPLE_JWT.get('AUTH_COOKIE', 'pv2_access')] = 'expired.invalid.jwt'
+        bootstrap_resp = self.client.get('/api/v1/core/bootstrap/')
+        self.assertEqual(bootstrap_resp.status_code, status.HTTP_200_OK)
+
+        login_resp = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': 'sandwip', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(login_resp.json()['user']['username'], 'sandwip')
+
+        # Protected endpoints still reject stale invalid cookies with 401
+        self.client.cookies.clear()
+        self.client.cookies[settings.SIMPLE_JWT.get('AUTH_COOKIE', 'pv2_access')] = 'expired.invalid.jwt'
+        me_resp = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(me_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_blog_reader_auth_isolated_from_lms_and_blocks_privileged_impersonation(self):
+        # Superuser cannot be logged into passwordless via blog-reader endpoint
+        takeover = self.client.post(
+            '/api/v1/auth/blog-reader/',
+            {'name': 'Attacker', 'email': self.superuser.email},
+            format='json',
+        )
+        self.assertEqual(takeover.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(takeover.json().get('password_required'))
+
+        # Lightweight Name + Email reader signup works for My Blog without granting LMS access
+        blog_auth = self.client.post(
+            '/api/v1/auth/blog-reader/',
+            {'name': 'Casual Reader', 'email': 'casual@reader.test'},
+            format='json',
+        )
+        self.assertEqual(blog_auth.status_code, status.HTTP_200_OK)
+        user_dto = blog_auth.json()['user']
+        self.assertTrue(user_dto['has_blog_access'])
+        self.assertFalse(user_dto['has_lms_access'])
+
+        # Blog-only user is strictly rejected on LMS student portal endpoints
+        lms_prog = self.client.get('/api/v1/lms/my-progress/')
+        self.assertEqual(lms_prog.status_code, status.HTTP_403_FORBIDDEN)
+        lms_cart = self.client.get('/api/v1/lms/cart/')
+        self.assertEqual(lms_cart.status_code, status.HTTP_403_FORBIDDEN)

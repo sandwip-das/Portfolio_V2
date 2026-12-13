@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
@@ -56,10 +57,19 @@ function extractAuthError(data: unknown, fallback: string): string {
 }
 
 export function AuthGateModal() {
+  const pathname = usePathname() || "";
   const dispatch = useAppDispatch();
   const open = useAppSelector((s) => s.auth.authModalOpen);
 
+  const isBlogPortal =
+    pathname.startsWith("/blog") ||
+    (typeof window !== "undefined" && window.location.hostname.toLowerCase().startsWith("blog."));
+
   const [mode, setMode] = useState<AuthMode>("login");
+  const [blogReaderName, setBlogReaderName] = useState("");
+  const [blogReaderEmail, setBlogReaderEmail] = useState("");
+  const [blogPasswordRequired, setBlogPasswordRequired] = useState(false);
+  const [blogReaderPassword, setBlogReaderPassword] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -76,8 +86,37 @@ export function AuthGateModal() {
   const close = useCallback(() => {
     setErrorMsg("");
     setStatusMsg("");
+    setBlogPasswordRequired(false);
+    setBlogReaderPassword("");
     dispatch(setAuthModalOpen(false));
   }, [dispatch]);
+
+  const handleBlogReaderSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg("");
+    const res = await apiRequest<{ user?: UserDTO; detail?: string; password_required?: boolean }>(
+      "/api/v1/auth/blog-reader/",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          name: blogReaderName,
+          email: blogReaderEmail,
+          ...(blogPasswordRequired ? { password: blogReaderPassword } : {}),
+        }),
+      }
+    );
+    setBusy(false);
+    if (res.ok && res.data.user) {
+      dispatch(setUser(res.data.user));
+      close();
+    } else if (res.data?.password_required) {
+      setBlogPasswordRequired(true);
+      setErrorMsg(res.data.detail || "Please enter your password to continue with this email.");
+    } else {
+      setErrorMsg(extractAuthError(res.data, "Unable to sign in to My Blog."));
+    }
+  };
 
   const switchMode = (nextMode: AuthMode) => {
     setErrorMsg("");
@@ -216,7 +255,11 @@ export function AuthGateModal() {
     setErrorMsg("");
     const res = await apiRequest<{ user?: UserDTO; detail?: string }>("/api/v1/auth/login/", {
       method: "POST",
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({
+        identifier,
+        password,
+        portal: isBlogPortal ? "blog" : "lms",
+      }),
     });
     setBusy(false);
     if (res.ok && res.data.user) {
@@ -235,7 +278,7 @@ export function AuthGateModal() {
       "/api/v1/auth/register/",
       {
         method: "POST",
-        body: JSON.stringify({ username, email, password, full_name: fullName }),
+        body: JSON.stringify({ username, email, password, full_name: fullName, portal: "lms" }),
       }
     );
     setBusy(false);
@@ -316,10 +359,12 @@ export function AuthGateModal() {
       open={open}
       onClose={close}
       title={
-        mode === "login"
-          ? "Sign In with Email"
+        isBlogPortal
+          ? "Continue Reading on My Blog"
+          : mode === "login"
+          ? "Sign In to Learn with Sandwip"
           : mode === "register"
-          ? "Create Your Account"
+          ? "Create Your LMS Learner Account"
           : mode === "verify_otp"
           ? "Verify 6-Digit OTP"
           : "Reset Password"
@@ -336,6 +381,41 @@ export function AuthGateModal() {
         </p>
       )}
 
+      {isBlogPortal ? (
+        <form onSubmit={handleBlogReaderSubmit} className="space-y-4">
+          <p className="text-xs text-[var(--text-muted)]">
+            Enter your name (or username) and email address to unlock full articles, bookmarks, and comments on My Blog.
+          </p>
+          <GlossyInput
+            label="Name or Username"
+            value={blogReaderName}
+            onChange={(e) => setBlogReaderName(e.target.value)}
+            placeholder="e.g., Alex Reader"
+            required
+          />
+          <GlossyInput
+            label="Email Address"
+            type="email"
+            value={blogReaderEmail}
+            onChange={(e) => setBlogReaderEmail(e.target.value)}
+            placeholder="alex@example.com"
+            required
+          />
+          {blogPasswordRequired && (
+            <GlossyInput
+              label="Account Password"
+              type="password"
+              value={blogReaderPassword}
+              onChange={(e) => setBlogReaderPassword(e.target.value)}
+              required
+            />
+          )}
+          <GlossyButton type="submit" disabled={busy} className="w-full">
+            {busy ? "Continuing..." : "Continue to My Blog"}
+          </GlossyButton>
+        </form>
+      ) : (
+      <>
       {mode === "login" && (
         <form onSubmit={handleLogin} className="space-y-4">
           <GlossyInput
@@ -428,7 +508,10 @@ export function AuthGateModal() {
           </GlossyButton>
         </form>
       )}
-      {(mode === "login" || mode === "register") &&
+      </>
+      )}
+      {!isBlogPortal &&
+        (mode === "login" || mode === "register") &&
         oauthConfig &&
         (oauthConfig.google_enabled || oauthConfig.facebook_enabled) && (
           <div className="mt-5 border-t border-[var(--glass-border)] pt-4">

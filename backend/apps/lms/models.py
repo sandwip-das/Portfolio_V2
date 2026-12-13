@@ -353,6 +353,10 @@ class LessonCodeExample(models.Model):
     expected_output = models.TextField(blank=True, default='')
     supports_plot_output = models.BooleanField(default=False)
     is_runnable = models.BooleanField(default=True)
+    insert_after_paragraph = models.PositiveIntegerField(
+        default=0,
+        help_text='0 appends after lesson content; 1..N inserts directly after that paragraph.',
+    )
     display_order = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

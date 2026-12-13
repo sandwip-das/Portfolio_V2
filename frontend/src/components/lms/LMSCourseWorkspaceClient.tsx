@@ -19,7 +19,7 @@ import { LMSHeader } from "@/components/lms/LMSHeader";
 import { PythonPlayground } from "@/components/lms/PythonPlayground";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
-import { CodeSnippetCard, RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
+import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { apiRequest } from "@/lib/clientApi";
 import type { CoursePricing, CourseSummary, LMSSiteSettings, PositionedImageDTO } from "@/lib/types";
 import { setAuthModalOpen, setCounts, useAppDispatch, useAppSelector } from "@/store/store";
@@ -94,7 +94,14 @@ interface LessonDetailPayload {
   youtube_video_url: string;
   attachment_file?: string | null;
   positioned_images: PositionedImageDTO[];
-  code_examples: Array<{ id: number; title: string; description: string; starter_code: string }>;
+  code_examples: Array<{
+    id: number;
+    title: string;
+    description: string;
+    starter_code: string;
+    is_runnable?: boolean;
+    insert_after_paragraph?: number;
+  }>;
   exercises: ExerciseDTO[];
   is_completed?: boolean;
   is_bookmarked?: boolean;
@@ -124,7 +131,8 @@ export function LMSCourseWorkspaceClient({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
-  const userId = user?.id ?? null;
+  const lmsUser = user && (user.has_lms_access ?? true) ? user : null;
+  const userId = lmsUser?.id ?? null;
 
   const [course, setCourse] = useState<CourseOutlinePayload | null>(initialCourse);
   const allLessons = useMemo(
@@ -132,10 +140,11 @@ export function LMSCourseWorkspaceClient({
     [course]
   );
 
-  const defaultLessonId =
-    initialLessonId && allLessons.some((l) => l.id === initialLessonId)
-      ? initialLessonId
-      : allLessons[0]?.id ?? null;
+  const defaultLessonId = useMemo(() => {
+    if (initialLessonId && allLessons.some((l) => l.id === initialLessonId)) return initialLessonId;
+    const firstFree = allLessons.find((l) => l.effective_access === "free");
+    return firstFree?.id ?? allLessons[0]?.id ?? null;
+  }, [initialLessonId, allLessons]);
 
   const [activeLessonId, setActiveLessonId] = useState<number | null>(defaultLessonId);
   const [activeAssessmentId, setActiveAssessmentId] = useState<number | null>(null);
@@ -167,10 +176,6 @@ export function LMSCourseWorkspaceClient({
   };
 
   const loadLesson = async (lessonId: number) => {
-    if (!user) {
-      dispatch(setAuthModalOpen(true));
-      return;
-    }
     setActiveAssessmentId(null);
     setActiveLessonId(lessonId);
     setLockedLessonPricing(null);
@@ -184,17 +189,16 @@ export function LMSCourseWorkspaceClient({
       if (res.data.is_completed) {
         setCompletedIds((prev) => new Set(prev).add(lessonId));
       }
-      // Pre-fill coding exercise starter templates if empty
       for (const ex of res.data.exercises || []) {
         if (ex.code_template && !exerciseAnswers[ex.id]) {
           setExerciseAnswers((prev) => ({ ...prev, [ex.id]: ex.code_template }));
         }
       }
-    } else if (res.status === 401) {
-      dispatch(setAuthModalOpen(true));
     } else if (res.status === 403 && res.data.locked) {
       setLessonData(null);
       setLockedLessonPricing(res.data.pricing || course?.pricing || null);
+    } else if (res.status === 401) {
+      dispatch(setAuthModalOpen(true));
     } else {
       showNotice(res.data.detail || "Unable to open this lesson.", true);
     }
@@ -212,12 +216,14 @@ export function LMSCourseWorkspaceClient({
   };
 
   useEffect(() => {
-    if (!userId || !course) return;
-    void refreshCourseOutline();
+    if (!course) return;
+    if (userId) {
+      void refreshCourseOutline();
+    }
     if (activeLessonId) {
       void loadLesson(activeLessonId);
     }
-  }, [userId]);
+  }, [userId, course?.slug]);
 
   // Periodically persist watch time while user is viewing a video lesson
   useEffect(() => {
@@ -235,7 +241,7 @@ export function LMSCourseWorkspaceClient({
 
   if (!course) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-3 py-16 text-center sm:px-4">
+      <main className="mx-auto w-full max-w-4xl px-[22px] py-16 text-center sm:px-[26px]">
         <GlassCard className="space-y-4">
           <p className="text-lg font-bold text-[var(--text-heading)]">Course not found.</p>
           <Link href="/lms">
@@ -252,7 +258,7 @@ export function LMSCourseWorkspaceClient({
   const embedUrl = lessonData ? toYouTubeEmbedUrl(lessonData.youtube_video_url, lessonData.video_watched_seconds || 0) : null;
 
   const handleMarkComplete = async () => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -277,7 +283,7 @@ export function LMSCourseWorkspaceClient({
   };
 
   const handleSaveBookmarkNote = async () => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -310,7 +316,7 @@ export function LMSCourseWorkspaceClient({
   };
 
   const handleAddToCart = async () => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -327,7 +333,7 @@ export function LMSCourseWorkspaceClient({
   };
 
   const handleToggleWishlist = async () => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -345,7 +351,7 @@ export function LMSCourseWorkspaceClient({
   };
 
   const handleExerciseSubmit = async (exerciseId: number) => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -380,7 +386,7 @@ export function LMSCourseWorkspaceClient({
   };
 
   const selectAssessment = (assmId: number) => {
-    if (!user) {
+    if (!lmsUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -391,14 +397,16 @@ export function LMSCourseWorkspaceClient({
     <div className="space-y-4">
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
         <h2 className="text-sm font-extrabold text-[var(--text-heading)]">{course.title}</h2>
-        <button
-          type="button"
-          onClick={() => void handleToggleWishlist()}
-          aria-label="Wishlist"
-          className="rounded-lg p-1.5 hover:bg-white/10"
-        >
-          <Heart className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`} />
-        </button>
+        {lmsUser && (
+          <button
+            type="button"
+            onClick={() => void handleToggleWishlist()}
+            aria-label="Wishlist"
+            className="rounded-lg p-1.5 hover:bg-white/10"
+          >
+            <Heart className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`} />
+          </button>
+        )}
       </div>
       {course.modules.map((mod) => (
         <div key={mod.id} className="space-y-1.5">
@@ -519,7 +527,7 @@ export function LMSCourseWorkspaceClient({
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-4 px-3 py-5 sm:px-4 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-4 px-[22px] py-5 sm:px-[26px] lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
           <GlassCard className="sticky top-28 max-h-[80vh] overflow-y-auto p-3.5">{sidebarContent}</GlassCard>
         </aside>
@@ -539,23 +547,7 @@ export function LMSCourseWorkspaceClient({
             </GlassCard>
           )}
 
-          {!user ? (
-            <GlassCard className="space-y-4">
-              <h1 className="text-2xl font-extrabold text-[var(--text-heading)]">{course.title}</h1>
-              <p className="text-sm text-[var(--text-muted)]">{course.short_description}</p>
-              {course.overview && <p className="text-xs leading-relaxed text-[var(--text-prose)]">{course.overview}</p>}
-              <div className="space-y-3 rounded-2xl border border-orange-500/30 bg-orange-500/10 p-6 text-center">
-                <Lock className="mx-auto h-8 w-8 text-orange-400" />
-                <h2 className="text-lg font-bold text-[var(--text-heading)]">
-                  {course.auth_gate_heading || "Sign in to access lessons, playground & quizzes"}
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">{course.auth_gate_message}</p>
-                <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>
-                  Sign In / Register with Email
-                </GlossyButton>
-              </div>
-            </GlassCard>
-          ) : activeAssessmentId !== null ? (
+          {activeAssessmentId !== null && lmsUser ? (
             <AssessmentRunnerPanel
               assessmentId={activeAssessmentId}
               onAddToCart={handleAddToCart}
@@ -566,19 +558,45 @@ export function LMSCourseWorkspaceClient({
               <Lock className="mx-auto h-10 w-10 text-amber-400" />
               <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Course Topic Locked</h2>
               <p className="text-sm text-[var(--text-muted)]">
-                Course Fee: <strong>{lockedLessonPricing.currency} {lockedLessonPricing.final_fee}</strong>. Add to Cart to apply Promo Codes and redeem your Access Code.
+                This section is part of the Paid Tier ({lockedLessonPricing.currency} {lockedLessonPricing.final_fee}).{" "}
+                {lmsUser
+                  ? "Add this course to your Cart to apply Promo Codes or redeem your Access Code."
+                  : "Sign in with your LMS Learner account to purchase and unlock paid topics, tests, and certificates."}
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                <GlossyButton onClick={() => void handleAddToCart()}>
-                  <ShoppingBag className="h-4 w-4" /> Add to Cart & Checkout
-                </GlossyButton>
-                <GlossyButton variant="secondary" onClick={() => void handleToggleWishlist()}>
-                  <Heart className="h-4 w-4 text-pink-500" /> Save to Wishlist
-                </GlossyButton>
+                {lmsUser ? (
+                  <>
+                    <GlossyButton onClick={() => void handleAddToCart()}>
+                      <ShoppingBag className="h-4 w-4" /> Add to Cart &amp; Checkout
+                    </GlossyButton>
+                    <GlossyButton variant="secondary" onClick={() => void handleToggleWishlist()}>
+                      <Heart className="h-4 w-4 text-pink-500" /> Save to Wishlist
+                    </GlossyButton>
+                  </>
+                ) : (
+                  <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>
+                    Sign In / Register to Unlock
+                  </GlossyButton>
+                )}
               </div>
             </GlassCard>
           ) : lessonData ? (
             <GlassCard className="space-y-6">
+              {!lmsUser && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs">
+                  <span className="font-medium text-emerald-300">
+                    Reading Free Lesson (Guest Mode) — Sign in to save progress, solve quizzes &amp; unlock tests.
+                  </span>
+                  <GlossyButton
+                    variant="emerald"
+                    onClick={() => dispatch(setAuthModalOpen(true))}
+                    className="min-h-[32px] px-3 py-1 text-xs"
+                  >
+                    Sign In / Register
+                  </GlossyButton>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
                 <GlossyButton
                   variant="secondary"
@@ -614,17 +632,10 @@ export function LMSCourseWorkspaceClient({
               <RichMediaRenderer
                 html={lessonData.text_content}
                 images={lessonData.positioned_images}
+                codeExamples={lessonData.code_examples}
+                onTryExample={(code) => setPlaygroundCode(code)}
                 enableMath={siteSettings?.enable_latex_math ?? true}
               />
-
-              {lessonData.code_examples.map((ex) => (
-                <div key={ex.id} className="space-y-2">
-                  <CodeSnippetCard title={ex.title} code={ex.starter_code} />
-                  <GlossyButton variant="emerald" onClick={() => setPlaygroundCode(ex.starter_code)}>
-                    <Play className="h-4 w-4" /> Try it Yourself in Python Playground
-                  </GlossyButton>
-                </div>
-              ))}
 
               {lessonData.exercises.map((ex) => (
                 <GlassCard key={ex.id} className="space-y-3 bg-[var(--surface-subtle)]">
@@ -637,7 +648,14 @@ export function LMSCourseWorkspaceClient({
                     )}
                   </div>
                   <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
-                  {ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_blank") ? (
+                  {!lmsUser ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2.5 text-xs">
+                      <span className="text-[var(--text-muted)]">Sign in with your LMS account to submit exercises and earn XP.</span>
+                      <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[32px] px-3 py-1 text-xs">
+                        Sign In
+                      </GlossyButton>
+                    </div>
+                  ) : ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_blank") ? (
                     <div className="space-y-2">
                       <GlossyTextarea
                         rows={4}
@@ -648,7 +666,7 @@ export function LMSCourseWorkspaceClient({
                         onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
                       />
                       <GlossyButton variant="emerald" onClick={() => void handleExerciseSubmit(ex.id)}>
-                        Run & Submit Answer
+                        Run &amp; Submit Answer
                       </GlossyButton>
                     </div>
                   ) : (
@@ -683,7 +701,7 @@ export function LMSCourseWorkspaceClient({
                 </GlassCard>
               ))}
 
-              {(course.module_exercises || []).map((ex) => (
+              {lmsUser && (course.module_exercises || []).map((ex) => (
                 <GlassCard key={`mod_ex_${ex.id}`} className="space-y-3 border-orange-500/20 bg-[var(--surface-subtle)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-bold text-[var(--text-heading)]">Practice Problem: {ex.title}</h3>
@@ -713,50 +731,54 @@ export function LMSCourseWorkspaceClient({
                 </GlassCard>
               ))}
 
-              <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
-                    <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark & Study Notes
-                  </h3>
-                  {lessonData.attachment_file && (
-                    <a
-                      href={lessonData.attachment_file}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-emerald-400 hover:underline"
-                    >
-                      Download Lesson Notes / Notebook
-                    </a>
-                  )}
-                </div>
-                <GlossyTextarea
-                  rows={2}
-                  placeholder="Write personal formula notes or reminders for this topic..."
-                  value={noteText}
-                  onChange={(e) => setNoteText(e.target.value)}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <GlossyButton variant="secondary" onClick={() => void handleSaveBookmarkNote()} className="min-h-[38px] px-3 py-1.5 text-xs">
-                    Save Bookmark & Note
-                  </GlossyButton>
-                  {lessonData.is_bookmarked && (
-                    <GlossyButton variant="ghost" onClick={() => void handleRemoveBookmark()} className="min-h-[38px] px-3 py-1.5 text-xs text-rose-400">
-                      Remove Bookmark
-                    </GlossyButton>
-                  )}
-                </div>
-              </div>
+              {lmsUser && (
+                <>
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
+                        <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark &amp; Study Notes
+                      </h3>
+                      {lessonData.attachment_file && (
+                        <a
+                          href={lessonData.attachment_file}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-emerald-400 hover:underline"
+                        >
+                          Download Lesson Notes / Notebook
+                        </a>
+                      )}
+                    </div>
+                    <GlossyTextarea
+                      rows={2}
+                      placeholder="Write personal formula notes or reminders for this topic..."
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <GlossyButton variant="secondary" onClick={() => void handleSaveBookmarkNote()} className="min-h-[38px] px-3 py-1.5 text-xs">
+                        Save Bookmark &amp; Note
+                      </GlossyButton>
+                      {lessonData.is_bookmarked && (
+                        <GlossyButton variant="ghost" onClick={() => void handleRemoveBookmark()} className="min-h-[38px] px-3 py-1.5 text-xs text-rose-400">
+                          Remove Bookmark
+                        </GlossyButton>
+                      )}
+                    </div>
+                  </div>
 
-              <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
-                <GlossyButton
-                  variant="emerald"
-                  disabled={completedIds.has(lessonData.id)}
-                  onClick={() => void handleMarkComplete()}
-                >
-                  <CheckCircle2 className="h-4 w-4" />{" "}
-                  {completedIds.has(lessonData.id) ? "Completed" : "Mark Topic Completed"}
-                </GlossyButton>
-              </div>
+                  <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
+                    <GlossyButton
+                      variant="emerald"
+                      disabled={completedIds.has(lessonData.id)}
+                      onClick={() => void handleMarkComplete()}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />{" "}
+                      {completedIds.has(lessonData.id) ? "Completed" : "Mark Topic Completed"}
+                    </GlossyButton>
+                  </div>
+                </>
+              )}
             </GlassCard>
           ) : (
             <GlassCard className="text-sm text-[var(--text-muted)]">Select a topic from the left navigation pane.</GlassCard>
@@ -765,7 +787,7 @@ export function LMSCourseWorkspaceClient({
       </div>
 
       {/* Mobile Bottom Dock */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2 backdrop-blur-xl lg:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-[22px] py-2 backdrop-blur-xl lg:hidden">
         <GlossyButton variant="secondary" disabled={!prevLesson} onClick={() => prevLesson && void loadLesson(prevLesson.id)} className="px-3 text-xs">
           Prev
         </GlossyButton>

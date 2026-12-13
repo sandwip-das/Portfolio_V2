@@ -2,7 +2,20 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, BookOpen, Eye, LogOut, MessageSquare, Search, ThumbsUp } from "lucide-react";
+import {
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  Clock,
+  Eye,
+  Flame,
+  Layers,
+  LogOut,
+  MessageSquare,
+  Search,
+  Sparkles,
+  ThumbsUp,
+} from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle } from "@/lib/branding";
@@ -35,7 +48,8 @@ export function BlogCatalogClient({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
-  const userId = user?.id ?? null;
+  const blogUser = user && (user.has_blog_access ?? true) ? user : null;
+  const userId = blogUser?.id ?? null;
   const prevUserIdRef = useRef<number | null>(userId);
 
   const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts);
@@ -115,10 +129,10 @@ export function BlogCatalogClient({
   };
 
   useEffect(() => {
-    if (initialSaved && user) {
+    if (initialSaved && blogUser) {
       void loadSavedPosts();
     }
-  }, [initialSaved, user]);
+  }, [initialSaved, blogUser]);
 
   useEffect(() => {
     if (prevUserIdRef.current !== userId) {
@@ -128,8 +142,8 @@ export function BlogCatalogClient({
   }, [userId]);
 
   const handleToggleSavedTab = async () => {
-    if (!user) {
-      setFeedback("Please sign in to access your bookmarked articles.");
+    if (!blogUser) {
+      setFeedback("Please sign in with your name and email to access your bookmarked articles.");
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -143,7 +157,7 @@ export function BlogCatalogClient({
   const handleCardBookmark = async (e: React.MouseEvent, post: BlogPostSummary) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!user) {
+    if (!blogUser) {
       dispatch(setAuthModalOpen(true));
       return;
     }
@@ -203,32 +217,63 @@ export function BlogCatalogClient({
     });
   }, [activePool, query, selectedCategory, selectedTag]);
 
+  const showSpotlight =
+    !loadingList && !showSavedOnly && !query.trim() && !selectedCategory && !selectedTag && filtered.length > 0;
+  const spotlightPost = showSpotlight ? filtered[0] : null;
+  const gridPosts = showSpotlight ? filtered.slice(1) : filtered;
+
   return (
     <div className="min-h-screen">
+      {/* Top Editorial Bar — Zero Return to Portfolio button */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[22px] py-2.5 sm:px-[26px]">
           <Link href="/blog" onClick={resetAllFilters} className="flex items-center gap-2.5">
-            <BookOpen className="h-5 w-5 text-orange-500" />
-            <span className="text-lg font-bold text-[var(--text-heading)]">{blogTitle}</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-600 text-white shadow-md shadow-orange-500/20">
+              <BookOpen className="h-4 w-4" />
+            </div>
+            <div>
+              <span className="block text-base font-extrabold leading-none text-[var(--text-heading)] sm:text-lg">
+                {blogTitle}
+              </span>
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                Technical Journal
+              </span>
+            </div>
           </Link>
+
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleToggleSavedTab()}
+              disabled={loadingSaved}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                showSavedOnly
+                  ? "border-emerald-500 bg-emerald-600 text-white"
+                  : "border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-orange-400"
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{loadingSaved ? "Loading..." : "Saved Articles"}</span>
+            </button>
+
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
-            {user ? (
+
+            {blogUser ? (
               <div className="flex items-center gap-1.5">
-                <span className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)]">
-                  {user.username}
+                <span className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)]">
+                  {blogUser.first_name || blogUser.username}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
                   title="Sign Out"
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-rose-400 hover:border-rose-400"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-rose-400 hover:border-rose-400"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
             ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-3 py-1.5 text-xs">
+              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[36px] px-3.5 py-1.5 text-xs">
                 Sign In
               </GlossyButton>
             )}
@@ -236,142 +281,243 @@ export function BlogCatalogClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 px-3 py-6 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-[22px] py-6 sm:px-[26px]">
         {feedback && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-300">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-400">
             {feedback}
           </div>
         )}
 
-        <GlassCard className="space-y-4">
-          <h1 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-4xl">
-            {siteSettings?.hero_heading || "Engineering, AI, and Physics Notes"}
-          </h1>
-          <p className="max-w-3xl text-sm text-[var(--text-muted)]">
-            {siteSettings?.hero_subtitle}
-          </p>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <form onSubmit={handleSearchSubmit} className="relative min-w-[240px] flex-1 max-w-xl">
-              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
-              <GlossyInput
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={siteSettings?.search_placeholder || "Search articles, tags, or topics..."}
-                className="pl-10"
-              />
-            </form>
+        {/* Industry Publication Hero Masthead */}
+        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-xl backdrop-blur-xl sm:p-9">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-orange-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-pink-500/10 blur-3xl" />
 
-            {!showSavedOnly && (
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <span className="text-[var(--text-muted)]">Sort:</span>
-                {(
-                  [
-                    { key: "latest", label: "Latest" },
-                    { key: "popular", label: "Most Liked" },
-                    { key: "most_commented", label: "Most Discussed" },
-                  ] as const
-                ).map((s) => (
+          <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-8">
+              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-orange-400">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{blogTitle} • Engineering, AI &amp; Physics Dispatches</span>
+              </div>
+
+              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
+                {siteSettings?.hero_heading || "Deep Technical Notes on Python, ML & Computational Physics"}
+              </h1>
+
+              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+                {siteSettings?.hero_subtitle ||
+                  "Architecture walkthroughs, production Python patterns, computational physics visualizations, and reproducible research essays."}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 lg:col-span-4">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 text-center">
+                <p className="text-2xl font-extrabold text-[var(--text-heading)]">{posts.length}</p>
+                <p className="text-[11px] font-medium text-[var(--text-muted)]">Articles Loaded</p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 text-center">
+                <p className="text-2xl font-extrabold text-orange-400">{categories.length}</p>
+                <p className="text-[11px] font-medium text-[var(--text-muted)]">Tracks</p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 text-center">
+                <p className="text-2xl font-extrabold text-pink-400">{tags.length}</p>
+                <p className="text-[11px] font-medium text-[var(--text-muted)]">Topics</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Integrated Search + Sort + Category Strip */}
+          <div className="relative z-10 mt-6 space-y-4 border-t border-[var(--border-subtle)] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <form onSubmit={handleSearchSubmit} className="relative min-w-[240px] flex-1 max-w-xl">
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
+                <GlossyInput
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={siteSettings?.search_placeholder || "Search articles, tags, architecture topics..."}
+                  className="pl-10"
+                />
+              </form>
+
+              {!showSavedOnly && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                  <span className="mr-1 text-[var(--text-muted)]">Sort:</span>
+                  {(
+                    [
+                      { key: "latest", label: "Latest" },
+                      { key: "popular", label: "Most Liked" },
+                      { key: "most_commented", label: "Most Discussed" },
+                    ] as const
+                  ).map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => {
+                        setSortMode(s.key);
+                        void fetchFilteredPosts(query, selectedCategory, selectedTag, s.key, 1, false);
+                      }}
+                      className={`rounded-xl px-3.5 py-2 transition ${
+                        sortMode === s.key
+                          ? "bg-orange-500 text-white shadow-sm"
+                          : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)]">
+                <Layers className="h-3.5 w-3.5" /> Topics:
+              </span>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                  !selectedCategory && !selectedTag && !query && !showSavedOnly
+                    ? "bg-orange-500 text-white"
+                    : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                }`}
+              >
+                All Categories
+              </button>
+              {categories.map((cat) => {
+                const nextCat = cat.slug === selectedCategory ? "" : cat.slug;
+                return (
                   <button
-                    key={s.key}
+                    key={cat.id}
                     type="button"
                     onClick={() => {
-                      setSortMode(s.key);
-                      void fetchFilteredPosts(query, selectedCategory, selectedTag, s.key, 1, false);
+                      setShowSavedOnly(false);
+                      setSelectedCategory(nextCat);
+                      void fetchFilteredPosts(query, nextCat, selectedTag, sortMode, 1, false);
                     }}
-                    className={`rounded-xl px-3 py-1.5 transition ${
-                      sortMode === s.key
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      selectedCategory === cat.slug && !showSavedOnly
                         ? "bg-orange-500 text-white"
                         : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
                     }`}
                   >
-                    {s.label}
+                    {cat.name}
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            {tags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="mr-1 font-semibold text-[var(--text-muted)]">Tags:</span>
+                {tags.map((tag) => {
+                  const nextTag = selectedTag === tag.slug ? "" : tag.slug;
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTag(nextTag);
+                        if (!showSavedOnly) {
+                          void fetchFilteredPosts(query, selectedCategory, nextTag, sortMode, 1, false);
+                        }
+                      }}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        selectedTag === tag.slug
+                          ? "bg-pink-600 text-white"
+                          : "bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-orange-400"
+                      }`}
+                    >
+                      #{tag.name}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
+        </section>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                !selectedCategory && !selectedTag && !query && !showSavedOnly
-                  ? "bg-orange-500 text-white"
-                  : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
-              }`}
-            >
-              All Categories
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleToggleSavedTab()}
-              disabled={loadingSaved}
-              className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                showSavedOnly
-                  ? "bg-emerald-600 text-white"
-                  : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-emerald-400"
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-              <span>{loadingSaved ? "Loading Saved..." : "Saved Articles"}</span>
-            </button>
-            {categories.map((cat) => {
-              const nextCat = cat.slug === selectedCategory ? "" : cat.slug;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    setShowSavedOnly(false);
-                    setSelectedCategory(nextCat);
-                    void fetchFilteredPosts(query, nextCat, selectedTag, sortMode, 1, false);
-                  }}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    selectedCategory === cat.slug && !showSavedOnly
-                      ? "bg-orange-500 text-white"
-                      : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              );
-            })}
-          </div>
-        </GlassCard>
+        {/* Featured Editorial Lead Story */}
+        {spotlightPost && (
+          <Link href={`/blog/${spotlightPost.slug}`} className="group block">
+            <GlassCard className="overflow-hidden p-0 transition hover:border-orange-500/60">
+              <div className="grid items-stretch lg:grid-cols-12">
+                <div className="relative min-h-[240px] overflow-hidden bg-[var(--surface-subtle)] lg:col-span-6">
+                  {spotlightPost.cover_image ? (
+                    <img
+                      src={spotlightPost.cover_image}
+                      alt={spotlightPost.title}
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-orange-500/20 via-pink-500/10 to-slate-900/30">
+                      <BookOpen className="h-16 w-16 text-orange-400/70" />
+                    </div>
+                  )}
+                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-lg">
+                    <Flame className="h-3.5 w-3.5" /> Featured Dispatch
+                  </span>
+                </div>
 
-        {tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-[var(--text-muted)]">Tags:</span>
-            {tags.map((tag) => {
-              const nextTag = selectedTag === tag.slug ? "" : tag.slug;
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTag(nextTag);
-                    if (!showSavedOnly) {
-                      void fetchFilteredPosts(query, selectedCategory, nextTag, sortMode, 1, false);
-                    }
-                  }}
-                  className={`rounded-lg px-2.5 py-1 transition ${
-                    selectedTag === tag.slug
-                      ? "bg-pink-600 text-white"
-                      : "bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-orange-400"
-                  }`}
-                >
-                  #{tag.name}
-                </button>
-              );
-            })}
-          </div>
+                <div className="flex flex-col justify-between space-y-5 p-6 sm:p-8 lg:col-span-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-bold text-orange-400">
+                        {spotlightPost.category?.name || "Engineering"}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Toggle bookmark"
+                        onClick={(e) => void handleCardBookmark(e, spotlightPost)}
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-white/10"
+                      >
+                        <Bookmark className={`h-4 w-4 ${spotlightPost.is_bookmarked ? "fill-emerald-400 text-emerald-400" : ""}`} />
+                      </button>
+                    </div>
+
+                    <h2 className="text-2xl font-extrabold leading-snug text-[var(--text-heading)] transition group-hover:text-orange-400 sm:text-3xl">
+                      {spotlightPost.title}
+                    </h2>
+
+                    <p className="line-clamp-4 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+                      {spotlightPost.excerpt}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)]">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-semibold text-[var(--text-heading)]">
+                        {spotlightPost.author_name}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" /> {spotlightPost.reading_time_minutes} min read
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" /> {spotlightPost.view_count ?? 0}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <ThumbsUp className="h-3.5 w-3.5" /> {spotlightPost.like_count}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" /> {spotlightPost.comment_count}
+                      </span>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 font-bold text-orange-400 group-hover:underline">
+                      Read Article <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </GlassCard>
+          </Link>
         )}
 
+        {/* Main Articles Grid */}
         {loadingList ? (
-          <GlassCard className="py-10 text-center text-sm text-[var(--text-muted)]">Loading articles...</GlassCard>
+          <GlassCard className="py-12 text-center text-sm text-[var(--text-muted)]">Loading articles...</GlassCard>
         ) : filtered.length === 0 ? (
-          <GlassCard className="space-y-3 py-10 text-center">
+          <GlassCard className="space-y-3 py-12 text-center">
             <p className="text-sm font-semibold text-[var(--text-heading)]">
               {showSavedOnly ? "You have no saved articles yet." : "No articles match your current filter."}
             </p>
@@ -380,51 +526,70 @@ export function BlogCatalogClient({
             </GlossyButton>
           </GlassCard>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((post) => (
-              <Link key={post.id} href={`/blog/${post.slug}`}>
-                <GlassCard className="flex h-full flex-col justify-between space-y-4 transition hover:border-orange-500/60">
-                  <div className="space-y-3">
-                    {post.cover_image && (
-                      <img src={post.cover_image} alt={post.title} className="h-44 w-full rounded-xl object-cover" />
-                    )}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-block rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-400">
-                        {post.category?.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Toggle bookmark"
-                        onClick={(e) => void handleCardBookmark(e, post)}
-                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-white/10"
-                      >
-                        <Bookmark className={`h-4 w-4 ${post.is_bookmarked ? "fill-emerald-400 text-emerald-400" : ""}`} />
-                      </button>
+          gridPosts.length > 0 && (
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {gridPosts.map((post) => (
+                <Link key={post.id} href={`/blog/${post.slug}`} className="group">
+                  <GlassCard className="flex h-full flex-col justify-between overflow-hidden p-0 transition hover:border-orange-500/60">
+                    <div>
+                      {post.cover_image ? (
+                        <div className="h-44 overflow-hidden border-b border-[var(--border-subtle)]">
+                          <img
+                            src={post.cover_image}
+                            alt={post.title}
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex h-32 items-center justify-center border-b border-[var(--border-subtle)] bg-gradient-to-br from-orange-500/15 to-pink-500/10">
+                          <BookOpen className="h-9 w-9 text-orange-400/70" />
+                        </div>
+                      )}
+
+                      <div className="space-y-3 p-5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-block rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
+                            {post.category?.name}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Toggle bookmark"
+                            onClick={(e) => void handleCardBookmark(e, post)}
+                            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-white/10"
+                          >
+                            <Bookmark className={`h-4 w-4 ${post.is_bookmarked ? "fill-emerald-400 text-emerald-400" : ""}`} />
+                          </button>
+                        </div>
+
+                        <h2 className="text-lg font-bold leading-snug text-[var(--text-heading)] transition group-hover:text-orange-400">
+                          {post.title}
+                        </h2>
+                        <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">{post.excerpt}</p>
+                      </div>
                     </div>
-                    <h2 className="text-lg font-bold text-[var(--text-heading)]">{post.title}</h2>
-                    <p className="line-clamp-3 text-sm text-[var(--text-muted)]">{post.excerpt}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
-                    <span>
-                      {post.reading_time_minutes} min
-                      {post.published_at ? ` • ${new Date(post.published_at).toLocaleDateString()}` : ""}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="h-3.5 w-3.5" /> {post.view_count ?? 0}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-5 py-3.5 text-xs text-[var(--text-muted)]">
+                      <span>
+                        {post.reading_time_minutes} min
+                        {post.published_at ? ` • ${new Date(post.published_at).toLocaleDateString()}` : ""}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ThumbsUp className="h-3.5 w-3.5" /> {post.like_count}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquare className="h-3.5 w-3.5" /> {post.comment_count}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="h-3.5 w-3.5" /> {post.view_count ?? 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <ThumbsUp className="h-3.5 w-3.5" /> {post.like_count}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <MessageSquare className="h-3.5 w-3.5" /> {post.comment_count}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </GlassCard>
-              </Link>
-            ))}
-          </div>
+                  </GlassCard>
+                </Link>
+              ))}
+            </div>
+          )
         )}
 
         {!showSavedOnly && hasMore && (
@@ -442,7 +607,7 @@ export function BlogCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1440px] px-[22px] sm:px-[26px]">{siteSettings.footer_text}</div>
         </footer>
       )}
     </div>

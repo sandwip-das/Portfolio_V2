@@ -2,8 +2,17 @@
 
 import React, { useMemo, useState } from "react";
 import katex from "katex";
-import { Check, Copy, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, Copy, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import type { PositionedImageDTO } from "@/lib/types";
+
+export interface InlineCodeExampleDTO {
+  id: number;
+  title: string;
+  description?: string;
+  starter_code: string;
+  is_runnable?: boolean;
+  insert_after_paragraph?: number;
+}
 
 function decodeHtmlEntities(input: string): string {
   return input
@@ -206,9 +215,43 @@ function renderChunkSegments(
   });
 }
 
+function LessonExampleCard({
+  example,
+  onTryIt,
+}: {
+  example: InlineCodeExampleDTO;
+  onTryIt?: (code: string) => void;
+}) {
+  return (
+    <div className="my-5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 shadow-md">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-[var(--text-heading)] sm:text-base">{example.title}</h3>
+        {example.is_runnable !== false && onTryIt && (
+          <button
+            type="button"
+            onClick={() => onTryIt(example.starter_code)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span>Try it Yourself &raquo;</span>
+          </button>
+        )}
+      </div>
+      {example.description && <p className="mb-3 text-xs leading-relaxed text-[var(--text-muted)]">{example.description}</p>}
+      <div className="rounded-xl border-l-4 border-l-emerald-500 bg-[var(--bg-canvas)] p-3.5">
+        <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
+          <code>{example.starter_code}</code>
+        </pre>
+      </div>
+    </div>
+  );
+}
+
 export function RichMediaRenderer({
   html,
   images = [],
+  codeExamples = [],
+  onTryExample,
   enableMath = true,
   enableDropCap = false,
   lineHeightClass = "",
@@ -216,6 +259,8 @@ export function RichMediaRenderer({
 }: {
   html: string;
   images?: PositionedImageDTO[];
+  codeExamples?: InlineCodeExampleDTO[];
+  onTryExample?: (code: string) => void;
   enableMath?: boolean;
   enableDropCap?: boolean;
   lineHeightClass?: string;
@@ -237,20 +282,40 @@ export function RichMediaRenderer({
     return map;
   }, [images]);
 
+  const examplesBySlot = useMemo(() => {
+    const map = new Map<number, InlineCodeExampleDTO[]>();
+    for (const ex of codeExamples) {
+      const slot = ex.insert_after_paragraph && ex.insert_after_paragraph > 0 ? ex.insert_after_paragraph : 0;
+      const list = map.get(slot) || [];
+      list.push(ex);
+      map.set(slot, list);
+    }
+    return map;
+  }, [codeExamples]);
+
+  const trailingExamples = examplesBySlot.get(0) || [];
+
   return (
     <div className={`prose-reading clearfix ${lineHeightClass}`}>
       {paragraphs.map((chunk, idx) => {
         const paraIndex = idx + 1;
         const anchored = injectHeadingAnchors(chunk, idx * 10);
         const slotImages = imagesBySlot.get(paraIndex) || [];
+        const slotExamples = examplesBySlot.get(paraIndex) || [];
 
         return (
           <React.Fragment key={paraIndex}>
             {renderChunkSegments(anchored, enableMath, idx === 0 && enableDropCap, paragraphSpacing)}
             {slotImages.length > 0 && <ImageGroupBlock images={slotImages} />}
+            {slotExamples.map((ex) => (
+              <LessonExampleCard key={`ex_${ex.id}`} example={ex} onTryIt={onTryExample} />
+            ))}
           </React.Fragment>
         );
       })}
+      {trailingExamples.map((ex) => (
+        <LessonExampleCard key={`ex_end_${ex.id}`} example={ex} onTryIt={onTryExample} />
+      ))}
     </div>
   );
 }

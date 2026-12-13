@@ -168,6 +168,8 @@ export interface UserDTO {
   email: string;
   first_name: string;
   last_name: string;
+  has_blog_access?: boolean;
+  has_lms_access?: boolean;
   date_joined: string;
   profile: UserProfileDTO;
 }
