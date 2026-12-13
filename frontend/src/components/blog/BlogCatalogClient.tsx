@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, BookOpen, LogOut, MessageSquare, Search, ThumbsUp } from "lucide-react";
+import { Bookmark, BookOpen, Eye, LogOut, MessageSquare, Search, ThumbsUp } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
 import type { BlogPostSummary, BlogSiteSettings } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
+
+type SortMode = "latest" | "popular" | "most_commented";
 
 export function BlogCatalogClient({
   siteSettings,
@@ -33,21 +35,67 @@ export function BlogCatalogClient({
 }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
+  const userId = user?.id ?? null;
+  const prevUserIdRef = useRef<number | null>(userId);
 
   const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingList, setLoadingList] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedTag, setSelectedTag] = useState(initialTag);
+  const [sortMode, setSortMode] = useState<SortMode>("latest");
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [savedPosts, setSavedPosts] = useState<BlogPostSummary[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const blogTitle = resolveBlogTitle(siteSettings?.blog_title);
+
+  const fetchFilteredPosts = async (
+    nextQ: string,
+    nextCat: string,
+    nextTag: string,
+    nextSort: SortMode,
+    targetPage = 1,
+    append = false
+  ) => {
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoadingList(true);
+    }
+    const params = new URLSearchParams();
+    params.set("page", String(targetPage));
+    params.set("sort", nextSort);
+    if (nextQ.trim()) params.set("q", nextQ.trim());
+    if (nextCat) params.set("category", nextCat);
+    if (nextTag) params.set("tag", nextTag);
+
+    const res = await apiRequest<{ results?: BlogPostSummary[]; next?: string | null }>(
+      `/api/v1/blog/posts/?${params.toString()}`
+    );
+    setLoadingList(false);
+    setLoadingMore(false);
+    if (res.ok) {
+      const incoming = res.data.results || [];
+      if (append) {
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...incoming.filter((p) => !seen.has(p.id))];
+        });
+      } else {
+        setPosts(incoming);
+      }
+      setPage(targetPage);
+      setHasMore(Boolean(res.data.next));
+    } else if (append) {
+      setFeedback("Unable to load more articles.");
+    }
+  };
 
   const loadSavedPosts = async () => {
     setLoadingSaved(true);
@@ -72,6 +120,13 @@ export function BlogCatalogClient({
     }
   }, [initialSaved, user]);
 
+  useEffect(() => {
+    if (prevUserIdRef.current !== userId) {
+      prevUserIdRef.current = userId;
+      void fetchFilteredPosts(query, selectedCategory, selectedTag, sortMode, 1, false);
+    }
+  }, [userId]);
+
   const handleToggleSavedTab = async () => {
     if (!user) {
       setFeedback("Please sign in to access your bookmarked articles.");
@@ -85,24 +140,33 @@ export function BlogCatalogClient({
     }
   };
 
-  const handleLoadMore = async () => {
-    const nextPage = page + 1;
-    setLoadingMore(true);
-    setFeedback("");
-    const res = await apiRequest<{ results?: BlogPostSummary[]; next?: string | null }>(
-      `/api/v1/blog/posts/?page=${nextPage}`
-    );
-    setLoadingMore(false);
+  const handleCardBookmark = async (e: React.MouseEvent, post: BlogPostSummary) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) {
+      dispatch(setAuthModalOpen(true));
+      return;
+    }
+    const res = await apiRequest<{ is_bookmarked: boolean }>(`/api/v1/blog/posts/${post.slug}/bookmark/`, {
+      method: "POST",
+    });
     if (res.ok) {
-      const incoming = res.data.results || [];
-      setPosts((prev) => {
-        const seen = new Set(prev.map((p) => p.id));
-        return [...prev, ...incoming.filter((p) => !seen.has(p.id))];
-      });
-      setPage(nextPage);
-      setHasMore(Boolean(res.data.next));
-    } else {
-      setFeedback("Unable to load more articles.");
+      setPosts((prev) =>
+        prev.map((p) => (p.id === post.id ? { ...p, is_bookmarked: res.data.is_bookmarked } : p))
+      );
+      if (showSavedOnly && !res.data.is_bookmarked) {
+        setSavedPosts((prev) => prev.filter((p) => p.id !== post.id));
+      }
+      setFeedback(res.data.is_bookmarked ? "Saved to bookmarks." : "Removed from bookmarks.");
+    } else if (res.status === 401) {
+      dispatch(setAuthModalOpen(true));
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!showSavedOnly) {
+      void fetchFilteredPosts(query, selectedCategory, selectedTag, sortMode, 1, false);
     }
   };
 
@@ -117,8 +181,10 @@ export function BlogCatalogClient({
     setQuery("");
     setSelectedCategory("");
     setSelectedTag("");
+    setSortMode("latest");
     setShowSavedOnly(false);
     setFeedback("");
+    void fetchFilteredPosts("", "", "", "latest", 1, false);
   };
 
   const activePool = showSavedOnly ? savedPosts : posts;
@@ -184,14 +250,45 @@ export function BlogCatalogClient({
           <p className="max-w-3xl text-sm text-[var(--text-muted)]">
             {siteSettings?.hero_subtitle}
           </p>
-          <div className="relative max-w-lg">
-            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
-            <GlossyInput
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={siteSettings?.search_placeholder || "Search articles, tags, or topics..."}
-              className="pl-10"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <form onSubmit={handleSearchSubmit} className="relative min-w-[240px] flex-1 max-w-xl">
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-muted)]" />
+              <GlossyInput
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={siteSettings?.search_placeholder || "Search articles, tags, or topics..."}
+                className="pl-10"
+              />
+            </form>
+
+            {!showSavedOnly && (
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <span className="text-[var(--text-muted)]">Sort:</span>
+                {(
+                  [
+                    { key: "latest", label: "Latest" },
+                    { key: "popular", label: "Most Liked" },
+                    { key: "most_commented", label: "Most Discussed" },
+                  ] as const
+                ).map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => {
+                      setSortMode(s.key);
+                      void fetchFilteredPosts(query, selectedCategory, selectedTag, s.key, 1, false);
+                    }}
+                    className={`rounded-xl px-3 py-1.5 transition ${
+                      sortMode === s.key
+                        ? "bg-orange-500 text-white"
+                        : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -219,47 +316,61 @@ export function BlogCatalogClient({
               <Bookmark className="h-3.5 w-3.5" />
               <span>{loadingSaved ? "Loading Saved..." : "Saved Articles"}</span>
             </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setShowSavedOnly(false);
-                  setSelectedCategory(cat.slug === selectedCategory ? "" : cat.slug);
-                }}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  selectedCategory === cat.slug && !showSavedOnly
-                    ? "bg-orange-500 text-white"
-                    : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+            {categories.map((cat) => {
+              const nextCat = cat.slug === selectedCategory ? "" : cat.slug;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setShowSavedOnly(false);
+                    setSelectedCategory(nextCat);
+                    void fetchFilteredPosts(query, nextCat, selectedTag, sortMode, 1, false);
+                  }}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    selectedCategory === cat.slug && !showSavedOnly
+                      ? "bg-orange-500 text-white"
+                      : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
           </div>
         </GlassCard>
 
         {tags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-[var(--text-muted)]">Tags:</span>
-            {tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => setSelectedTag(selectedTag === tag.slug ? "" : tag.slug)}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  selectedTag === tag.slug
-                    ? "bg-pink-600 text-white"
-                    : "bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-orange-400"
-                }`}
-              >
-                #{tag.name}
-              </button>
-            ))}
+            {tags.map((tag) => {
+              const nextTag = selectedTag === tag.slug ? "" : tag.slug;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTag(nextTag);
+                    if (!showSavedOnly) {
+                      void fetchFilteredPosts(query, selectedCategory, nextTag, sortMode, 1, false);
+                    }
+                  }}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    selectedTag === tag.slug
+                      ? "bg-pink-600 text-white"
+                      : "bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-orange-400"
+                  }`}
+                >
+                  #{tag.name}
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {filtered.length === 0 ? (
+        {loadingList ? (
+          <GlassCard className="py-10 text-center text-sm text-[var(--text-muted)]">Loading articles...</GlassCard>
+        ) : filtered.length === 0 ? (
           <GlassCard className="space-y-3 py-10 text-center">
             <p className="text-sm font-semibold text-[var(--text-heading)]">
               {showSavedOnly ? "You have no saved articles yet." : "No articles match your current filter."}
@@ -277,15 +388,31 @@ export function BlogCatalogClient({
                     {post.cover_image && (
                       <img src={post.cover_image} alt={post.title} className="h-44 w-full rounded-xl object-cover" />
                     )}
-                    <span className="inline-block rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-400">
-                      {post.category?.name}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-block rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-400">
+                        {post.category?.name}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Toggle bookmark"
+                        onClick={(e) => void handleCardBookmark(e, post)}
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-white/10"
+                      >
+                        <Bookmark className={`h-4 w-4 ${post.is_bookmarked ? "fill-emerald-400 text-emerald-400" : ""}`} />
+                      </button>
+                    </div>
                     <h2 className="text-lg font-bold text-[var(--text-heading)]">{post.title}</h2>
                     <p className="line-clamp-3 text-sm text-[var(--text-muted)]">{post.excerpt}</p>
                   </div>
-                  <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
-                    <span>{post.reading_time_minutes} min read</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+                    <span>
+                      {post.reading_time_minutes} min
+                      {post.published_at ? ` • ${new Date(post.published_at).toLocaleDateString()}` : ""}
+                    </span>
                     <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" /> {post.view_count ?? 0}
+                      </span>
                       <span className="inline-flex items-center gap-1">
                         <ThumbsUp className="h-3.5 w-3.5" /> {post.like_count}
                       </span>
@@ -302,7 +429,11 @@ export function BlogCatalogClient({
 
         {!showSavedOnly && hasMore && (
           <div className="flex justify-center pt-2">
-            <GlossyButton variant="secondary" disabled={loadingMore} onClick={() => void handleLoadMore()}>
+            <GlossyButton
+              variant="secondary"
+              disabled={loadingMore}
+              onClick={() => void fetchFilteredPosts(query, selectedCategory, selectedTag, sortMode, page + 1, true)}
+            >
               {loadingMore ? "Loading More..." : "Load More Articles"}
             </GlossyButton>
           </div>

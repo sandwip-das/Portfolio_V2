@@ -55,6 +55,8 @@ class BlogCommentSerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
     like_count = serializers.SerializerMethodField()
     dislike_count = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+    user_reaction = serializers.SerializerMethodField()
 
     class Meta:
         model = BlogComment
@@ -65,16 +67,31 @@ class BlogCommentSerializer(serializers.ModelSerializer):
             'author_name',
             'content',
             'is_edited',
+            'is_owner',
+            'user_reaction',
             'created_at',
             'updated_at',
             'like_count',
             'dislike_count',
         ]
-        read_only_fields = ['id', 'post', 'author_name', 'is_edited', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'post', 'author_name', 'is_edited', 'is_owner', 'user_reaction', 'created_at', 'updated_at']
 
     def get_author_name(self, obj):
         full = f'{obj.user.first_name} {obj.user.last_name}'.strip()
         return full or obj.user.username
+
+    def get_is_owner(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.user_id == request.user.pk or request.user.is_superuser
+
+    def get_user_reaction(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return None
+        rxn = next((r for r in obj.reactions.all() if r.user_id == request.user.pk), None)
+        return rxn.reaction_type if rxn else None
 
     def get_like_count(self, obj):
         return obj.reactions.filter(reaction_type=BlogCommentReaction.ReactionType.LIKE).count()
@@ -95,6 +112,8 @@ class BlogPostSummarySerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
     like_count = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
+    view_count = serializers.SerializerMethodField()
+    is_bookmarked = serializers.SerializerMethodField()
 
     class Meta:
         model = BlogPost
@@ -113,6 +132,8 @@ class BlogPostSummarySerializer(serializers.ModelSerializer):
             'published_at',
             'like_count',
             'comment_count',
+            'view_count',
+            'is_bookmarked',
         ]
 
     def get_author_name(self, obj):
@@ -124,6 +145,18 @@ class BlogPostSummarySerializer(serializers.ModelSerializer):
 
     def get_comment_count(self, obj):
         return obj.comments.count()
+
+    def get_view_count(self, obj):
+        return obj.view_tracks.count()
+
+    def get_is_bookmarked(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+        bookmarked_ids = self.context.get('bookmarked_ids')
+        if bookmarked_ids is not None:
+            return obj.pk in bookmarked_ids
+        return obj.bookmarks.filter(user=request.user).exists()
 
 
 class BlogPostDetailSerializer(BlogPostSummarySerializer):

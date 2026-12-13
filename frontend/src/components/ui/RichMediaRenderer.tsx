@@ -5,6 +5,15 @@ import katex from "katex";
 import { Check, Copy, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PositionedImageDTO } from "@/lib/types";
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 function renderMathInHtml(htmlSegment: string): string {
   // Replace display math $$...$$ and inline $...$ safely using KaTeX
   let output = htmlSegment.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr: string) => {
@@ -27,6 +36,13 @@ function renderMathInHtml(htmlSegment: string): string {
   return output;
 }
 
+const SIZE_CLASSES: Record<string, string> = {
+  small: "max-w-xs",
+  medium: "max-w-lg",
+  large: "max-w-3xl",
+  full: "w-full",
+};
+
 function ImageGroupBlock({ images }: { images: PositionedImageDTO[] }) {
   const [carouselIdx, setCarouselIdx] = useState(0);
   if (!images.length) return null;
@@ -36,15 +52,17 @@ function ImageGroupBlock({ images }: { images: PositionedImageDTO[] }) {
 
   if (align === "carousel" && images.length > 1) {
     const active = images[carouselIdx % images.length];
+    const radius = active.rounded_corners === false ? "rounded-none" : "rounded-xl";
     return (
-      <figure className="my-5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+      <figure className={`my-5 overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 ${radius}`}>
         <div className="relative">
-          <img src={active.image} alt={active.alt_text || active.caption} className="max-h-96 w-full rounded-xl object-cover" />
+          <img src={active.image} alt={active.alt_text || active.caption} className={`max-h-96 w-full object-cover ${radius}`} />
           <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>{active.caption}</span>
             <div className="flex gap-2">
               <button
                 type="button"
+                aria-label="Previous image"
                 onClick={() => setCarouselIdx((i) => (i - 1 + images.length) % images.length)}
                 className="rounded-lg border border-[var(--border-subtle)] p-1.5"
               >
@@ -52,6 +70,7 @@ function ImageGroupBlock({ images }: { images: PositionedImageDTO[] }) {
               </button>
               <button
                 type="button"
+                aria-label="Next image"
                 onClick={() => setCarouselIdx((i) => (i + 1) % images.length)}
                 className="rounded-lg border border-[var(--border-subtle)] p-1.5"
               >
@@ -68,33 +87,41 @@ function ImageGroupBlock({ images }: { images: PositionedImageDTO[] }) {
     const cols = align === "grid_4col" ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2";
     return (
       <div className={`my-5 grid gap-3 ${cols}`}>
-        {images.map((img) => (
-          <figure key={img.id} className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
-            <img src={img.image} alt={img.alt_text || img.caption} className="h-48 w-full rounded-lg object-cover" />
-            {img.caption && <figcaption className="mt-1.5 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
-          </figure>
-        ))}
+        {images.map((img) => {
+          const radius = img.rounded_corners === false ? "rounded-none" : "rounded-xl";
+          return (
+            <figure key={img.id} className={`overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2 ${radius}`}>
+              <img src={img.image} alt={img.alt_text || img.caption} className={`h-48 w-full object-cover ${radius}`} />
+              {img.caption && <figcaption className="mt-1.5 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
+            </figure>
+          );
+        })}
       </div>
     );
   }
 
-  const floatClass =
-    align === "left_float"
-      ? "md:float-left md:mr-6 md:mb-4 md:w-2/5"
-      : align === "right_float"
-      ? "md:float-right md:ml-6 md:mb-4 md:w-2/5"
-      : align === "center"
-      ? "mx-auto max-w-2xl"
-      : "w-full";
-
   return (
     <div className="my-5 space-y-4">
-      {images.map((img) => (
-        <figure key={img.id} className={`${floatClass} overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2`}>
-          <img src={img.image} alt={img.alt_text || img.caption} className="w-full rounded-lg object-cover" />
-          {img.caption && <figcaption className="mt-2 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
-        </figure>
-      ))}
+      {images.map((img) => {
+        const sizeCls = SIZE_CLASSES[img.display_size] || "w-full";
+        const floatClass =
+          align === "left_float"
+            ? "md:float-left md:mr-6 md:mb-4 md:w-2/5"
+            : align === "right_float"
+            ? "md:float-right md:ml-6 md:mb-4 md:w-2/5"
+            : align === "center"
+            ? `mx-auto ${sizeCls}`
+            : align === "full_width"
+            ? "w-full"
+            : sizeCls;
+        const radius = img.rounded_corners === false ? "rounded-none" : "rounded-xl";
+        return (
+          <figure key={img.id} className={`${floatClass} overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2 ${radius}`}>
+            <img src={img.image} alt={img.alt_text || img.caption} className={`w-full object-cover ${radius}`} />
+            {img.caption && <figcaption className="mt-2 text-center text-xs italic text-[var(--text-muted)]">{img.caption}</figcaption>}
+          </figure>
+        );
+      })}
     </div>
   );
 }
@@ -111,7 +138,7 @@ export function CodeSnippetCard({ title, code }: { title?: string; code: string 
   return (
     <div className="my-4 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-2 text-xs text-[var(--text-muted)]">
-        <span className="font-semibold text-[var(--text-heading)]">{title || "Python Example"}</span>
+        <span className="font-semibold text-[var(--text-heading)]">{title || "Code Snippet"}</span>
         <button
           type="button"
           onClick={handleCopy}
@@ -137,21 +164,65 @@ function injectHeadingAnchors(htmlChunk: string, baseOffset: number): string {
   });
 }
 
+function renderChunkSegments(
+  htmlChunk: string,
+  enableMath: boolean,
+  isFirstWithDropCap: boolean,
+  paragraphSpacing?: string
+) {
+  const preRegex = /<pre[^>]*>\s*(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?\s*<\/pre>/gi;
+  const parts: Array<{ kind: "html" | "code"; value: string }> = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = preRegex.exec(htmlChunk)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ kind: "html", value: htmlChunk.slice(lastIndex, match.index) });
+    }
+    const rawCode = decodeHtmlEntities(match[1].replace(/<[^>]+>/g, ""));
+    parts.push({ kind: "code", value: rawCode.trim() });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < htmlChunk.length) {
+    parts.push({ kind: "html", value: htmlChunk.slice(lastIndex) });
+  }
+
+  return parts.map((part, pIdx) => {
+    if (part.kind === "code") {
+      return <CodeSnippetCard key={`code_${pIdx}`} code={part.value} />;
+    }
+    const processed = enableMath ? renderMathInHtml(part.value) : part.value;
+    return (
+      <div
+        key={`html_${pIdx}`}
+        style={paragraphSpacing ? { marginBottom: paragraphSpacing } : undefined}
+        className={
+          isFirstWithDropCap && pIdx === 0
+            ? "first-letter:float-left first-letter:mr-2 first-letter:text-4xl first-letter:font-bold first-letter:text-orange-500"
+            : ""
+        }
+        dangerouslySetInnerHTML={{ __html: processed }}
+      />
+    );
+  });
+}
+
 export function RichMediaRenderer({
   html,
   images = [],
   enableMath = true,
   enableDropCap = false,
   lineHeightClass = "",
+  paragraphSpacing = "",
 }: {
   html: string;
   images?: PositionedImageDTO[];
   enableMath?: boolean;
   enableDropCap?: boolean;
   lineHeightClass?: string;
+  paragraphSpacing?: string;
 }) {
   const paragraphs = useMemo(() => {
-    const raw = html.split(/(?<=<\/p>|<\/h2>|<\/h3>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+    const raw = html.split(/(?<=<\/p>|<\/h2>|<\/h3>|<\/pre>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
     return raw.length ? raw : [html];
   }, [html]);
 
@@ -171,15 +242,11 @@ export function RichMediaRenderer({
       {paragraphs.map((chunk, idx) => {
         const paraIndex = idx + 1;
         const anchored = injectHeadingAnchors(chunk, idx * 10);
-        const processed = enableMath ? renderMathInHtml(anchored) : anchored;
         const slotImages = imagesBySlot.get(paraIndex) || [];
 
         return (
           <React.Fragment key={paraIndex}>
-            <div
-              className={idx === 0 && enableDropCap ? "first-letter:float-left first-letter:mr-2 first-letter:text-4xl first-letter:font-bold first-letter:text-orange-500" : ""}
-              dangerouslySetInnerHTML={{ __html: processed }}
-            />
+            {renderChunkSegments(anchored, enableMath, idx === 0 && enableDropCap, paragraphSpacing)}
             {slotImages.length > 0 && <ImageGroupBlock images={slotImages} />}
           </React.Fragment>
         );

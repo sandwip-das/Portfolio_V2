@@ -187,6 +187,7 @@ export interface PositionedImageDTO {
     | "grid_4col"
     | "carousel";
   display_size: "small" | "medium" | "large" | "full";
+  rounded_corners?: boolean;
 }
 
 export interface BlogSiteSettings {
@@ -221,6 +222,8 @@ export interface BlogPostSummary {
   published_at: string | null;
   like_count: number;
   comment_count: number;
+  view_count?: number;
+  is_bookmarked?: boolean;
 }
 
 export interface LMSSiteSettings {
