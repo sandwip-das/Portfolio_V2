@@ -559,41 +559,47 @@ export function LMSCatalogClient({
           </div>
 
           {reviews.length > 0 ? (
-            <SliderCarousel autoPlayMs={4800}>
+            <SliderCarousel
+              autoPlayMs={4800}
+              itemClassName="w-[78%] max-w-[280px] shrink-0 snap-start sm:w-[265px] lg:w-[275px]"
+            >
               {reviews.map((rev) => (
-                <GlassCard key={rev.id} className="flex h-full flex-col justify-between space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 text-amber-400">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className={`h-4 w-4 ${i < rev.rating ? "fill-current" : "text-slate-600"}`} />
-                        ))}
-                      </div>
-                      <Quote className="h-4 w-4 text-emerald-400/60" />
-                    </div>
-                    <p className="text-sm italic leading-relaxed text-[var(--text-prose)]">
-                      &ldquo;{rev.comment}&rdquo;
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] pt-3">
+                <GlassCard
+                  key={rev.id}
+                  className="flex min-h-[350px] flex-col items-center justify-between p-5 text-center sm:min-h-[370px]"
+                >
+                  <div className="flex flex-col items-center space-y-2.5">
                     {rev.avatar_image ? (
                       <img
                         src={rev.avatar_image}
                         alt={rev.reviewer_name}
-                        className="h-10 w-10 rounded-full border border-[var(--border-subtle)] object-cover"
+                        className="h-14 w-14 rounded-full border-2 border-[var(--border-subtle)] object-cover"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-lg font-bold text-white">
                         {rev.reviewer_name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
+
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[var(--text-heading)]">{rev.reviewer_name}</p>
+                      <p className="truncate text-base font-bold text-[var(--text-heading)]">{rev.reviewer_name}</p>
                       <p className="truncate text-xs text-[var(--text-muted)]">
                         {[rev.profession, rev.location].filter(Boolean).join(" • ") || "Verified Learner"}
                       </p>
                     </div>
+
+                    <div className="flex items-center justify-center gap-1 text-amber-500">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star key={i} className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "opacity-30"}`} />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-1 flex-col justify-center border-t border-[var(--border-subtle)] pt-3">
+                    <Quote className="mx-auto mb-1.5 h-4 w-4 text-[var(--accent-emerald)] opacity-60" />
+                    <p className="line-clamp-6 text-xs italic leading-relaxed text-[var(--text-prose)] sm:text-sm">
+                      &ldquo;{rev.comment}&rdquo;
+                    </p>
                   </div>
                 </GlassCard>
               ))}

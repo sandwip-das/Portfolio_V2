@@ -7,10 +7,12 @@ export function SliderCarousel({
   children,
   title,
   autoPlayMs = 0,
+  itemClassName = "w-[88%] shrink-0 snap-start sm:w-[48%] lg:w-[32%]",
 }: {
   children: React.ReactNode[];
   title?: string;
   autoPlayMs?: number;
+  itemClassName?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
@@ -75,7 +77,7 @@ export function SliderCarousel({
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scrollbar-none"
       >
         {React.Children.map(children, (child, idx) => (
-          <div key={idx} className="w-[88%] shrink-0 snap-start sm:w-[48%] lg:w-[32%]">
+          <div key={idx} className={itemClassName}>
             {child}
           </div>
         ))}

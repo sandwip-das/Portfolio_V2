@@ -93,10 +93,10 @@ export function ThemeToggle({ scope }: { scope: ThemeScope }) {
       type="button"
       onClick={handleToggle}
       aria-label={`Switch to ${currentMode === "dark" ? "Light" : "Dark"} mode`}
-      className="flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] transition hover:border-orange-500"
+      title={`Switch to ${currentMode === "dark" ? "Light" : "Dark"} mode`}
+      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] transition hover:border-orange-500"
     >
-      {currentMode === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-700" />}
-      <span className="hidden sm:inline">{currentMode === "dark" ? "Light" : "Dark"}</span>
+      {currentMode === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-900" />}
     </button>
   );
 }

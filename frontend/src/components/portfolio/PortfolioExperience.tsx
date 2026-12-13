@@ -57,12 +57,12 @@ function SectionTitle({
 
   return (
     <div className="mb-4 text-center sm:mb-5">
-      <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+      <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
         {head}{" "}
         {tail && <span className="gradient-text">{tail}</span>}
       </h2>
       {subtitle && (
-        <p className="mx-auto mt-1 max-w-2xl text-xs leading-relaxed text-slate-100 sm:text-sm">{subtitle}</p>
+        <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">{subtitle}</p>
       )}
       <div className="mx-auto mt-2.5 h-1 w-20 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
     </div>
@@ -593,7 +593,7 @@ export function PortfolioExperience({
 
               {/* Hero Description in Bordered Glass Card */}
               {settings?.hero_description && (
-                <div className="max-w-2xl rounded-xl border border-white/15 bg-white/5 p-3.5 text-sm leading-relaxed text-white backdrop-blur-md sm:text-base">
+                <div className="max-w-2xl rounded-xl border border-white/15 bg-white/5 p-3.5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
                   {settings.hero_description}
                 </div>
               )}
@@ -719,7 +719,7 @@ export function PortfolioExperience({
                             </div>
                             <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
                             {acad.summary_text && (
-                              <p className="pt-0.5 text-xs leading-relaxed text-slate-100 sm:text-sm">{acad.summary_text}</p>
+                              <p className="pt-0.5 text-xs leading-relaxed text-slate-300 sm:text-sm">{acad.summary_text}</p>
                             )}
                           </div>
                         </div>
@@ -734,7 +734,7 @@ export function PortfolioExperience({
                   <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-400">
                     Background &amp; Mission
                   </h4>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-white sm:text-base">
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200 sm:text-base">
                     {settings?.about_description || "Passionate educator, researcher, and full-stack software engineer."}
                   </p>
                 </div>
@@ -771,7 +771,7 @@ export function PortfolioExperience({
 
                       <h3 className="text-lg font-bold text-white">{exp.designation}</h3>
                       <p className="mt-0.5 text-xs font-semibold text-orange-400">{exp.company_name}</p>
-                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-100 sm:text-sm">{exp.description}</p>
+                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-300 sm:text-sm">{exp.description}</p>
                     </div>
                   </div>
                 ))}
@@ -1030,7 +1030,7 @@ export function PortfolioExperience({
                       <h3 className="line-clamp-2 text-lg font-bold text-white transition-colors group-hover:text-rose-400">
                         {proj.title}
                       </h3>
-                      <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed text-slate-100 sm:text-sm">
+                      <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
                         {proj.description}
                       </p>
                       <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/15 pt-2.5">
@@ -1074,12 +1074,12 @@ export function PortfolioExperience({
                         <h3 className="text-lg font-bold text-white sm:text-xl">{svc.title}</h3>
                       </div>
 
-                      <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">{svc.short_summary}</p>
+                      <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">{svc.short_summary}</p>
 
                       {svc.features.length > 0 && (
                         <ul className="space-y-1.5 pt-1">
                           {svc.features.map((f) => (
-                            <li key={f.id} className="flex items-start gap-2 text-xs text-white sm:text-sm">
+                            <li key={f.id} className="flex items-start gap-2 text-xs text-slate-200 sm:text-sm">
                               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                               <span>{f.feature_text}</span>
                             </li>
@@ -1190,9 +1190,9 @@ export function PortfolioExperience({
                             <h3 className="text-base font-bold text-white transition group-hover:text-orange-400 sm:text-lg">
                               {post.title}
                             </h3>
-                            <p className="line-clamp-3 text-xs leading-relaxed text-slate-100">{post.excerpt}</p>
+                            <p className="line-clamp-3 text-xs leading-relaxed text-slate-300">{post.excerpt}</p>
                           </div>
-                          <div className="mt-2.5 flex items-center justify-between border-t border-white/12 pt-2.5 text-[11px] text-slate-200">
+                          <div className="mt-2.5 flex items-center justify-between border-t border-white/12 pt-2.5 text-[11px] text-slate-400">
                             <span className="inline-flex items-center gap-1.5">
                               <Clock className="h-3.5 w-3.5 text-orange-400" /> {post.reading_time_minutes} min read
                             </span>
@@ -1258,7 +1258,7 @@ export function PortfolioExperience({
                             </span>
                           </div>
                           <h4 className="mt-1.5 font-bold text-white">{course.title}</h4>
-                          <p className="mt-1 line-clamp-2 text-xs text-slate-100">{course.short_description}</p>
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
                         </div>
                       </div>
                     </a>
@@ -1302,7 +1302,7 @@ export function PortfolioExperience({
                   <h3 className="text-xl font-extrabold text-[#f43f5e] sm:text-2xl">
                     {settings?.contact_sub_heading || "Have a project, research collaboration, or consultation in mind?"}
                   </h3>
-                  <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">
+                  <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
                     {settings?.contact_text ||
                       "Feel free to reach out using the form. I respond directly to technical, consulting, and teaching inquiries."}
                   </p>
@@ -1393,41 +1393,46 @@ export function PortfolioExperience({
                 </a>
               </div>
 
-              <SliderCarousel autoPlayMs={4500}>
+              <SliderCarousel
+                autoPlayMs={4500}
+                itemClassName="w-[78%] max-w-[280px] shrink-0 snap-start sm:w-[265px] lg:w-[275px]"
+              >
                 {reviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="group relative flex h-full flex-col items-center rounded-xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-4 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1 hover:border-teal-400/45"
+                    className="group relative flex min-h-[350px] flex-col items-center justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-5 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1 hover:border-teal-400/45 sm:min-h-[370px]"
                   >
-                    {rev.avatar_image ? (
-                      <img
-                        src={rev.avatar_image}
-                        alt={rev.reviewer_name}
-                        className="mb-2 h-14 w-14 rounded-full border-2 border-white/20 object-cover shadow-lg"
-                      />
-                    ) : (
-                      <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-gradient-to-br from-teal-400 to-emerald-600 text-xl font-bold text-white shadow-lg">
-                        {rev.reviewer_name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-
-                    <h4 className="text-base font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
-                    <p className="mt-0.5 text-xs font-medium text-teal-300">
-                      {[rev.profession, rev.location].filter(Boolean).join(" | ")}
-                    </p>
-
-                    <div className="my-2 flex items-center gap-1 text-yellow-400">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
+                    <div className="flex flex-col items-center">
+                      {rev.avatar_image ? (
+                        <img
+                          src={rev.avatar_image}
+                          alt={rev.reviewer_name}
+                          className="mb-2.5 h-14 w-14 rounded-full border-2 border-white/20 object-cover shadow-lg"
                         />
-                      ))}
+                      ) : (
+                        <div className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-gradient-to-br from-teal-400 to-emerald-600 text-xl font-bold text-white shadow-lg">
+                          {rev.reviewer_name.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+
+                      <h4 className="text-base font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
+                      <p className="mt-0.5 text-xs font-medium text-teal-300">
+                        {[rev.profession, rev.location].filter(Boolean).join(" | ")}
+                      </p>
+
+                      <div className="my-2.5 flex items-center gap-1 text-yellow-400">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
+                          />
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="relative mt-auto pt-1">
-                      <Quote className="mx-auto mb-1 h-4 w-4 text-teal-300/50" />
-                      <p className="line-clamp-5 text-xs italic leading-relaxed text-white sm:text-sm">
+                    <div className="relative flex flex-1 flex-col justify-center border-t border-white/10 pt-3">
+                      <Quote className="mx-auto mb-1.5 h-4 w-4 text-teal-300/50" />
+                      <p className="line-clamp-6 text-xs italic leading-relaxed text-slate-200 sm:text-sm">
                         &ldquo;{rev.comment}&rdquo;
                       </p>
                     </div>

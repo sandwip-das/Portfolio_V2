@@ -8,8 +8,8 @@
   --surface-subtle: #1a2233;
   --border-subtle: rgba(255, 255, 255, 0.14);
   --text-heading: #ffffff;
-  --text-prose: #f8fafc;
-  --text-muted: #cbd5e1;
+  --text-prose: #e2e8f0;
+  --text-muted: #94a3b8;
   --accent-primary: #f97316;
   --accent-secondary: #ec4899;
   --lms-green: #10b981;
@@ -28,18 +28,18 @@
   --surface-card: #ffffff;
   --surface-subtle: #e2e8f0;
   --border-subtle: #cbd5e1;
-  --text-heading: #0f172a;
-  --text-prose: #1e293b;
-  --text-muted: #475569;
-  --accent-primary: #c2410c;
-  --accent-secondary: #be185d;
-  --lms-green: #047857;
-  --accent-orange: #c2410c;
-  --accent-emerald: #047857;
-  --accent-pink: #be185d;
-  --accent-amber: #b45309;
-  --accent-rose: #be123c;
-  --accent-cyan: #0e7490;
+  --text-heading: #000000;
+  --text-prose: #090b10;
+  --text-muted: #1f2937;
+  --accent-primary: #9a3412;
+  --accent-secondary: #9d174d;
+  --lms-green: #065f46;
+  --accent-orange: #9a3412;
+  --accent-emerald: #065f46;
+  --accent-pink: #9d174d;
+  --accent-amber: #92400e;
+  --accent-rose: #9f1239;
+  --accent-cyan: #155e75;
   --input-bg: #ffffff;
   --sheen-top: #ffffff;
 }
@@ -131,6 +131,44 @@ code, pre, .font-mono {
 
 [data-theme="light"] .glass-surface {
   box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+}
+
+/* Light-mode deep accent & crisp black text enforcement outside dark code blocks */
+[data-theme="light"] .text-orange-400:not(pre *),
+[data-theme="light"] .text-orange-300:not(pre *) {
+  color: #9a3412;
+}
+
+[data-theme="light"] .text-emerald-400:not(pre *),
+[data-theme="light"] .text-emerald-300:not(pre *),
+[data-theme="light"] .text-emerald-500:not(pre *) {
+  color: #065f46;
+}
+
+[data-theme="light"] .text-pink-400:not(pre *),
+[data-theme="light"] .text-pink-300:not(pre *) {
+  color: #9d174d;
+}
+
+[data-theme="light"] .text-amber-400:not(pre *):not(button *),
+[data-theme="light"] .text-amber-300:not(pre *):not(button *) {
+  color: #92400e;
+}
+
+[data-theme="light"] .text-sky-400:not(pre *),
+[data-theme="light"] .text-cyan-400:not(pre *),
+[data-theme="light"] .text-teal-400:not(pre *) {
+  color: #155e75;
+}
+
+[data-theme="light"] .text-rose-400:not(pre *),
+[data-theme="light"] .text-rose-300:not(pre *) {
+  color: #9f1239;
+}
+
+[data-theme="light"] .text-slate-300:not(pre *),
+[data-theme="light"] .text-slate-400:not(pre *) {
+  color: #1f2937;
 }
 
 .text-white {
