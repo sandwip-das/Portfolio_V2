@@ -56,15 +56,15 @@ function SectionTitle({
   const tail = accentWord ?? (words.length > 1 ? words[words.length - 1] : "");
 
   return (
-    <div className="mb-10 text-center">
-      <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+    <div className="mb-6 text-center sm:mb-7">
+      <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
         {head}{" "}
         {tail && <span className="gradient-text">{tail}</span>}
       </h2>
       {subtitle && (
-        <p className="mx-auto mt-2 max-w-2xl text-sm italic text-slate-300 sm:text-base">{subtitle}</p>
+        <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">{subtitle}</p>
       )}
-      <div className="mx-auto mt-3.5 h-1 w-24 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
+      <div className="mx-auto mt-3 h-1 w-20 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
     </div>
   );
 }
@@ -300,7 +300,7 @@ export function PortfolioExperience({
       body: JSON.stringify({ visited_path: "/", browsing_source: document.referrer || "" }),
     });
 
-    const sectionIds = ["home", "about", "experience", "expertise", "projects", "services", "blog-preview", "contact", "reviews"];
+    const sectionIds = ["home", "about", "experience", "expertise", "projects", "services", "blog-preview", "lms-preview", "contact", "reviews"];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -478,7 +478,7 @@ export function PortfolioExperience({
                     href={href}
                     target={item.open_in_new_tab ? "_blank" : undefined}
                     rel={item.open_in_new_tab ? "noopener noreferrer" : undefined}
-                    className={`relative inline-flex items-center py-1 text-base font-semibold transition-colors ${
+                    className={`relative inline-flex items-center py-1 text-[15px] font-medium transition-colors ${
                       isActive ? "text-orange-400" : "text-slate-200 hover:text-orange-400"
                     }`}
                   >
@@ -539,8 +539,8 @@ export function PortfolioExperience({
       )}
 
       <main>
-        {/* 1. HOME / HERO SECTION — Parity with E:\Deployment\Portfolio\templates\partials\sections\_home.html */}
-        <section id="home" className="portfolio-section-band relative overflow-hidden py-14 sm:py-20">
+        {/* 1. HOME / HERO SECTION */}
+        <section id="home" className="portfolio-section-band relative overflow-hidden py-10 sm:py-12">
           {settings?.hero_bg_image && (
             <img
               src={settings.hero_bg_image}
@@ -552,7 +552,7 @@ export function PortfolioExperience({
           <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
 
-          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-10 px-[32px] sm:px-[36px] md:grid-cols-12">
+          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-8 px-[32px] sm:px-[36px] md:grid-cols-12">
             {/* Left Intro Column */}
             <div className="order-2 space-y-6 md:order-1 md:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
@@ -650,14 +650,17 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 2. ABOUT ME — 2-column layout matching _about.html */}
-        <section id="about" className="portfolio-dark-band py-16">
+        {/* 2. ABOUT ME — 2-column compact layout */}
+        <section id="about" className="portfolio-dark-band py-10 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
-            <SectionTitle title={settings?.about_title || "About Me"} />
+            <SectionTitle
+              title={settings?.about_title || "About Me"}
+              subtitle={settings?.about_who_am_i || "Academic journey, engineering foundation, and research focus."}
+            />
 
-            <div className="grid gap-10 lg:grid-cols-12">
-              <div className="space-y-5 lg:col-span-6">
-                <h3 className="text-2xl font-bold text-white sm:text-3xl">
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-6">
+                <h3 className="text-lg font-semibold text-white sm:text-xl">
                   {settings?.about_who_am_i || "Who am I?"}
                 </h3>
                 {(bootstrap?.academic_backgrounds.length ?? 0) > 0 && (
@@ -720,13 +723,16 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 3. MY EXPERIENCE — 3-col cards with white logo box & duration pill matching _experience.html */}
+        {/* 3. MY EXPERIENCE */}
         {(bootstrap?.experiences.length ?? 0) > 0 && (
-          <section id="experience" className="portfolio-section-band py-16">
+          <section id="experience" className="portfolio-section-band py-10 sm:py-12">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
-              <SectionTitle title={settings?.experience_section_title || "My Experience"} />
+              <SectionTitle
+                title={settings?.experience_section_title || "My Experience"}
+                subtitle="Professional software roles, research engagements, and technical leadership."
+              />
 
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {bootstrap!.experiences.map((exp) => (
                   <div key={exp.id} className="portfolio-glass-card flex flex-col justify-between rounded-2xl p-6">
                     <div>
@@ -754,13 +760,19 @@ export function PortfolioExperience({
           </section>
         )}
 
-        {/* 4. MY EXPERTISE — Trainings/Certifications + Technical Skills & Skill Cards matching _skills.html */}
-        <section id="expertise" className="portfolio-dark-band relative pb-20 pt-16">
-          <div className="mx-auto w-full max-w-[1440px] space-y-12 px-[32px] sm:px-[36px]">
-            <SectionTitle title={settings?.technical_skills_title || "My Expertise"} />
+        {/* 4. MY EXPERTISE */}
+        <section id="expertise" className="portfolio-dark-band relative py-10 sm:py-12">
+          <div className="mx-auto w-full max-w-[1440px] space-y-6 px-[32px] sm:px-[36px]">
+            <SectionTitle
+              title={settings?.technical_skills_title || "My Expertise"}
+              subtitle={
+                settings?.technical_skills_description ||
+                "Verified trainings, global certifications, and scientific computing stack."
+              }
+            />
 
             {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
-              <div className="grid gap-8 lg:grid-cols-2">
+              <div className="grid gap-5 lg:grid-cols-2">
                 {/* Professional Trainings */}
                 <div className="portfolio-glass-card rounded-2xl p-6">
                   <h3 className="mb-5 text-xl font-bold text-white">
@@ -864,17 +876,12 @@ export function PortfolioExperience({
             )}
 
             {/* Row 2: Technical Skills Categories + Skill Cards */}
-            <div className="grid gap-8 lg:grid-cols-12">
-              <div className="space-y-5 lg:col-span-6">
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-6">
                 <div>
-                  <h3 className="text-2xl font-bold text-white">
+                  <h3 className="text-lg font-semibold text-white sm:text-xl">
                     Technical <span className="text-orange-400">Skills</span>
                   </h3>
-                  {settings?.technical_skills_description && (
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                      {settings.technical_skills_description}
-                    </p>
-                  )}
                 </div>
 
                 <div className="portfolio-glass-card space-y-5 rounded-2xl p-6">
@@ -938,13 +945,13 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 5. FEATURED PROJECTS — _project_card.html style with hover overlay */}
+        {/* 5. FEATURED PROJECTS */}
         {(bootstrap?.projects.length ?? 0) > 0 && (
-          <section id="projects" className="portfolio-section-band py-16">
+          <section id="projects" className="portfolio-section-band py-10 sm:py-12">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={settings?.projects_section_title || "Featured Projects"}
-                subtitle={settings?.projects_description}
+                subtitle={settings?.projects_description || "Selected software architectures, research tools, and web platforms."}
               />
 
               <SliderCarousel>
@@ -1024,16 +1031,16 @@ export function PortfolioExperience({
           </section>
         )}
 
-        {/* 6. MY SERVICES — 2-col rose icon badge cards matching _service.html */}
+        {/* 6. MY SERVICES */}
         {(bootstrap?.services.length ?? 0) > 0 && (
-          <section id="services" className="portfolio-dark-band py-16">
+          <section id="services" className="portfolio-dark-band py-10 sm:py-12">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={settings?.services_section_title || "My Services"}
-                subtitle={settings?.services_description}
+                subtitle={settings?.services_description || "Technical consulting, system design, and computational Python advisory."}
               />
 
-              <div className="grid gap-8 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2">
                 {bootstrap!.services.map((svc) => (
                   <div
                     key={svc.id}
@@ -1073,15 +1080,13 @@ export function PortfolioExperience({
           </section>
         )}
 
-        {/* 7. MY BLOG & LEARN WITH SANDWIP PREVIEW BAND */}
-        <section id="blog-preview" className="portfolio-section-band py-16">
-          <div className="mx-auto w-full max-w-[1440px] space-y-14 px-[32px] sm:px-[36px]">
-            {/* Blog Showcase matching _blog.html */}
-            <div className="space-y-6">
-              <SectionTitle
-                title={resolveBlogTitle(settings?.blog_preview_title)}
-                subtitle={settings?.blog_preview_description}
-              />
+        {/* 7. MY BLOG PREVIEW */}
+        <section id="blog-preview" className="portfolio-section-band py-10 sm:py-12">
+          <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+            <SectionTitle
+              title={resolveBlogTitle(settings?.blog_preview_title)}
+              subtitle={settings?.blog_preview_description || "Engineering essays, mathematical walkthroughs, and applied research notes."}
+            />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="relative w-full max-w-sm">
@@ -1134,7 +1139,7 @@ export function PortfolioExperience({
               </div>
 
               {paginatedBlogPosts.length > 0 ? (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                   {paginatedBlogPosts.map((post) => (
                     <a
                       key={post.id}
@@ -1190,27 +1195,31 @@ export function PortfolioExperience({
                   No blog articles match &ldquo;{blogSearch}&rdquo;.
                 </p>
               )}
+          </div>
+        </section>
+
+        {/* 8. LEARN WITH SANDWIP — Same centered SectionTitle & subtitle style */}
+        <section id="lms-preview" className="portfolio-dark-band py-10 sm:py-12">
+          <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+            <SectionTitle
+              title={resolveLMSTitle(settings?.lms_preview_title)}
+              subtitle={
+                settings?.lms_preview_description ||
+                "Structured Python, Data Science, and Computational Physics curriculum with live code execution."
+              }
+            />
+
+            <div className="flex justify-end">
+              <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
+                <GlossyButton variant="emerald">
+                  <GraduationCap className="h-4 w-4" />
+                  <span>{settings?.lms_preview_cta_text || "Open Learning Portal"}</span>
+                </GlossyButton>
+              </a>
             </div>
 
-            {/* Compact LMS Preview & Python Sandbox Teaser */}
-            <div className="portfolio-glass-card rounded-3xl p-6 sm:p-8">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-2xl font-bold text-white sm:text-3xl">
-                    {resolveLMSTitle(settings?.lms_preview_title)}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-300">{settings?.lms_preview_description}</p>
-                </div>
-                <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
-                  <GlossyButton variant="emerald">
-                    <GraduationCap className="h-4 w-4" />
-                    <span>{settings?.lms_preview_cta_text || "Open Learning Portal"}</span>
-                  </GlossyButton>
-                </a>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
                   {lmsCourses.slice(0, 4).map((course) => (
                     <a
                       key={course.id}
@@ -1255,16 +1264,18 @@ export function PortfolioExperience({
                   <pre className="rounded-xl bg-black/50 p-3 font-mono text-xs text-emerald-300">{teaserOut}</pre>
                 </div>
               </div>
-            </div>
           </div>
         </section>
 
-        {/* 8. LET'S CONTACT! — Original 2-Div layout with Left Animated Contact Icon (_contact.html) */}
-        <section id="contact" className="portfolio-dark-band py-16">
+        {/* 9. LET'S CONTACT! */}
+        <section id="contact" className="portfolio-section-band py-10 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
-            <SectionTitle title={settings?.contact_heading || "Let's Contact!"} />
+            <SectionTitle
+              title={settings?.contact_heading || "Let's Contact!"}
+              subtitle={settings?.contact_sub_heading || "Reach out for collaborations, consulting, or technical inquiries."}
+            />
 
-            <div className="flex flex-col gap-10 lg:flex-row lg:items-stretch">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
               {/* Left Div: Highlight Subheading + Text + Prominent Contact Icon */}
               <div className="portfolio-glass-card flex flex-1 flex-col justify-between rounded-3xl p-7 sm:p-9">
                 <div className="space-y-3">
@@ -1339,19 +1350,18 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 9. LEARNERS' REVIEW — Read-Only Showcase on Portfolio (Review Creation lives exclusively in LMS) */}
+        {/* 10. LEARNERS' REVIEW — Same centered SectionTitle & subtitle style */}
         {reviews.length > 0 && (
-          <section id="reviews" className="portfolio-section-band border-t border-white/10 py-14">
-            <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
-                    {learnersReviewTitle}
-                  </h2>
-                  <div className="mt-3 h-1 w-24 rounded-full bg-gradient-to-r from-teal-400 to-emerald-500" />
-                </div>
+          <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-10 sm:py-12">
+            <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+              <SectionTitle
+                title={learnersReviewTitle}
+                subtitle="Feedback from learners studying Python, Data Science, and Computational Physics."
+              />
+
+              <div className="flex justify-center">
                 <a href={lmsUrl("#learners-review")} target="_blank" rel="noopener noreferrer">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-4 py-2 text-xs font-semibold text-teal-300 transition hover:bg-teal-500/20">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-4 py-1.5 text-xs font-semibold text-teal-300 transition hover:bg-teal-500/20">
                     <GraduationCap className="h-4 w-4" />
                     <span>Verified LMS Learner Feedback</span>
                   </span>
