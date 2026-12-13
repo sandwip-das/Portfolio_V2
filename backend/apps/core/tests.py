@@ -559,3 +559,22 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(proj_resp.status_code, status.HTTP_201_CREATED)
         proj = Project.objects.get(slug='inline-upload-project')
         self.assertEqual(proj.gallery_images.count(), 1)
+
+    def test_stale_jwt_cookie_does_not_block_login_or_public_endpoints(self):
+        self.client.cookies[settings.SIMPLE_JWT.get('AUTH_COOKIE', 'pv2_access')] = 'expired.invalid.jwt'
+        bootstrap_resp = self.client.get('/api/v1/core/bootstrap/')
+        self.assertEqual(bootstrap_resp.status_code, status.HTTP_200_OK)
+
+        login_resp = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': 'sandwip', 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(login_resp.json()['user']['username'], 'sandwip')
+
+        # Protected endpoints still reject stale invalid cookies with 401
+        self.client.cookies.clear()
+        self.client.cookies[settings.SIMPLE_JWT.get('AUTH_COOKIE', 'pv2_access')] = 'expired.invalid.jwt'
+        me_resp = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(me_resp.status_code, status.HTTP_401_UNAUTHORIZED)

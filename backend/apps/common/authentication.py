@@ -9,6 +9,7 @@ from django.db.models import Q
 from rest_framework import exceptions
 from rest_framework.authentication import CSRFCheck
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
@@ -66,10 +67,16 @@ class CookieJWTAuthentication(JWTAuthentication):
         if not raw_token:
             return None
 
-        validated_token = self.get_validated_token(raw_token)
+        try:
+            validated_token = self.get_validated_token(raw_token)
+            user = self.get_user(validated_token)
+        except (TokenError, InvalidToken, exceptions.AuthenticationFailed):
+            # Ignore stale/expired HttpOnly cookie so public & login routes do not get locked in 401
+            return None
+
         if request.method not in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
             _enforce_csrf(request)
-        return self.get_user(validated_token), validated_token
+        return user, validated_token
 
 
 def _cookie_kwargs() -> dict:

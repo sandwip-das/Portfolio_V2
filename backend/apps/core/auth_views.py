@@ -52,6 +52,7 @@ def _generate_six_digit_otp() -> str:
 class CSRFCookieView(APIView):
     """Issues a fresh CSRF cookie for Next.js frontend form and cookie mutations."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request):
@@ -62,6 +63,7 @@ class CSRFCookieView(APIView):
 class RegisterView(APIView):
     """Step 1 of signup: stages user data and emails a 5-minute 6-digit OTP."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [AuthRateThrottle]
 
@@ -106,6 +108,7 @@ class RegisterView(APIView):
 class VerifyOTPView(APIView):
     """Verifies signup OTP, creates active user + profile, and sets HttpOnly JWT cookies."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPRateThrottle]
 
@@ -163,6 +166,7 @@ class VerifyOTPView(APIView):
 class ResendOTPView(APIView):
     """Rotates and resends a fresh 6-digit signup OTP."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPRateThrottle]
 
@@ -194,6 +198,7 @@ class ResendOTPView(APIView):
 class LoginView(APIView):
     """Authenticates regular users/learners and sets HttpOnly JWT cookies."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [AuthRateThrottle]
 
@@ -219,6 +224,7 @@ class LoginView(APIView):
 class RefreshTokenView(APIView):
     """Rotates refresh token stored in HttpOnly cookie and blacklists the consumed token."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [AuthRateThrottle]
 
@@ -251,6 +257,7 @@ class RefreshTokenView(APIView):
 class LogoutView(APIView):
     """Blacklists refresh token and clears HttpOnly JWT cookies."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -274,6 +281,7 @@ class LogoutView(APIView):
 class PasswordResetRequestView(APIView):
     """Dispatches a 5-minute 6-digit OTP for password recovery without revealing email existence."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPRateThrottle]
 
@@ -305,6 +313,7 @@ class PasswordResetRequestView(APIView):
 class PasswordResetConfirmView(APIView):
     """Validates OTP and sets the user's new password."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPRateThrottle]
 
@@ -332,6 +341,7 @@ class OAuthExchangeView(APIView):
     matching HttpOnly JWT cookies without creating privileged roles.
     """
 
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [AuthRateThrottle]
 
@@ -423,6 +433,7 @@ class OAuthExchangeView(APIView):
 class OAuthConfigView(APIView):
     """Public OAuth capability check exposing only non-secret client IDs."""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request):

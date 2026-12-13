@@ -16,7 +16,25 @@ export function getServerApiBaseUrl(): string {
 }
 
 export function getClientApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+  const raw = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(raw);
+      const currentHost = window.location.hostname;
+      // Keep local cookie site aligned between 127.0.0.1 and localhost
+      if (currentHost === "127.0.0.1" && parsed.hostname === "localhost") {
+        parsed.hostname = "127.0.0.1";
+        return parsed.toString().replace(/\/$/, "");
+      }
+      if (currentHost === "localhost" && parsed.hostname === "127.0.0.1") {
+        parsed.hostname = "localhost";
+        return parsed.toString().replace(/\/$/, "");
+      }
+    } catch {
+      // Fallback cleanly to configured base URL
+    }
+  }
+  return raw;
 }
 
 function readCookie(name: string): string {
@@ -25,21 +43,40 @@ function readCookie(name: string): string {
   return match ? decodeURIComponent(match[2]) : "";
 }
 
-export async function ensureCsrfToken(): Promise<string> {
-  const existing = readCookie("csrftoken");
-  if (existing) return existing;
+let cachedCsrfToken = "";
+
+export async function ensureCsrfToken(forceRefresh = false): Promise<string> {
+  if (!forceRefresh) {
+    const existing = readCookie("csrftoken") || cachedCsrfToken;
+    if (existing) return existing;
+  }
   try {
     const res = await fetch(`${getClientApiBaseUrl()}/api/v1/auth/csrf/`, {
       credentials: "include",
     });
     if (res.ok) {
       const data = (await res.json()) as { csrfToken?: string };
-      return data.csrfToken || readCookie("csrftoken");
+      cachedCsrfToken = data.csrfToken || readCookie("csrftoken");
+      return cachedCsrfToken;
     }
   } catch {
     // Ignore transient network errors
   }
   return "";
+}
+
+async function tryRefreshSession(): Promise<boolean> {
+  try {
+    const csrf = await ensureCsrfToken();
+    const res = await fetch(`${getClientApiBaseUrl()}/api/v1/auth/refresh/`, {
+      method: "POST",
+      credentials: "include",
+      headers: csrf ? { "X-CSRFToken": csrf } : undefined,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function apiRequest<T>(
@@ -50,21 +87,44 @@ export async function apiRequest<T>(
   const url = rawUrl ? path : `${getClientApiBaseUrl()}${path}`;
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
 
-  const headers = new Headers(customHeaders);
-  if (!headers.has("Content-Type") && !(rest.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
-  }
-  if (isMutation) {
-    const csrf = await ensureCsrfToken();
-    if (csrf) headers.set("X-CSRFToken", csrf);
+  const execute = async (forceFreshCsrf = false) => {
+    const headers = new Headers(customHeaders);
+    if (!headers.has("Content-Type") && !(rest.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+    }
+    if (isMutation) {
+      const csrf = await ensureCsrfToken(forceFreshCsrf);
+      if (csrf) headers.set("X-CSRFToken", csrf);
+    }
+
+    return fetch(url, {
+      method,
+      credentials: "include",
+      headers,
+      ...rest,
+    });
+  };
+
+  let res = await execute(false);
+
+  // Retry once if CSRF cookie rotated/missing on mutation
+  if (res.status === 403 && isMutation && !rawUrl) {
+    res = await execute(true);
   }
 
-  const res = await fetch(url, {
-    method,
-    credentials: "include",
-    headers,
-    ...rest,
-  });
+  // Silently refresh expired access JWT when pv2_refresh is still valid
+  const isAuthBypass =
+    path.startsWith("/api/v1/auth/login/") ||
+    path.startsWith("/api/v1/auth/register/") ||
+    path.startsWith("/api/v1/auth/refresh/") ||
+    path.startsWith("/api/v1/auth/verify-otp/") ||
+    path.startsWith("/api/v1/auth/logout/");
+  if (res.status === 401 && !rawUrl && !isAuthBypass) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      res = await execute(false);
+    }
+  }
 
   if (res.status === 204) {
     return { ok: true, status: 204, data: {} as T };
