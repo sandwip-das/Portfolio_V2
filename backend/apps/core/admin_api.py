@@ -21,7 +21,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import router, transaction
-from django.db.models import ForeignKey, ImageField, ManyToManyField, Q
+from django.db.models import FileField, ForeignKey, ImageField, ManyToManyField, Q
 from django.db.models.fields.files import FieldFile
 from django.http import HttpResponse
 from django.middleware.csrf import get_token
@@ -33,6 +33,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.admin_mixins import APP_MODEL_ORDERS, SingletonAdminMixin, log_admin_action
+from apps.common.validators import validate_document_file, validate_image_file
 from apps.common.authentication import set_jwt_cookies
 from apps.common.email_utils import dispatch_email
 from apps.common.models import SingletonModel
@@ -225,7 +226,15 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
         if not getattr(field, 'editable', True):
             continue
         if field.name in files:
-            setattr(instance, field.name, files[field.name])
+            uploaded = files[field.name]
+            try:
+                if isinstance(field, ImageField):
+                    validate_image_file(uploaded)
+                elif isinstance(field, FileField):
+                    validate_document_file(uploaded)
+            except ValidationError as exc:
+                raise ValidationError({field.name: exc.messages})
+            setattr(instance, field.name, uploaded)
             continue
         if field.name not in data:
             continue
