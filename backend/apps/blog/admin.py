@@ -8,6 +8,7 @@ from .models import (
     BlogBookmark,
     BlogCategory,
     BlogComment,
+    BlogCommentReaction,
     BlogPost,
     BlogPostImage,
     BlogPostTag,
@@ -25,8 +26,9 @@ BLOG_MODEL_ORDER = {
     'BlogPostImage': 5,
     'BlogComment': 6,
     'BlogReaction': 7,
-    'BlogBookmark': 8,
-    'BlogViewTrack': 9,
+    'BlogCommentReaction': 8,
+    'BlogBookmark': 9,
+    'BlogViewTrack': 10,
 }
 register_app_model_order('blog', BLOG_MODEL_ORDER)
 
@@ -123,6 +125,12 @@ class BlogCommentAdmin(admin.ModelAdmin):
 @admin.register(BlogReaction)
 class BlogReactionAdmin(admin.ModelAdmin):
     list_display = ('post', 'user', 'reaction_type', 'created_at')
+    list_filter = ('reaction_type',)
+
+
+@admin.register(BlogCommentReaction)
+class BlogCommentReactionAdmin(admin.ModelAdmin):
+    list_display = ('comment', 'user', 'reaction_type', 'created_at')
     list_filter = ('reaction_type',)
 
 

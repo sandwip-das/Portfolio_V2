@@ -7,10 +7,13 @@ import {
   Bookmark,
   BookOpen,
   Edit3,
+  Eye,
   List,
   Lock,
   LogOut,
   MessageSquare,
+  Printer,
+  Share2,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -20,8 +23,21 @@ import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
-import type { BlogSiteSettings, PositionedImageDTO } from "@/lib/types";
+import type { BlogPostSummary, BlogSiteSettings, PositionedImageDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
+
+export interface BlogCommentItem {
+  id: number;
+  parent: number | null;
+  author_name: string;
+  content: string;
+  is_edited?: boolean;
+  is_owner?: boolean;
+  user_reaction?: "like" | "dislike" | null;
+  created_at: string;
+  like_count: number;
+  dislike_count: number;
+}
 
 export interface BlogArticlePayload {
   id: number;
@@ -31,6 +47,8 @@ export interface BlogArticlePayload {
   excerpt: string;
   author_name: string;
   reading_time_minutes: number;
+  view_count?: number;
+  published_at?: string | null;
   category?: { id: number; name: string; slug: string } | null;
   tags?: Array<{ id: number; name: string; slug: string }>;
   is_gated: boolean;
@@ -40,6 +58,8 @@ export interface BlogArticlePayload {
   content?: string;
   reading_width?: "narrow" | "standard" | "wide";
   line_height_preset?: "compact" | "comfortable" | "relaxed";
+  paragraph_spacing?: string;
+  target_lines_per_paragraph?: number;
   show_table_of_contents?: boolean;
   enable_drop_cap?: boolean;
   positioned_images?: PositionedImageDTO[];
@@ -47,16 +67,118 @@ export interface BlogArticlePayload {
   dislike_count?: number;
   user_reaction?: "like" | "dislike" | null;
   is_bookmarked?: boolean;
-  comments?: Array<{
-    id: number;
-    parent: number | null;
-    author_name: string;
-    content: string;
-    is_edited?: boolean;
-    created_at: string;
-    like_count: number;
-    dislike_count: number;
-  }>;
+  comments?: BlogCommentItem[];
+  related_posts?: BlogPostSummary[];
+}
+
+function CommentBranch({
+  comment,
+  childrenMap,
+  depth,
+  editingCommentId,
+  editingText,
+  setEditingText,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onDelete,
+  onReact,
+  onReply,
+}: {
+  comment: BlogCommentItem;
+  childrenMap: Map<number, BlogCommentItem[]>;
+  depth: number;
+  editingCommentId: number | null;
+  editingText: string;
+  setEditingText: (val: string) => void;
+  onStartEdit: (c: BlogCommentItem) => void;
+  onCancelEdit: () => void;
+  onSaveEdit: (id: number) => void;
+  onDelete: (id: number) => void;
+  onReact: (id: number, reaction: "like" | "dislike") => void;
+  onReply: (id: number) => void;
+}) {
+  const replies = childrenMap.get(comment.id) || [];
+  const indentStyle = depth > 0 ? { marginLeft: `${Math.min(depth, 4) * 1.25}rem` } : undefined;
+
+  return (
+    <div className="space-y-2.5" style={indentStyle}>
+      <GlassCard className={`p-4 ${depth > 0 ? "border-l-2 border-l-orange-500" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <span className="font-semibold text-[var(--text-heading)]">
+            {comment.author_name} {comment.is_edited && <span className="text-[10px] opacity-75">(edited)</span>}
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onReact(comment.id, "like")}
+              className={`inline-flex items-center gap-1 ${
+                comment.user_reaction === "like" ? "font-bold text-orange-400" : "hover:text-orange-400"
+              }`}
+            >
+              <ThumbsUp className="h-3 w-3" /> {comment.like_count}
+            </button>
+            <button
+              type="button"
+              onClick={() => onReact(comment.id, "dislike")}
+              className={`inline-flex items-center gap-1 ${
+                comment.user_reaction === "dislike" ? "font-bold text-rose-400" : "hover:text-rose-400"
+              }`}
+            >
+              <ThumbsDown className="h-3 w-3" /> {comment.dislike_count}
+            </button>
+            <button type="button" onClick={() => onReply(comment.id)} className="hover:text-orange-400">
+              Reply
+            </button>
+            {comment.is_owner && (
+              <>
+                <button type="button" onClick={() => onStartEdit(comment)} className="hover:text-orange-400">
+                  <Edit3 className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={() => onDelete(comment.id)} className="hover:text-rose-400">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {editingCommentId === comment.id ? (
+          <div className="mt-2 space-y-2">
+            <GlossyTextarea rows={2} value={editingText} onChange={(e) => setEditingText(e.target.value)} />
+            <div className="flex gap-2">
+              <GlossyButton type="button" onClick={() => onSaveEdit(comment.id)} className="min-h-[34px] px-3 py-1 text-xs">
+                Save
+              </GlossyButton>
+              <GlossyButton type="button" variant="secondary" onClick={onCancelEdit} className="min-h-[34px] px-3 py-1 text-xs">
+                Cancel
+              </GlossyButton>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--text-prose)]">{comment.content}</p>
+        )}
+      </GlassCard>
+
+      {replies.map((child) => (
+        <CommentBranch
+          key={child.id}
+          comment={child}
+          childrenMap={childrenMap}
+          depth={depth + 1}
+          editingCommentId={editingCommentId}
+          editingText={editingText}
+          setEditingText={setEditingText}
+          onStartEdit={onStartEdit}
+          onCancelEdit={onCancelEdit}
+          onSaveEdit={onSaveEdit}
+          onDelete={onDelete}
+          onReact={onReact}
+          onReply={onReply}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function BlogReaderClient({
@@ -110,7 +232,7 @@ export function BlogReaderClient({
 
   const tocItems = useMemo(() => {
     if (!article?.content) return [];
-    const chunks = article.content.split(/(?<=<\/p>|<\/h2>|<\/h3>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+    const chunks = article.content.split(/(?<=<\/p>|<\/h2>|<\/h3>|<\/pre>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
     const items: Array<{ id: string; text: string; level: string }> = [];
     chunks.forEach((chunk, idx) => {
       let localCount = idx * 10;
@@ -129,27 +251,20 @@ export function BlogReaderClient({
     return items;
   }, [article?.content]);
 
-  const threadedComments = useMemo(() => {
+  const { rootComments, childrenByParent } = useMemo(() => {
     const all = article?.comments || [];
-    const childrenByParent = new Map<number, typeof all>();
-    const topLevel: typeof all = [];
+    const map = new Map<number, BlogCommentItem[]>();
+    const roots: BlogCommentItem[] = [];
     for (const c of all) {
       if (c.parent) {
-        const list = childrenByParent.get(c.parent) || [];
+        const list = map.get(c.parent) || [];
         list.push(c);
-        childrenByParent.set(c.parent, list);
+        map.set(c.parent, list);
       } else {
-        topLevel.push(c);
+        roots.push(c);
       }
     }
-    const ordered: Array<(typeof all)[number] & { isReply: boolean }> = [];
-    for (const root of topLevel) {
-      ordered.push({ ...root, isReply: false });
-      for (const child of childrenByParent.get(root.id) || []) {
-        ordered.push({ ...child, isReply: true });
-      }
-    }
-    return ordered;
+    return { rootComments: roots, childrenByParent: map };
   }, [article?.comments]);
 
   if (!article) {
@@ -180,6 +295,15 @@ export function BlogReaderClient({
     showNotice("Signed out.");
   };
 
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showNotice("Article link copied to clipboard.");
+    } catch {
+      showNotice("Copy link from your browser address bar.");
+    }
+  };
+
   const widthClass =
     article.reading_width === "narrow"
       ? "max-w-[920px]"
@@ -189,10 +313,10 @@ export function BlogReaderClient({
 
   const lineHeightClass =
     article.line_height_preset === "compact"
-      ? "leading-relaxed"
+      ? "leading-normal"
       : article.line_height_preset === "relaxed"
       ? "leading-loose"
-      : "";
+      : "leading-relaxed";
 
   const handleReact = async (reaction_type: "like" | "dislike") => {
     if (requireLogin()) return;
@@ -237,12 +361,13 @@ export function BlogReaderClient({
       showNotice("Please enter a comment first.", true);
       return;
     }
-    const res = await apiRequest<
-      NonNullable<BlogArticlePayload["comments"]>[number] & { detail?: string }
-    >(`/api/v1/blog/posts/${article.slug}/comments/`, {
-      method: "POST",
-      body: JSON.stringify({ content: commentText, parent: replyParentId }),
-    });
+    const res = await apiRequest<BlogCommentItem & { detail?: string }>(
+      `/api/v1/blog/posts/${article.slug}/comments/`,
+      {
+        method: "POST",
+        body: JSON.stringify({ content: commentText, parent: replyParentId }),
+      }
+    );
     if (res.ok) {
       setArticle({ ...article, comments: [...(article.comments || []), res.data] });
       setCommentText("");
@@ -257,12 +382,10 @@ export function BlogReaderClient({
 
   const handleSaveCommentEdit = async (commentId: number) => {
     if (!editingText.trim()) return;
-    const res = await apiRequest<
-      NonNullable<BlogArticlePayload["comments"]>[number] & { detail?: string }
-    >(`/api/v1/blog/comments/${commentId}/`, {
-      method: "PATCH",
-      body: JSON.stringify({ content: editingText }),
-    });
+    const res = await apiRequest<BlogCommentItem & { detail?: string }>(
+      `/api/v1/blog/comments/${commentId}/`,
+      { method: "PATCH", body: JSON.stringify({ content: editingText }) }
+    );
     if (res.ok) {
       setArticle({
         ...article,
@@ -277,15 +400,27 @@ export function BlogReaderClient({
 
   const handleCommentReact = async (commentId: number, reaction_type: "like" | "dislike") => {
     if (requireLogin()) return;
-    const res = await apiRequest<{ like_count: number; dislike_count: number; detail?: string }>(
-      `/api/v1/blog/comments/${commentId}/react/`,
-      { method: "POST", body: JSON.stringify({ reaction_type }) }
-    );
+    const res = await apiRequest<{
+      user_reaction: "like" | "dislike" | null;
+      like_count: number;
+      dislike_count: number;
+      detail?: string;
+    }>(`/api/v1/blog/comments/${commentId}/react/`, {
+      method: "POST",
+      body: JSON.stringify({ reaction_type }),
+    });
     if (res.ok) {
       setArticle({
         ...article,
         comments: (article.comments || []).map((c) =>
-          c.id === commentId ? { ...c, like_count: res.data.like_count, dislike_count: res.data.dislike_count } : c
+          c.id === commentId
+            ? {
+                ...c,
+                user_reaction: res.data.user_reaction,
+                like_count: res.data.like_count,
+                dislike_count: res.data.dislike_count,
+              }
+            : c
         ),
       });
     } else if (res.status === 401) {
@@ -298,9 +433,17 @@ export function BlogReaderClient({
   const handleDeleteComment = async (commentId: number) => {
     const res = await apiRequest<{ detail?: string }>(`/api/v1/blog/comments/${commentId}/`, { method: "DELETE" });
     if (res.ok) {
+      const collectDescendants = (targetId: number): Set<number> => {
+        const ids = new Set([targetId]);
+        for (const child of childrenByParent.get(targetId) || []) {
+          for (const sub of collectDescendants(child.id)) ids.add(sub);
+        }
+        return ids;
+      };
+      const removed = collectDescendants(commentId);
       setArticle({
         ...article,
-        comments: (article.comments || []).filter((c) => c.id !== commentId && c.parent !== commentId),
+        comments: (article.comments || []).filter((c) => !removed.has(c.id)),
       });
       showNotice("Comment deleted.");
     } else {
@@ -308,24 +451,18 @@ export function BlogReaderClient({
     }
   };
 
-  const canModifyComment = (authorName: string) => {
-    if (!user) return false;
-    const fullName = `${user.first_name} ${user.last_name}`.trim();
-    return authorName === user.username || (Boolean(fullName) && authorName === fullName);
-  };
-
   const showToc = !article.is_gated && (article.show_table_of_contents ?? true) && tocItems.length > 0;
 
   return (
     <div className="min-h-screen pb-14">
-      <div className="fixed left-0 right-0 top-0 z-50 h-1 bg-transparent">
+      <div className="fixed left-0 right-0 top-0 z-50 h-1 bg-transparent print:hidden">
         <div
           className="h-full bg-gradient-to-r from-orange-500 to-pink-500"
           style={{ width: `${readProgress}%` }}
         />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl print:hidden">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           <div className="flex items-center gap-3">
             <Link
@@ -370,7 +507,7 @@ export function BlogReaderClient({
 
       {feedback && (
         <div
-          className={`fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-2.5 text-xs shadow-xl ${
+          className={`fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-2.5 text-xs shadow-xl print:hidden ${
             feedback.err
               ? "border-rose-500/40 bg-slate-900/95 text-rose-300"
               : "border-emerald-500/40 bg-slate-900/95 text-emerald-300"
@@ -393,9 +530,16 @@ export function BlogReaderClient({
           <h1 className="text-3xl font-extrabold leading-tight text-[var(--text-heading)] sm:text-4xl">
             {article.title}
           </h1>
-          <p className="mt-2 text-xs text-[var(--text-muted)]">
-            By {article.author_name} • {article.reading_time_minutes} min read
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+            <span>By {article.author_name}</span>
+            <span>• {article.reading_time_minutes} min read</span>
+            {article.published_at && <span>• {new Date(article.published_at).toLocaleDateString()}</span>}
+            {typeof article.view_count === "number" && (
+              <span className="inline-flex items-center gap-1">
+                • <Eye className="h-3.5 w-3.5" /> {article.view_count} views
+              </span>
+            )}
+          </div>
 
           {(article.tags || []).length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -412,7 +556,7 @@ export function BlogReaderClient({
           )}
 
           {showToc && (
-            <div className="mt-4 lg:hidden">
+            <div className="mt-4 lg:hidden print:hidden">
               <button
                 type="button"
                 onClick={() => setMobileTocOpen((v) => !v)}
@@ -471,10 +615,11 @@ export function BlogReaderClient({
                 images={article.positioned_images || []}
                 enableDropCap={article.enable_drop_cap}
                 lineHeightClass={lineHeightClass}
+                paragraphSpacing={article.paragraph_spacing || "1.25rem"}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-4">
-                <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-4 print:hidden">
+                <div className="flex flex-wrap gap-2">
                   <GlossyButton
                     variant={article.user_reaction === "like" ? "primary" : "secondary"}
                     onClick={() => void handleReact("like")}
@@ -490,13 +635,40 @@ export function BlogReaderClient({
                     <span>{article.dislike_count ?? 0}</span>
                   </GlossyButton>
                 </div>
-                <GlossyButton variant={article.is_bookmarked ? "emerald" : "secondary"} onClick={() => void handleBookmark()}>
-                  <Bookmark className="h-4 w-4" />
-                  <span>{article.is_bookmarked ? "Bookmarked" : "Bookmark"}</span>
-                </GlossyButton>
+                <div className="flex flex-wrap gap-2">
+                  <GlossyButton variant="secondary" onClick={() => void handleShare()}>
+                    <Share2 className="h-4 w-4" />
+                    <span>Share</span>
+                  </GlossyButton>
+                  <GlossyButton variant="secondary" onClick={() => window.print()}>
+                    <Printer className="h-4 w-4" />
+                    <span>Print / PDF</span>
+                  </GlossyButton>
+                  <GlossyButton variant={article.is_bookmarked ? "emerald" : "secondary"} onClick={() => void handleBookmark()}>
+                    <Bookmark className="h-4 w-4" />
+                    <span>{article.is_bookmarked ? "Bookmarked" : "Bookmark"}</span>
+                  </GlossyButton>
+                </div>
               </div>
 
-              <section className="space-y-4">
+              {(article.related_posts || []).length > 0 && (
+                <section className="space-y-4 print:hidden">
+                  <h2 className="text-lg font-bold text-[var(--text-heading)]">Related Articles</h2>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {article.related_posts!.map((rp) => (
+                      <Link key={rp.id} href={`/blog/${rp.slug}`}>
+                        <GlassCard className="h-full space-y-2 transition hover:border-orange-500/60">
+                          <span className="text-[11px] font-semibold text-orange-400">{rp.category?.name}</span>
+                          <h3 className="font-bold text-[var(--text-heading)]">{rp.title}</h3>
+                          <p className="line-clamp-2 text-xs text-[var(--text-muted)]">{rp.excerpt}</p>
+                        </GlassCard>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="space-y-4 print:hidden">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-heading)]">
                   <MessageSquare className="h-5 w-5 text-orange-400" />
                   <span>Comments ({article.comments?.length ?? 0})</span>
@@ -521,68 +693,29 @@ export function BlogReaderClient({
                 </form>
 
                 <div className="space-y-3">
-                  {threadedComments.map((c) => (
-                    <GlassCard key={c.id} className={`p-4 ${c.isReply ? "ml-6 border-l-2 border-l-orange-500" : ""}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                        <span className="font-semibold text-[var(--text-heading)]">
-                          {c.author_name} {c.is_edited && <span className="text-[10px] opacity-75">(edited)</span>}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <button type="button" onClick={() => void handleCommentReact(c.id, "like")} className="inline-flex items-center gap-1 hover:text-orange-400">
-                            <ThumbsUp className="h-3 w-3" /> {c.like_count}
-                          </button>
-                          <button type="button" onClick={() => void handleCommentReact(c.id, "dislike")} className="inline-flex items-center gap-1 hover:text-rose-400">
-                            <ThumbsDown className="h-3 w-3" /> {c.dislike_count}
-                          </button>
-                          {!c.isReply && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (requireLogin()) return;
-                                setReplyParentId(c.id);
-                                commentInputRef.current?.focus();
-                              }}
-                              className="hover:text-orange-400"
-                            >
-                              Reply
-                            </button>
-                          )}
-                          {canModifyComment(c.author_name) && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingCommentId(c.id);
-                                  setEditingText(c.content);
-                                }}
-                                className="hover:text-orange-400"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                              </button>
-                              <button type="button" onClick={() => void handleDeleteComment(c.id)} className="hover:text-rose-400">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {editingCommentId === c.id ? (
-                        <div className="mt-2 space-y-2">
-                          <GlossyTextarea rows={2} value={editingText} onChange={(e) => setEditingText(e.target.value)} />
-                          <div className="flex gap-2">
-                            <GlossyButton type="button" onClick={() => void handleSaveCommentEdit(c.id)} className="min-h-[34px] px-3 py-1 text-xs">
-                              Save
-                            </GlossyButton>
-                            <GlossyButton type="button" variant="secondary" onClick={() => setEditingCommentId(null)} className="min-h-[34px] px-3 py-1 text-xs">
-                              Cancel
-                            </GlossyButton>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="mt-2 text-sm text-[var(--text-prose)]">{c.content}</p>
-                      )}
-                    </GlassCard>
+                  {rootComments.map((c) => (
+                    <CommentBranch
+                      key={c.id}
+                      comment={c}
+                      childrenMap={childrenByParent}
+                      depth={0}
+                      editingCommentId={editingCommentId}
+                      editingText={editingText}
+                      setEditingText={setEditingText}
+                      onStartEdit={(item) => {
+                        setEditingCommentId(item.id);
+                        setEditingText(item.content);
+                      }}
+                      onCancelEdit={() => setEditingCommentId(null)}
+                      onSaveEdit={(id) => void handleSaveCommentEdit(id)}
+                      onDelete={(id) => void handleDeleteComment(id)}
+                      onReact={(id, rx) => void handleCommentReact(id, rx)}
+                      onReply={(id) => {
+                        if (requireLogin()) return;
+                        setReplyParentId(id);
+                        commentInputRef.current?.focus();
+                      }}
+                    />
                   ))}
                 </div>
               </section>
@@ -591,7 +724,7 @@ export function BlogReaderClient({
         </article>
 
         {showToc && (
-          <aside className="hidden lg:col-span-3 lg:block">
+          <aside className="hidden lg:col-span-3 lg:block print:hidden">
             <GlassCard className="sticky top-24 space-y-2 p-4">
               <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
                 <List className="h-3.5 w-3.5" /> Table of Contents
@@ -615,7 +748,7 @@ export function BlogReaderClient({
       </div>
 
       {siteSettings?.footer_text && (
-        <footer className="mt-12 border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
+        <footer className="mt-12 border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)] print:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4">{siteSettings.footer_text}</div>
         </footer>
       )}

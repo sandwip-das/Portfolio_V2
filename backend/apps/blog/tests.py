@@ -75,3 +75,62 @@ class BlogAPISecurityAndSSRTests(TestCase):
         forbidden = other_client.delete(f'/api/v1/blog/comments/{cmt_id}/')
         self.assertEqual(forbidden.status_code, status.HTTP_403_FORBIDDEN)
         self.assertTrue(BlogComment.objects.filter(pk=cmt_id).exists())
+
+        # Nested multi-depth reply, reaction state, ownership flag, edit & bookmark list
+        reply = other_client.post(
+            f'/api/v1/blog/posts/{self.post.slug}/comments/',
+            {'content': 'Nice point!', 'parent': cmt_id},
+            format='json',
+        )
+        self.assertEqual(reply.status_code, status.HTTP_201_CREATED)
+        reply_id = reply.json()['id']
+
+        sub_reply = self.client.post(
+            f'/api/v1/blog/posts/{self.post.slug}/comments/',
+            {'content': 'Thanks!', 'parent': reply_id},
+            format='json',
+        )
+        self.assertEqual(sub_reply.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(sub_reply.json()['is_owner'])
+
+        cm_rxn = other_client.post(f'/api/v1/blog/comments/{cmt_id}/react/', {'reaction_type': 'like'}, format='json')
+        self.assertEqual(cm_rxn.status_code, status.HTTP_200_OK)
+        self.assertEqual(cm_rxn.json()['user_reaction'], 'like')
+
+        # Second post -> tests posts_per_page pagination, sort=popular, and related_posts
+        second_post = BlogPost.objects.create(
+            author=self.author,
+            category=self.cat,
+            title='Matrix Exponentiation for Quantum Circuits',
+            excerpt='Fast unitary evolution in Python.',
+            content='<p>Second article intro paragraph.</p><p>Unitary solver benchmarks.</p>',
+            status=BlogPost.Status.PUBLISHED,
+        )
+        self.settings.posts_per_page = 1
+        self.settings.save()
+
+        self.client.post(f'/api/v1/blog/posts/{self.post.slug}/bookmark/')
+        paged = self.client.get('/api/v1/blog/posts/?sort=popular&page=1')
+        self.assertEqual(paged.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(paged.json()['results']), 1)
+        self.assertEqual(paged.json()['results'][0]['slug'], self.post.slug)
+        self.assertTrue(paged.json()['results'][0]['is_bookmarked'])
+        self.assertGreaterEqual(paged.json()['results'][0]['view_count'], 1)
+
+        reader_detail = self.client.get(f'/api/v1/blog/posts/{self.post.slug}/').json()
+        self.assertEqual(len(reader_detail['related_posts']), 1)
+        self.assertEqual(reader_detail['related_posts'][0]['slug'], second_post.slug)
+        root_cmt = next(c for c in reader_detail['comments'] if c['id'] == cmt_id)
+        other_cmt = next(c for c in reader_detail['comments'] if c['id'] == reply_id)
+        self.assertTrue(root_cmt['is_owner'])
+        self.assertFalse(other_cmt['is_owner'])
+
+        # Admin notification KPI exposes Blog reader views and counts
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.author)
+        from django.conf import settings as dj_settings
+
+        kpi = admin_client.get(f'/{dj_settings.CUSTOM_ADMIN_API_PREFIX}notifications/').json()
+        self.assertGreaterEqual(kpi['total_blog_views'], 1)
+        self.assertEqual(kpi['published_blog_posts'], 2)
+        self.assertEqual(kpi['total_blog_comments'], 3)

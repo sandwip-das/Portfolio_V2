@@ -4,7 +4,8 @@ Standalone Blog REST endpoints:
 - Email-gated full editorial reader, positioned images, nested comments, reactions, bookmarks, and view tracking
 """
 
-from django.db.models import Q
+from django.core.cache import cache
+from django.db.models import Count, Q
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -41,6 +42,15 @@ def _client_ip(request):
     return request.META.get('REMOTE_ADDR')
 
 
+def _blog_summary_context(request) -> dict:
+    ctx = {'request': request}
+    if request.user.is_authenticated:
+        ctx['bookmarked_ids'] = set(
+            BlogBookmark.objects.filter(user=request.user).values_list('post_id', flat=True)
+        )
+    return ctx
+
+
 class BlogBootstrapView(APIView):
     """Returns dynamic BlogSiteSettings, categories, tags, and featured article previews."""
 
@@ -53,32 +63,33 @@ class BlogBootstrapView(APIView):
         featured_posts = (
             BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)
             .select_related('category', 'author')
-            .prefetch_related('tags', 'reactions', 'comments')
+            .prefetch_related('tags', 'reactions', 'comments', 'view_tracks')
             .order_by('-is_featured_on_home', '-published_at')[:6]
         )
+        ctx = _blog_summary_context(request)
 
         return Response(
             {
                 'site_settings': BlogSiteSettingsPublicSerializer(site_settings, context={'request': request}).data,
                 'categories': BlogCategorySerializer(categories, many=True).data,
                 'tags': BlogTagSerializer(tags, many=True).data,
-                'featured_posts': BlogPostSummarySerializer(featured_posts, many=True, context={'request': request}).data,
+                'featured_posts': BlogPostSummarySerializer(featured_posts, many=True, context=ctx).data,
             },
             status=status.HTTP_200_OK,
         )
 
 
 class BlogPostListView(APIView):
-    """Searchable, filterable list of published blog posts."""
+    """Searchable, sortable, and paginated list of published blog posts respecting posts_per_page."""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
+        site_settings = BlogSiteSettings.get_solo()
         qs = (
             BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)
             .select_related('category', 'author')
-            .prefetch_related('tags', 'reactions', 'comments')
-            .order_by('-published_at', '-created_at')
+            .prefetch_related('tags', 'reactions', 'comments', 'view_tracks')
         )
 
         q = request.query_params.get('q', '').strip()
@@ -93,9 +104,21 @@ class BlogPostListView(APIView):
         if tag_slug:
             qs = qs.filter(tags__slug=tag_slug)
 
+        sort = request.query_params.get('sort', 'latest').strip().lower()
+        if sort == 'popular':
+            qs = qs.annotate(
+                likes_total=Count('reactions', filter=Q(reactions__reaction_type=BlogReaction.ReactionType.LIKE), distinct=True),
+                views_total=Count('view_tracks', distinct=True),
+            ).order_by('-likes_total', '-views_total', '-published_at')
+        elif sort == 'most_commented':
+            qs = qs.annotate(comments_total=Count('comments', distinct=True)).order_by('-comments_total', '-published_at')
+        else:
+            qs = qs.order_by('-published_at', '-created_at')
+
         paginator = StandardResultsSetPagination()
+        paginator.page_size = max(1, min(int(site_settings.posts_per_page or 9), 50))
         page = paginator.paginate_queryset(qs, request)
-        serializer = BlogPostSummarySerializer(page, many=True, context={'request': request})
+        serializer = BlogPostSummarySerializer(page, many=True, context=_blog_summary_context(request))
         return paginator.get_paginated_response(serializer.data)
 
 
@@ -121,16 +144,20 @@ class BlogPostDetailView(APIView):
         site_settings = BlogSiteSettings.get_solo()
         is_gated = (site_settings.require_login_for_access or site_settings.require_login_for_full_article) and not request.user.is_authenticated
 
-        BlogViewTrack.objects.create(
-            post=post,
-            user=request.user if request.user.is_authenticated else None,
-            ip_address=_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:512],
-            browsing_source=request.META.get('HTTP_REFERER', '')[:512],
-        )
+        client_ip = _client_ip(request)
+        viewer_key = f'blog_view:{post.pk}:{request.user.pk if request.user.is_authenticated else client_ip}'
+        if not cache.get(viewer_key):
+            BlogViewTrack.objects.create(
+                post=post,
+                user=request.user if request.user.is_authenticated else None,
+                ip_address=client_ip,
+                user_agent=request.META.get('HTTP_USER_AGENT', '')[:512],
+                browsing_source=request.META.get('HTTP_REFERER', '')[:512],
+            )
+            cache.set(viewer_key, 1, timeout=10)
 
         if is_gated:
-            summary = BlogPostSummarySerializer(post, context={'request': request}).data
+            summary = BlogPostSummarySerializer(post, context=_blog_summary_context(request)).data
             summary.update({
                 'is_gated': True,
                 'preview_paragraphs': post.get_preview_paragraphs(limit=2),
@@ -139,7 +166,7 @@ class BlogPostDetailView(APIView):
             })
             return Response(summary, status=status.HTTP_200_OK)
 
-        detail = BlogPostDetailSerializer(post, context={'request': request}).data
+        detail = BlogPostDetailSerializer(post, context=_blog_summary_context(request)).data
         detail['is_gated'] = False
         detail['dislike_count'] = post.reactions.filter(reaction_type=BlogReaction.ReactionType.DISLIKE).count()
 
@@ -153,7 +180,20 @@ class BlogPostDetailView(APIView):
         detail['user_reaction'] = user_reaction
         detail['is_bookmarked'] = is_bookmarked
         comments = post.comments.select_related('user').prefetch_related('reactions').order_by('created_at')
-        detail['comments'] = BlogCommentSerializer(comments, many=True).data
+        detail['comments'] = BlogCommentSerializer(comments, many=True, context={'request': request}).data
+
+        related_qs = (
+            BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)
+            .exclude(pk=post.pk)
+            .filter(Q(category=post.category) | Q(tags__in=post.tags.all()))
+            .distinct()
+            .select_related('category', 'author')
+            .prefetch_related('tags', 'reactions', 'comments', 'view_tracks')
+            .order_by('-published_at')[:3]
+        )
+        detail['related_posts'] = BlogPostSummarySerializer(
+            related_qs, many=True, context=_blog_summary_context(request)
+        ).data
         return Response(detail, status=status.HTTP_200_OK)
 
 
@@ -216,9 +256,17 @@ class BlogBookmarkListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        bookmarks = BlogBookmark.objects.filter(user=request.user).select_related('post__category', 'post__author').order_by('-created_at')
+        bookmarks = (
+            BlogBookmark.objects.filter(user=request.user)
+            .select_related('post__category', 'post__author')
+            .prefetch_related('post__tags', 'post__reactions', 'post__comments', 'post__view_tracks')
+            .order_by('-created_at')
+        )
         posts = [b.post for b in bookmarks if b.post.status == BlogPost.Status.PUBLISHED]
-        return Response(BlogPostSummarySerializer(posts, many=True, context={'request': request}).data, status=status.HTTP_200_OK)
+        return Response(
+            BlogPostSummarySerializer(posts, many=True, context=_blog_summary_context(request)).data,
+            status=status.HTTP_200_OK,
+        )
 
 
 class BlogCommentCreateView(APIView):
@@ -239,10 +287,10 @@ class BlogCommentCreateView(APIView):
             if not parent:
                 return Response({'detail': 'Parent comment not found on this article.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = BlogCommentSerializer(data=request.data)
+        serializer = BlogCommentSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(post=post, user=request.user, parent=parent)
-        return Response(BlogCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
+        return Response(BlogCommentSerializer(comment, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
 
 class BlogCommentDetailView(APIView):
@@ -256,7 +304,7 @@ class BlogCommentDetailView(APIView):
             return Response({'detail': 'Comment not found.'}, status=status.HTTP_404_NOT_FOUND)
         if comment.user_id != request.user.pk and not request.user.is_superuser:
             return Response({'detail': 'You can only edit your own comments.'}, status=status.HTTP_403_FORBIDDEN)
-        serializer = BlogCommentSerializer(comment, data=request.data, partial=True)
+        serializer = BlogCommentSerializer(comment, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save(is_edited=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

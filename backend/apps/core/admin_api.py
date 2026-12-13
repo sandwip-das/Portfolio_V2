@@ -823,6 +823,13 @@ class AdminNotificationBellView(APIView):
         total_visitors = SiteVisitorTrack.objects.count()
         total_users = User.objects.count()
 
+        from apps.blog.models import BlogComment, BlogPost, BlogViewTrack
+
+        blog_views_today = BlogViewTrack.objects.filter(created_at__date=today).count()
+        total_blog_views = BlogViewTrack.objects.count()
+        published_blog_posts = BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).count()
+        total_blog_comments = BlogComment.objects.count()
+
         return Response(
             {
                 'total_unread': unread_bookings + unread_contacts + unread_reviews + pending_exam_reviews,
@@ -836,6 +843,10 @@ class AdminNotificationBellView(APIView):
                 'visitors_today': visitors_today,
                 'total_visitors': total_visitors,
                 'total_users': total_users,
+                'blog_views_today': blog_views_today,
+                'total_blog_views': total_blog_views,
+                'published_blog_posts': published_blog_posts,
+                'total_blog_comments': total_blog_comments,
             },
             status=status.HTTP_200_OK,
         )

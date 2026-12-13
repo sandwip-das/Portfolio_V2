@@ -94,6 +94,10 @@ interface NotificationsPayload {
   visitors_today?: number;
   total_visitors?: number;
   total_users?: number;
+  blog_views_today?: number;
+  total_blog_views?: number;
+  published_blog_posts?: number;
+  total_blog_comments?: number;
 }
 
 export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
@@ -650,6 +654,18 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <GlassCard className="p-4">
                     <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
                     <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Blog Views Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-pink-400">
+                      {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Published Posts / Comments</p>
+                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">
+                      {notifications.published_blog_posts ?? 0} / {notifications.total_blog_comments ?? 0}
+                    </p>
                   </GlassCard>
                 </div>
               )}
