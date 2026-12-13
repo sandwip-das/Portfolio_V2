@@ -76,7 +76,7 @@ interface ModelSchemaMeta {
   inlines: InlineSchemaMeta[];
 }
 
-interface SchemaResponse {
+export interface AdminSchemaResponse {
   apps: Record<string, ModelSchemaMeta[]>;
   recent_actions: Array<{
     id: number;
@@ -89,7 +89,7 @@ interface SchemaResponse {
   }>;
 }
 
-interface NotificationsPayload {
+export interface AdminNotificationsPayload {
   total_unread: number;
   unread_bookings: number;
   booking_conflicts: number;
@@ -105,7 +105,7 @@ interface NotificationsPayload {
   total_blog_comments?: number;
 }
 
-type CrmAppKey = "core" | "blog" | "lms";
+export type CrmAppKey = "core" | "blog" | "lms";
 
 function resolveAppGroup(appLabel: string): CrmAppKey {
   if (appLabel === "blog") return "blog";
@@ -119,28 +119,49 @@ function getAppLabelText(appKey: CrmAppKey): string {
   return "LMS App";
 }
 
-export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
+export function CustomAdminCRMClient({
+  adminSlug,
+  initialAuthenticated = false,
+  initialSchema = null,
+  initialNotifications = null,
+  initialApp = null,
+  initialView = "dashboard",
+  initialModel = null,
+  initialQ = "",
+  initialOrdering = "",
+  initialPage = 1,
+}: {
+  adminSlug: string;
+  initialAuthenticated?: boolean;
+  initialSchema?: AdminSchemaResponse | null;
+  initialNotifications?: AdminNotificationsPayload | null;
+  initialApp?: CrmAppKey | null;
+  initialView?: "dashboard" | "model" | "grading";
+  initialModel?: ModelSchemaMeta | null;
+  initialQ?: string;
+  initialOrdering?: string;
+  initialPage?: number;
+}) {
   const apiBase = `/${adminSlug}/api`;
 
-  const [authChecking, setAuthChecking] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [adminEmail, setAdminEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  const [schema, setSchema] = useState<SchemaResponse | null>(null);
-  const [notifications, setNotifications] = useState<NotificationsPayload | null>(null);
-  const [selectedApp, setSelectedApp] = useState<CrmAppKey | null>(null);
-  const [selectedModel, setSelectedModel] = useState<ModelSchemaMeta | null>(null);
-  const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading">("dashboard");
+  const [schema, setSchema] = useState<AdminSchemaResponse | null>(initialSchema);
+  const [notifications, setNotifications] = useState<AdminNotificationsPayload | null>(initialNotifications);
+  const [selectedApp, setSelectedApp] = useState<CrmAppKey | null>(initialApp);
+  const [selectedModel, setSelectedModel] = useState<ModelSchemaMeta | null>(initialModel);
+  const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading">(initialView);
 
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
   const [pageSize] = useState(25);
-  const [searchQ, setSearchQ] = useState("");
-  const [sortCol, setSortCol] = useState("");
+  const [searchQ, setSearchQ] = useState(initialQ);
+  const [sortCol, setSortCol] = useState(initialOrdering);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [yearFilter, setYearFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
@@ -215,7 +236,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     window.history.replaceState(null, "", nextUrl);
   };
 
-  const getModelsForApp = (schemaData: SchemaResponse | null, appKey: CrmAppKey): ModelSchemaMeta[] => {
+  const getModelsForApp = (schemaData: AdminSchemaResponse | null, appKey: CrmAppKey): ModelSchemaMeta[] => {
     if (!schemaData) return [];
     if (appKey === "core") {
       return [...(schemaData.apps.core || []), ...(schemaData.apps.auth || [])];
@@ -229,8 +250,8 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   const loadSchemaAndBell = async (hydrateFromUrl = false) => {
     const [sRes, bRes] = await Promise.all([
-      adminFetch<SchemaResponse>("/schema/"),
-      adminFetch<NotificationsPayload>("/notifications/"),
+      adminFetch<AdminSchemaResponse>("/schema/"),
+      adminFetch<AdminNotificationsPayload>("/notifications/"),
     ]);
     if (bRes.ok) setNotifications(bRes.data);
     if (!sRes.ok) return;
@@ -278,17 +299,19 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
   };
 
   useEffect(() => {
-    void adminFetch<{ authenticated: boolean; admin_user?: { email: string } }>("/auth/verify/")
-      .then(async (res) => {
-        if (res.ok && res.data.authenticated) {
-          setAuthenticated(true);
-          setAdminEmail(res.data.admin_user?.email || "");
-          await loadSchemaAndBell(true);
-        }
-      })
-      .finally(() => {
-        setAuthChecking(false);
-      });
+    if (initialAuthenticated && initialSchema) {
+      if (initialView === "model" && initialModel) {
+        void openChangelist(initialModel, initialQ, initialOrdering, "", "", {}, initialPage, "", false, true);
+      }
+      return;
+    }
+    void adminFetch<{ authenticated: boolean; admin_user?: { email: string } }>("/auth/verify/").then(async (res) => {
+      if (res.ok && res.data.authenticated) {
+        setAuthenticated(true);
+        setAdminEmail(res.data.admin_user?.email || "");
+        await loadSchemaAndBell(true);
+      }
+    });
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -655,18 +678,6 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     const net = Math.max(0, price * (1 - pct / 100));
     return `Net Fee: ${String(formValues.currency || "BDT")} ${net.toFixed(2)}`;
   };
-
-  if (authChecking) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-md items-center justify-center bg-[var(--bg-canvas)] px-4">
-        <GlassCard className="w-full space-y-3 text-center">
-          <ShieldCheck className="mx-auto h-9 w-9 animate-pulse text-[var(--accent-orange)]" />
-          <p className="text-sm font-semibold text-[var(--text-heading)]">Loading Portfolio CRM...</p>
-          <p className="text-xs text-[var(--text-muted)]">Verifying encrypted administrator session</p>
-        </GlassCard>
-      </main>
-    );
-  }
 
   if (!authenticated) {
     return (
