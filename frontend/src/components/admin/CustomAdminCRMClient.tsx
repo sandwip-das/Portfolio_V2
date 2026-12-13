@@ -3,14 +3,18 @@
 import React, { useEffect, useState } from "react";
 import {
   Bell,
+  BookOpen,
+  Briefcase,
   Check,
   ClipboardCheck,
   Download,
   ExternalLink,
   Eye,
+  GraduationCap,
   History,
   KeyRound,
   Layers,
+  LogOut,
   Plus,
   Search,
   ShieldCheck,
@@ -100,9 +104,24 @@ interface NotificationsPayload {
   total_blog_comments?: number;
 }
 
+type CrmAppKey = "core" | "blog" | "lms";
+
+function resolveAppGroup(appLabel: string): CrmAppKey {
+  if (appLabel === "blog") return "blog";
+  if (appLabel === "lms") return "lms";
+  return "core";
+}
+
+function getAppLabelText(appKey: CrmAppKey): string {
+  if (appKey === "core") return "Core App";
+  if (appKey === "blog") return "Blog App";
+  return "LMS App";
+}
+
 export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
   const apiBase = `/${adminSlug}/api`;
 
+  const [authChecking, setAuthChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -111,6 +130,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   const [schema, setSchema] = useState<SchemaResponse | null>(null);
   const [notifications, setNotifications] = useState<NotificationsPayload | null>(null);
+  const [selectedApp, setSelectedApp] = useState<CrmAppKey | null>(null);
   const [selectedModel, setSelectedModel] = useState<ModelSchemaMeta | null>(null);
   const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading">("dashboard");
 
@@ -169,23 +189,105 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     return { ok: res.ok, status: res.status, data };
   };
 
-  const loadSchemaAndBell = async () => {
+  const syncCrmUrl = (opts: {
+    app?: CrmAppKey | null;
+    view?: "dashboard" | "model" | "grading";
+    model?: ModelSchemaMeta | null;
+    q?: string;
+    page?: number;
+    ordering?: string;
+  }) => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams();
+    if (opts.app) sp.set("app", opts.app);
+    if (opts.view === "grading") {
+      sp.set("view", "grading");
+    } else if (opts.view === "model" && opts.model) {
+      sp.set("view", "model");
+      sp.set("model", `${opts.model.app_label}/${opts.model.model_name}`);
+      if (opts.q) sp.set("q", opts.q);
+      if (opts.page && opts.page > 1) sp.set("page", String(opts.page));
+      if (opts.ordering) sp.set("o", opts.ordering);
+    }
+    const qs = sp.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  };
+
+  const getModelsForApp = (schemaData: SchemaResponse | null, appKey: CrmAppKey): ModelSchemaMeta[] => {
+    if (!schemaData) return [];
+    if (appKey === "core") {
+      return [...(schemaData.apps.core || []), ...(schemaData.apps.auth || [])];
+    }
+    return schemaData.apps[appKey] || [];
+  };
+
+  const getModelCount = (appLabel: string, modelName: string): number => {
+    return schema?.apps[appLabel]?.find((m) => m.model_name === modelName)?.count ?? 0;
+  };
+
+  const loadSchemaAndBell = async (hydrateFromUrl = false) => {
     const [sRes, bRes] = await Promise.all([
       adminFetch<SchemaResponse>("/schema/"),
       adminFetch<NotificationsPayload>("/notifications/"),
     ]);
-    if (sRes.ok) setSchema(sRes.data);
     if (bRes.ok) setNotifications(bRes.data);
+    if (!sRes.ok) return;
+
+    setSchema(sRes.data);
+    if (!hydrateFromUrl || typeof window === "undefined") return;
+
+    const sp = new URLSearchParams(window.location.search);
+    const paramApp = sp.get("app");
+    const validApp: CrmAppKey | null =
+      paramApp === "core" || paramApp === "blog" || paramApp === "lms" ? paramApp : null;
+    const paramView = sp.get("view");
+    const paramModel = sp.get("model");
+
+    if (paramView === "grading") {
+      setSelectedApp(validApp || "lms");
+      setSelectedModel(null);
+      setActiveView("grading");
+      return;
+    }
+
+    if (paramModel && paramModel.includes("/")) {
+      const [mApp, mName] = paramModel.split("/", 2);
+      const foundMeta = sRes.data.apps[mApp]?.find((m) => m.model_name === mName);
+      if (foundMeta) {
+        const resolvedApp = validApp || resolveAppGroup(foundMeta.app_label);
+        const initialQ = sp.get("q") || "";
+        const initialOrdering = sp.get("o") || "";
+        const initialPage = Math.max(1, Number(sp.get("page") || "1") || 1);
+        setSelectedApp(resolvedApp);
+        await openChangelist(foundMeta, initialQ, initialOrdering, "", "", {}, initialPage, "", false, true);
+        return;
+      }
+    }
+
+    if (validApp) {
+      setSelectedApp(validApp);
+      setSelectedModel(null);
+      setActiveView("dashboard");
+    } else {
+      setSelectedApp(null);
+      setSelectedModel(null);
+      setActiveView("dashboard");
+    }
   };
 
   useEffect(() => {
-    void adminFetch<{ authenticated: boolean; admin_user?: { email: string } }>("/auth/verify/").then((res) => {
-      if (res.ok && res.data.authenticated) {
-        setAuthenticated(true);
-        setAdminEmail(res.data.admin_user?.email || "");
-        void loadSchemaAndBell();
-      }
-    });
+    void adminFetch<{ authenticated: boolean; admin_user?: { email: string } }>("/auth/verify/")
+      .then(async (res) => {
+        if (res.ok && res.data.authenticated) {
+          setAuthenticated(true);
+          setAdminEmail(res.data.admin_user?.email || "");
+          await loadSchemaAndBell(true);
+        }
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -198,10 +300,42 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     if (res.ok && res.data.admin_user) {
       setAuthenticated(true);
       setAdminEmail(res.data.admin_user.email);
-      await loadSchemaAndBell();
+      await loadSchemaAndBell(true);
     } else {
       setLoginError(res.data.detail || "Superuser authentication failed.");
     }
+  };
+
+  const handleLogout = async () => {
+    await adminFetch("/auth/logout/", { method: "POST" }).catch(() => null);
+    setAuthenticated(false);
+    setAdminEmail("");
+    setSchema(null);
+    setSelectedApp(null);
+    setSelectedModel(null);
+    setActiveView("dashboard");
+    syncCrmUrl({});
+  };
+
+  const resetToDashboard = () => {
+    setSelectedApp(null);
+    setSelectedModel(null);
+    setActiveView("dashboard");
+    syncCrmUrl({});
+  };
+
+  const handleSelectApp = (appKey: CrmAppKey) => {
+    setSelectedApp(appKey);
+    setSelectedModel(null);
+    setActiveView("dashboard");
+    syncCrmUrl({ app: appKey, view: "dashboard" });
+  };
+
+  const openGradingQueue = () => {
+    setSelectedApp("lms");
+    setSelectedModel(null);
+    setActiveView("grading");
+    syncCrmUrl({ app: "lms", view: "grading" });
   };
 
   const openChangelist = async (
@@ -212,9 +346,13 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     month = monthFilter,
     filters = filterValues,
     targetPage = 1,
-    day = dayFilter
+    day = dayFilter,
+    shouldSyncUrl = true,
+    preserveIncomingFilters = false
   ) => {
-    const modelChanged = selectedModel?.app_label !== meta.app_label || selectedModel?.model_name !== meta.model_name;
+    const modelChanged =
+      !preserveIncomingFilters &&
+      (selectedModel?.app_label !== meta.app_label || selectedModel?.model_name !== meta.model_name);
     const effectiveFilters = modelChanged ? {} : filters;
     const effectiveOrdering = modelChanged ? "" : ordering;
     if (modelChanged) {
@@ -223,13 +361,27 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       setYearFilter("");
       setMonthFilter("");
       setDayFilter("");
+    } else if (preserveIncomingFilters) {
+      setSortCol(ordering);
     }
+    const targetApp = resolveAppGroup(meta.app_label);
+    setSelectedApp(targetApp);
     setSelectedModel(meta);
     setActiveView("model");
     setSearchQ(q);
     setPage(targetPage);
     setSelectedIds([]);
     setQuickEditMode(false);
+    if (shouldSyncUrl) {
+      syncCrmUrl({
+        app: targetApp,
+        view: "model",
+        model: meta,
+        q,
+        page: targetPage,
+        ordering: effectiveOrdering,
+      });
+    }
     const params = new URLSearchParams();
     params.set("page", String(targetPage));
     params.set("page_size", String(pageSize));
@@ -298,8 +450,11 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
   const openSingletonSettings = async (appLabel: string, modelName: string) => {
     const meta = schema?.apps[appLabel]?.find((m) => m.model_name === modelName);
     if (!meta) return;
+    const targetApp = resolveAppGroup(meta.app_label);
+    setSelectedApp(targetApp);
     setSelectedModel(meta);
     setActiveView("model");
+    syncCrmUrl({ app: targetApp, view: "model", model: meta });
     setPendingFiles({});
     setPendingInlineFiles({});
     for (const f of meta.fields) {
@@ -500,13 +655,25 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     return `Net Fee: ${String(formValues.currency || "BDT")} ${net.toFixed(2)}`;
   };
 
+  if (authChecking) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
+        <GlassCard className="w-full space-y-3 text-center">
+          <ShieldCheck className="mx-auto h-9 w-9 animate-pulse text-orange-400" />
+          <p className="text-sm font-semibold text-white">Loading Portfolio CRM...</p>
+          <p className="text-xs text-slate-400">Verifying encrypted administrator session</p>
+        </GlassCard>
+      </main>
+    );
+  }
+
   if (!authenticated) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <GlassCard className="w-full space-y-5">
           <div className="text-center">
             <ShieldCheck className="mx-auto h-10 w-10 text-orange-400" />
-            <h1 className="mt-2 text-2xl font-extrabold text-white">Superuser Admin CRM</h1>
+            <h1 className="mt-2 text-2xl font-extrabold text-white">Portfolio CRM</h1>
             <p className="text-xs text-slate-400">Restricted Central Administration Console</p>
           </div>
           {loginError && <p className="rounded-xl bg-rose-500/15 p-3 text-xs text-rose-300">{loginError}</p>}
@@ -520,36 +687,75 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     );
   }
 
+  const activeAppModels = selectedApp ? getModelsForApp(schema, selectedApp) : [];
+  const filteredRecentActions = (schema?.recent_actions || [])
+    .filter((act) => {
+      if (!selectedApp) return true;
+      const [actApp] = act.model.split(".", 1);
+      return resolveAppGroup(actApp) === selectedApp;
+    })
+    .slice(0, 8);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/90 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[32px] py-3 sm:px-[36px]">
           <button
             type="button"
-            onClick={() => {
-              setSelectedModel(null);
-              setActiveView("dashboard");
-            }}
-            className="flex items-center gap-2 font-bold text-white"
+            onClick={resetToDashboard}
+            className="flex items-center gap-2 text-left font-bold text-white transition hover:opacity-90"
+            title="Return to Portfolio CRM Overview"
           >
-            <ShieldCheck className="h-5 w-5 text-orange-400" />
-            <span>Portfolio V2 CRM</span>
+            <ShieldCheck className="h-5 w-5 shrink-0 text-orange-400" />
+            <span>Portfolio CRM</span>
             <span className="hidden text-xs font-normal text-slate-400 sm:inline">({adminEmail})</span>
           </button>
 
+          <nav aria-label="CRM App Modules" className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                {
+                  key: "core" as const,
+                  label: "Core App",
+                  icon: Briefcase,
+                  activeCls: "border-orange-400/70 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25",
+                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-orange-400/50 hover:bg-orange-500/10",
+                },
+                {
+                  key: "blog" as const,
+                  label: "Blog App",
+                  icon: BookOpen,
+                  activeCls: "border-pink-400/70 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/25",
+                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-pink-400/50 hover:bg-pink-500/10",
+                },
+                {
+                  key: "lms" as const,
+                  label: "LMS App",
+                  icon: GraduationCap,
+                  activeCls: "border-emerald-400/70 bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25",
+                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50 hover:bg-emerald-500/10",
+                },
+              ]
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive = selectedApp === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleSelectApp(item.key)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition ${
+                    isActive ? item.activeCls : item.idleCls
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveView("grading")}
-              className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold ${
-                activeView === "grading"
-                  ? "bg-emerald-600 text-white"
-                  : "border border-emerald-400/40 text-emerald-300"
-              }`}
-            >
-              <ClipboardCheck className="h-3.5 w-3.5" />
-              Exam Grading ({notifications?.pending_exam_reviews ?? 0})
-            </button>
             <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-1.5 hover:border-orange-400">
               Visit Portfolio <ExternalLink className="h-3 w-3" />
             </a>
@@ -562,9 +768,17 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
             {notifications && (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/15 px-3 py-1.5 font-semibold text-orange-300">
                 <Bell className="h-3.5 w-3.5" />
-                Alerts: {notifications.total_unread} (Conflicts: {notifications.booking_conflicts})
+                Alerts: {notifications.total_unread}
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 px-2.5 py-1.5 font-semibold text-rose-300 transition hover:bg-rose-500/15"
+              title="Log out of Portfolio CRM"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </header>
@@ -575,36 +789,95 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-3 py-5 sm:px-4 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-[32px] py-5 sm:px-[36px] lg:grid-cols-12">
         <aside className="space-y-4 lg:col-span-3">
-          <GlassCard className="space-y-4 p-4">
-            {schema &&
-              (["core", "blog", "lms"] as const).map((appKey) =>
-                schema.apps[appKey] ? (
-                  <div key={appKey} className="space-y-1">
-                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-orange-400">
-                      {appKey} App
-                    </h2>
-                    {schema.apps[appKey].map((m) => (
-                      <button
-                        key={m.model_name}
-                        type="button"
-                        onClick={() => void openChangelist(m)}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
-                          activeView === "model" &&
-                          selectedModel?.model_name === m.model_name &&
-                          selectedModel?.app_label === m.app_label
-                            ? "bg-orange-500 font-semibold text-white"
-                            : "text-slate-300 hover:bg-white/10"
-                        }`}
-                      >
-                        <span className="truncate">{m.verbose_name_plural}</span>
-                        <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px]">{m.count}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null
-              )}
+          <GlassCard className="space-y-3 p-4">
+            {selectedApp ? (
+              <>
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                    {getAppLabelText(selectedApp)} Sub-Menus
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectApp(selectedApp)}
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                      activeView === "dashboard"
+                        ? "bg-white/15 text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    Overview
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  {activeAppModels.map((m) => (
+                    <button
+                      key={`${m.app_label}.${m.model_name}`}
+                      type="button"
+                      onClick={() => void openChangelist(m)}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
+                        activeView === "model" &&
+                        selectedModel?.model_name === m.model_name &&
+                        selectedModel?.app_label === m.app_label
+                          ? "bg-orange-500 font-semibold text-white"
+                          : "text-slate-300 hover:bg-white/10"
+                      }`}
+                    >
+                      <span className="truncate">{m.verbose_name_plural}</span>
+                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px]">{m.count}</span>
+                    </button>
+                  ))}
+
+                  {selectedApp === "lms" && (
+                    <button
+                      type="button"
+                      onClick={openGradingQueue}
+                      className={`mt-2 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        activeView === "grading"
+                          ? "border-emerald-400 bg-emerald-600 text-white"
+                          : "border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <ClipboardCheck className="h-3.5 w-3.5" />
+                        Exam Grading Queue
+                      </span>
+                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px]">
+                        {notifications?.pending_exam_reviews ?? 0}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                    Application Modules
+                  </h2>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                    Select Core App, Blog App, or LMS App in the navigation bar above (or below) to load its sub-menus.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  {(["core", "blog", "lms"] as const).map((appKey) => (
+                    <button
+                      key={appKey}
+                      type="button"
+                      onClick={() => handleSelectApp(appKey)}
+                      className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:border-orange-400/50 hover:bg-white/10"
+                    >
+                      <span>{getAppLabelText(appKey)}</span>
+                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px] text-slate-300">
+                        {getModelsForApp(schema, appKey).length} menus
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </GlassCard>
 
           <GlassCard className="space-y-2 p-4">
@@ -612,12 +885,17 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               <History className="h-3.5 w-3.5" /> Recent Actions
             </h3>
             <div className="space-y-2 text-[11px]">
-              {(schema?.recent_actions || []).slice(0, 8).map((act) => (
-                <div key={act.id} className="border-b border-white/10 pb-1.5">
-                  <span className="font-semibold text-orange-300">{act.action_label}</span>{" "}
-                  <span className="text-slate-200">{act.object_repr}</span>
-                </div>
-              ))}
+              {filteredRecentActions.length === 0 ? (
+                <p className="text-slate-500">No recent activity logged for this scope.</p>
+              ) : (
+                filteredRecentActions.map((act) => (
+                  <div key={act.id} className="border-b border-white/10 pb-1.5 last:border-b-0">
+                    <span className="font-semibold text-orange-300">{act.action_label}</span>{" "}
+                    <span className="text-slate-200">{act.object_repr}</span>
+                    <p className="text-[10px] text-slate-500">{act.model}</p>
+                  </div>
+                ))
+              )}
             </div>
           </GlassCard>
         </aside>
@@ -628,9 +906,170 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               apiBase={apiBase}
               onGraded={(msg) => {
                 notify(msg);
-                void loadSchemaAndBell();
+                void loadSchemaAndBell(false);
               }}
             />
+          ) : activeView === "dashboard" && selectedApp ? (
+            <div className="space-y-6">
+              <GlassCard className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                    Active Workspace
+                  </span>
+                  <h1 className="mt-1.5 text-2xl font-extrabold text-white">{getAppLabelText(selectedApp)}</h1>
+                  <p className="text-xs text-slate-400">
+                    {selectedApp === "core" && "Manage portfolio sections, services, bookings, client reviews, and user accounts."}
+                    {selectedApp === "blog" && "Manage blog posts, categories, tags, paragraph-level media, comments, and SEO settings."}
+                    {selectedApp === "lms" && "Manage courses, modules, quizzes, written exams, promo/access codes, enrollments, and reviews."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedApp === "core" && (
+                    <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+                      Core Site Settings
+                    </GlossyButton>
+                  )}
+                  {selectedApp === "blog" && (
+                    <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")}>
+                      Blog Site Settings
+                    </GlossyButton>
+                  )}
+                  {selectedApp === "lms" && (
+                    <>
+                      <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")}>
+                        LMS Site Settings
+                      </GlossyButton>
+                      <GlossyButton variant="emerald" onClick={openGradingQueue}>
+                        Exam Grading ({notifications?.pending_exam_reviews ?? 0})
+                      </GlossyButton>
+                    </>
+                  )}
+                </div>
+              </GlassCard>
+
+              {selectedApp === "core" && notifications && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Visitors Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-orange-400">
+                      {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Registered Users</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">{notifications.total_users ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Unread Bookings / Conflicts</p>
+                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                      {notifications.unread_bookings} / {notifications.booking_conflicts}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Unread Contacts / Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-amber-300">
+                      {notifications.unread_contacts} / {notifications.unread_reviews}
+                    </p>
+                  </GlassCard>
+                </div>
+              )}
+
+              {selectedApp === "blog" && notifications && (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Published Blog Posts</p>
+                    <p className="mt-1 text-2xl font-extrabold text-pink-400">{notifications.published_blog_posts ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Blog Views Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">
+                      {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Total Blog Comments</p>
+                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">{notifications.total_blog_comments ?? 0}</p>
+                  </GlassCard>
+                </div>
+              )}
+
+              {selectedApp === "lms" && notifications && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Courses</p>
+                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">{getModelCount("lms", "course")}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Enrollments</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">{getModelCount("lms", "enrollment")}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Access & Promo Codes</p>
+                    <p className="mt-1 text-2xl font-extrabold text-cyan-300">
+                      {getModelCount("lms", "courseaccesscode")} / {getModelCount("lms", "promocode")}
+                    </p>
+                  </GlassCard>
+                </div>
+              )}
+
+              <GlassCard className="space-y-3 p-5">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                  {getAppLabelText(selectedApp)} Directory
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeAppModels.map((m) => (
+                    <button
+                      key={`card-${m.app_label}.${m.model_name}`}
+                      type="button"
+                      onClick={() => void openChangelist(m)}
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:border-orange-400/60 hover:bg-white/10"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold capitalize text-white">{m.verbose_name_plural}</p>
+                        <p className="text-[11px] text-slate-400">{m.is_singleton ? "Singleton Config" : "Collection"}</p>
+                      </div>
+                      <span className="rounded-lg bg-black/30 px-2.5 py-1 text-xs font-bold text-orange-300">
+                        {m.count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </GlassCard>
+
+              {selectedApp === "core" && (
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
+                  </h2>
+                  <form onSubmit={handleSkillBatchAdd} className="grid gap-3 sm:grid-cols-3">
+                    <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
+                    <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
+                    <div className="flex items-end">
+                      <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
+                    </div>
+                  </form>
+                </GlassCard>
+              )}
+
+              {selectedApp === "lms" && (
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                  </h2>
+                  <form onSubmit={handleIssueAccessCode} className="grid gap-3 sm:grid-cols-3">
+                    <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
+                    <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
+                    <div className="flex items-end">
+                      <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
+                    </div>
+                  </form>
+                </GlassCard>
+              )}
+            </div>
           ) : activeView === "dashboard" || !selectedModel ? (
             <div className="space-y-6">
               {notifications && (
@@ -655,37 +1094,132 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
                     <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Blog Views Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-pink-400">
-                      {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Published Posts / Comments</p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">
-                      {notifications.published_blog_posts ?? 0} / {notifications.total_blog_comments ?? 0}
-                    </p>
-                  </GlassCard>
                 </div>
               )}
 
-              <GlassCard className="space-y-3">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-orange-400">
-                  Three-App Site Settings (Singletons)
-                </h2>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+              {/* Short Executive View Across All Three Apps */}
+              <div className="grid gap-4 lg:grid-cols-3">
+                <GlassCard className="flex flex-col justify-between space-y-4 border-orange-500/25 p-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-orange-400">
+                        <Briefcase className="h-4 w-4" /> Core App Summary
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectApp("core")}
+                        className="rounded-lg border border-orange-400/40 px-2.5 py-1 text-[11px] font-semibold text-orange-300 hover:bg-orange-500/15"
+                      >
+                        Manage
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Projects</p>
+                        <p className="text-base font-bold text-white">{getModelCount("core", "project")}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Unread Contacts</p>
+                        <p className="text-base font-bold text-amber-300">{notifications?.unread_contacts ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Unread Bookings</p>
+                        <p className="text-base font-bold text-emerald-300">{notifications?.unread_bookings ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Unread Reviews</p>
+                        <p className="text-base font-bold text-orange-300">{notifications?.unread_reviews ?? 0}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")} className="w-full text-xs">
                     Core Site Settings
                   </GlossyButton>
-                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")}>
+                </GlassCard>
+
+                <GlassCard className="flex flex-col justify-between space-y-4 border-pink-500/25 p-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-pink-400">
+                        <BookOpen className="h-4 w-4" /> Blog App Summary
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectApp("blog")}
+                        className="rounded-lg border border-pink-400/40 px-2.5 py-1 text-[11px] font-semibold text-pink-300 hover:bg-pink-500/15"
+                      >
+                        Manage
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Published Posts</p>
+                        <p className="text-base font-bold text-white">{notifications?.published_blog_posts ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Views Today / Total</p>
+                        <p className="text-base font-bold text-pink-300">
+                          {notifications?.blog_views_today ?? 0} / {notifications?.total_blog_views ?? 0}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Comments</p>
+                        <p className="text-base font-bold text-emerald-300">{notifications?.total_blog_comments ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Categories</p>
+                        <p className="text-base font-bold text-white">{getModelCount("blog", "blogcategory")}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")} className="w-full text-xs">
                     Blog Site Settings
                   </GlossyButton>
-                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")}>
-                    LMS Site Settings
-                  </GlossyButton>
-                </div>
-              </GlassCard>
+                </GlassCard>
+
+                <GlassCard className="flex flex-col justify-between space-y-4 border-emerald-500/25 p-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-emerald-400">
+                        <GraduationCap className="h-4 w-4" /> LMS App Summary
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectApp("lms")}
+                        className="rounded-lg border border-emerald-400/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/15"
+                      >
+                        Manage
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Courses</p>
+                        <p className="text-base font-bold text-white">{getModelCount("lms", "course")}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Enrollments</p>
+                        <p className="text-base font-bold text-emerald-300">{getModelCount("lms", "enrollment")}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Pending Grading</p>
+                        <p className="text-base font-bold text-amber-300">{notifications?.pending_exam_reviews ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2.5">
+                        <p className="text-[10px] text-slate-400">Access Codes</p>
+                        <p className="text-base font-bold text-cyan-300">{getModelCount("lms", "courseaccesscode")}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")} className="text-xs">
+                      LMS Settings
+                    </GlossyButton>
+                    <GlossyButton variant="emerald" onClick={openGradingQueue} className="text-xs">
+                      Grading Queue
+                    </GlossyButton>
+                  </div>
+                </GlassCard>
+              </div>
 
               <div className="grid gap-5 md:grid-cols-2">
                 <GlassCard className="space-y-3">
