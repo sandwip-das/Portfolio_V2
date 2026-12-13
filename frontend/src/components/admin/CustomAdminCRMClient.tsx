@@ -36,6 +36,7 @@ interface FieldDescriptor {
   required: boolean;
   read_only: boolean;
   help_text?: string;
+  related_target?: string;
   choices?: Array<{ value: string; label: string }> | null;
 }
 
@@ -57,6 +58,7 @@ interface ModelSchemaMeta {
   list_display: string[];
   list_editable: string[];
   fields: FieldDescriptor[];
+  date_hierarchy?: string | null;
   inlines: InlineSchemaMeta[];
 }
 
@@ -80,6 +82,9 @@ interface NotificationsPayload {
   unread_contacts: number;
   unread_reviews: number;
   pending_exam_reviews?: number;
+  visitors_today?: number;
+  total_visitors?: number;
+  total_users?: number;
 }
 
 export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
@@ -98,11 +103,16 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [searchQ, setSearchQ] = useState("");
+  const [sortCol, setSortCol] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [quickEditMode, setQuickEditMode] = useState(false);
 
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File>>({});
+  const [fkOptions, setFkOptions] = useState<Record<string, Array<{ id: number; label: string }>>>({});
   const [inlinesState, setInlinesState] = useState<Record<string, Array<Record<string, unknown>>>>({});
   const [editorTab, setEditorTab] = useState<"form" | "history" | "preview">("form");
   const [newUserPassword, setNewUserPassword] = useState("");
@@ -174,23 +184,43 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     }
   };
 
-  const openChangelist = async (meta: ModelSchemaMeta, q = "") => {
+  const openChangelist = async (meta: ModelSchemaMeta, q = "", ordering = sortCol, year = yearFilter, month = monthFilter) => {
     setSelectedModel(meta);
     setActiveView("model");
     setSearchQ(q);
     setSelectedIds([]);
     setQuickEditMode(false);
-    const qs = q ? `?q=${encodeURIComponent(q)}` : "";
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (ordering) params.set("o", ordering);
+    if (year) params.set("year", year);
+    if (month) params.set("month", month);
+    const qs = params.toString() ? `?${params.toString()}` : "";
     const res = await adminFetch<{ results: Array<Record<string, unknown>> }>(
       `/models/${meta.app_label}/${meta.model_name}/${qs}`
     );
     if (res.ok) setRows(res.data.results || []);
   };
 
+  const loadFkOptions = async (target: string, query = "") => {
+    const res = await adminFetch<{ results: Array<{ id: number; label: string }> }>(
+      `/fk-options/${target}/?q=${encodeURIComponent(query)}`
+    );
+    if (res.ok) {
+      setFkOptions((prev) => ({ ...prev, [target]: res.data.results || [] }));
+    }
+  };
+
   const openEditor = async (pk?: number) => {
     if (!selectedModel) return;
     setEditorTab("form");
     setNewUserPassword("");
+    setPendingFiles({});
+    for (const f of selectedModel.fields) {
+      if (f.related_target && !fkOptions[f.related_target]) {
+        void loadFkOptions(f.related_target);
+      }
+    }
     if (pk) {
       const res = await adminFetch<Record<string, unknown>>(
         `/models/${selectedModel.app_label}/${selectedModel.model_name}/${pk}/`
@@ -204,6 +234,24 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       setEditingRecord({ id: null });
       setFormValues({});
       setInlinesState({});
+    }
+  };
+
+  const openSingletonSettings = async (appLabel: string, modelName: string) => {
+    const meta = schema?.apps[appLabel]?.find((m) => m.model_name === modelName);
+    if (!meta) return;
+    setSelectedModel(meta);
+    setActiveView("model");
+    setPendingFiles({});
+    const listRes = await adminFetch<{ results: Array<Record<string, unknown>> }>(`/models/${appLabel}/${modelName}/`);
+    const firstId = Number(listRes.data?.results?.[0]?.id || 1);
+    const detailRes = await adminFetch<Record<string, unknown>>(`/models/${appLabel}/${modelName}/${firstId}/`);
+    if (detailRes.ok) {
+      setRows(listRes.data.results || []);
+      setEditingRecord(detailRes.data);
+      setFormValues(detailRes.data);
+      setInlinesState((detailRes.data._inlines as Record<string, Array<Record<string, unknown>>>) || {});
+      setEditorTab("form");
     }
   };
 
@@ -224,7 +272,6 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       }
     }
 
-    // Normalize FK objects inside nested inlines before submitting
     const cleanedInlines: Record<string, Array<Record<string, unknown>>> = {};
     for (const [mname, inlineRows] of Object.entries(inlinesState)) {
       cleanedInlines[mname] = inlineRows.map((row) => {
@@ -239,12 +286,25 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       payload._inlines = cleanedInlines;
     }
 
+    let requestBody: BodyInit;
+    if (Object.keys(pendingFiles).length > 0) {
+      const fd = new FormData();
+      fd.append("_payload", JSON.stringify(payload));
+      for (const [fname, file] of Object.entries(pendingFiles)) {
+        fd.append(fname, file);
+      }
+      requestBody = fd;
+    } else {
+      requestBody = JSON.stringify(payload);
+    }
+
     const res = await adminFetch(subpath, {
       method: isEdit ? "PATCH" : "POST",
-      body: JSON.stringify(payload),
+      body: requestBody,
     });
     if (res.ok) {
       setEditingRecord(null);
+      setPendingFiles({});
       notify(isEdit ? "Record updated and logged in django_admin_log." : "Record created and logged.");
       await Promise.all([openChangelist(selectedModel, searchQ), loadSchemaAndBell()]);
     } else {
@@ -481,28 +541,72 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               }}
             />
           ) : activeView === "dashboard" || !selectedModel ? (
-            <div className="grid gap-5 md:grid-cols-2">
-              <GlassCard className="space-y-3">
-                <h2 className="flex items-center gap-2 font-bold text-white">
-                  <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
-                </h2>
-                <form onSubmit={handleSkillBatchAdd} className="space-y-3">
-                  <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
-                  <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
-                  <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
-                </form>
-              </GlassCard>
+            <div className="space-y-6">
+              {notifications && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Visitors Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-orange-400">
+                      {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Registered Users</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">{notifications.total_users ?? 0}</p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Booking Conflicts</p>
+                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                      {notifications.booking_conflicts}
+                    </p>
+                  </GlassCard>
+                  <GlassCard className="p-4">
+                    <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  </GlassCard>
+                </div>
+              )}
 
               <GlassCard className="space-y-3">
-                <h2 className="flex items-center gap-2 font-bold text-white">
-                  <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                <h2 className="text-sm font-bold uppercase tracking-wider text-orange-400">
+                  Three-App Site Settings (Singletons)
                 </h2>
-                <form onSubmit={handleIssueAccessCode} className="space-y-3">
-                  <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
-                  <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
-                  <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
-                </form>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+                    Core Site Settings
+                  </GlossyButton>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")}>
+                    Blog Site Settings
+                  </GlossyButton>
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")}>
+                    LMS Site Settings
+                  </GlossyButton>
+                </div>
               </GlassCard>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
+                  </h2>
+                  <form onSubmit={handleSkillBatchAdd} className="space-y-3">
+                    <GlossyInput label="Skill Category ID" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
+                    <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
+                    <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
+                  </form>
+                </GlassCard>
+
+                <GlassCard className="space-y-3">
+                  <h2 className="flex items-center gap-2 font-bold text-white">
+                    <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                  </h2>
+                  <form onSubmit={handleIssueAccessCode} className="space-y-3">
+                    <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
+                    <GlossyInput label="Course ID (Optional; blank = All Paid)" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
+                    <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
+                  </form>
+                </GlassCard>
+              </div>
             </div>
           ) : (
             <GlassCard className="space-y-4">
@@ -561,6 +665,30 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   <GlossyButton type="submit" variant="secondary">Search</GlossyButton>
                 </form>
 
+                {selectedModel.date_hierarchy && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={yearFilter}
+                      onChange={(e) => setYearFilter(e.target.value)}
+                      placeholder="Year (YYYY)"
+                      className="glossy-field w-28 rounded-xl px-3 py-2 text-xs"
+                    />
+                    <input
+                      value={monthFilter}
+                      onChange={(e) => setMonthFilter(e.target.value)}
+                      placeholder="Month (1-12)"
+                      className="glossy-field w-24 rounded-xl px-3 py-2 text-xs"
+                    />
+                    <GlossyButton
+                      variant="secondary"
+                      onClick={() => void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter)}
+                      className="min-h-[38px] px-3 py-1 text-xs"
+                    >
+                      Filter Date
+                    </GlossyButton>
+                  </div>
+                )}
+
                 {selectedIds.length > 0 && (
                   <GlossyButton variant="danger" onClick={handleBulkDeletePreview}>
                     <Trash2 className="h-4 w-4" /> Delete ({selectedIds.length})
@@ -579,7 +707,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                           <th key={col} className="p-3 uppercase">{col}</th>
                         ))}
                       {selectedModel.model_name === "promocode" && <th className="p-3">Fee & Discount</th>}
-                      {selectedModel.model_name === "servicebooking" && <th className="p-3">Actions</th>}
+                      {selectedModel.model_name === "servicebooking" && <th className="p-3">Conflict & Actions</th>}
                       <th className="p-3 text-right">Edit</th>
                     </tr>
                   </thead>
@@ -636,7 +764,16 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                             </td>
                           )}
                           {selectedModel.model_name === "servicebooking" && (
-                            <td className="flex gap-1.5 p-3">
+                            <td className="flex flex-wrap items-center gap-1.5 p-3">
+                              {Number(r.conflict_count || 0) > 0 ? (
+                                <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                                  Conflict ({String(r.conflict_count)})
+                                </span>
+                              ) : (
+                                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                                  No Conflict
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => void handleBookingAction(pk, "accept")}
@@ -737,12 +874,55 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
             ) : (
               <form onSubmit={handleSaveRecord} className="space-y-4">
                 {selectedModel.fields.map((field) => {
-                  if (field.read_only || field.type === "image" || field.type === "file") return null;
+                  if (field.read_only) return null;
                   const rawVal = formValues[field.name];
                   const strVal =
                     rawVal && typeof rawVal === "object" && "id" in rawVal
                       ? String((rawVal as { id: number }).id)
                       : String(rawVal ?? "");
+
+                  if (field.type === "image" || field.type === "file") {
+                    const currentUrl = typeof rawVal === "string" ? rawVal : null;
+                    return (
+                      <div key={field.name} className="space-y-1.5 rounded-xl border border-white/10 p-3 text-xs">
+                        <span className="block font-semibold uppercase tracking-wide text-slate-400">{field.label}</span>
+                        {currentUrl && field.type === "image" && (
+                          <img src={currentUrl} alt={field.label} className="h-20 w-20 rounded-lg object-cover" />
+                        )}
+                        {currentUrl && field.type === "file" && (
+                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-orange-300 underline">
+                            View Current File
+                          </a>
+                        )}
+                        <input
+                          type="file"
+                          accept={field.type === "image" ? "image/*" : undefined}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setPendingFiles({ ...pendingFiles, [field.name]: file });
+                          }}
+                          className="block w-full text-xs text-slate-300"
+                        />
+                      </div>
+                    );
+                  }
+
+                  if (field.type === "foreign_key" && field.related_target) {
+                    const opts = fkOptions[field.related_target] || [];
+                    return (
+                      <GlossySelect
+                        key={field.name}
+                        label={field.label}
+                        value={strVal}
+                        onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+                      >
+                        <option value="">-- Select {field.label} --</option>
+                        {opts.map((opt) => (
+                          <option key={opt.id} value={String(opt.id)}>{opt.label}</option>
+                        ))}
+                      </GlossySelect>
+                    );
+                  }
 
                   if (field.type === "boolean") {
                     return (

@@ -549,9 +549,13 @@ class AdminModelListCreateView(APIView):
             instance = model()
             is_create = True
 
+        payload = request.data
+        if '_payload' in request.data and isinstance(request.data.get('_payload'), str):
+            payload = json.loads(request.data['_payload'])
+
         try:
             with transaction.atomic():
-                _save_object_from_payload(model, model_admin, instance, request.data, request.FILES, request.user, is_create=is_create)
+                _save_object_from_payload(model, model_admin, instance, payload, request.FILES, request.user, is_create=is_create)
                 log_admin_action(request.user, instance, ADDITION if is_create else CHANGE)
         except ValidationError as exc:
             return Response({'errors': exc.message_dict if hasattr(exc, 'message_dict') else exc.messages}, status=status.HTTP_400_BAD_REQUEST)
@@ -601,9 +605,13 @@ class AdminModelDetailView(APIView):
         if not obj:
             return Response({'detail': 'Record not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        payload = request.data
+        if '_payload' in request.data and isinstance(request.data.get('_payload'), str):
+            payload = json.loads(request.data['_payload'])
+
         try:
             with transaction.atomic():
-                _save_object_from_payload(model, model_admin, obj, request.data, request.FILES, request.user, is_create=False)
+                _save_object_from_payload(model, model_admin, obj, payload, request.FILES, request.user, is_create=False)
                 log_admin_action(request.user, obj, CHANGE)
         except ValidationError as exc:
             return Response({'errors': exc.message_dict if hasattr(exc, 'message_dict') else exc.messages}, status=status.HTTP_400_BAD_REQUEST)
@@ -750,6 +758,11 @@ class AdminNotificationBellView(APIView):
             if b.get_conflicting_bookings().exists()
         )
 
+        today = timezone.localdate()
+        visitors_today = SiteVisitorTrack.objects.filter(visited_at__date=today).count()
+        total_visitors = SiteVisitorTrack.objects.count()
+        total_users = User.objects.count()
+
         return Response(
             {
                 'total_unread': unread_bookings + unread_contacts + unread_reviews + pending_exam_reviews,
@@ -760,6 +773,9 @@ class AdminNotificationBellView(APIView):
                 'unread_reviews': unread_reviews,
                 'unapproved_reviews': unapproved_reviews,
                 'pending_exam_reviews': pending_exam_reviews,
+                'visitors_today': visitors_today,
+                'total_visitors': total_visitors,
+                'total_users': total_users,
             },
             status=status.HTTP_200_OK,
         )

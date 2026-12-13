@@ -440,6 +440,18 @@ class CurrentUserProfileView(APIView):
             request.user.save(update_fields=['first_name', 'last_name'])
 
         profile_payload = request.data.get('profile', request.data)
+        if isinstance(profile_payload, str):
+            import json
+
+            profile_payload = json.loads(profile_payload or '{}')
+        if hasattr(profile_payload, 'dict'):
+            profile_payload = profile_payload.dict()
+        else:
+            profile_payload = dict(profile_payload)
+
+        if 'profile_picture' in request.FILES:
+            profile_payload['profile_picture'] = request.FILES['profile_picture']
+
         profile_serializer = UserProfileSerializer(profile, data=profile_payload, partial=True)
         profile_serializer.is_valid(raise_exception=True)
         profile_serializer.save()
