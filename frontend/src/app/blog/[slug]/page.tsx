@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BlogReaderClient, type BlogArticlePayload } from "@/components/blog/BlogReaderClient";
+import { resolveBlogTitle } from "@/lib/branding";
 import { fetchBlogBootstrap, safeServerGet } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
@@ -11,21 +12,25 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await safeServerGet<BlogArticlePayload>(`/api/v1/blog/posts/${slug}/`);
-  const title = article?.title || "Article";
-  const description = article?.excerpt || undefined;
+  const [bootstrap, article] = await Promise.all([
+    fetchBlogBootstrap(),
+    safeServerGet<BlogArticlePayload>(`/api/v1/blog/posts/${slug}/`),
+  ]);
+  const mainTitle = resolveBlogTitle(bootstrap?.site_settings?.blog_title);
+  const ogTitle = article?.title || mainTitle;
+  const description = article?.excerpt || bootstrap?.site_settings?.hero_subtitle || undefined;
   return {
-    title,
+    title: mainTitle,
     description,
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       type: "article",
       images: article?.cover_image ? [{ url: article.cover_image }] : undefined,
     },
     twitter: {
       card: article?.cover_image ? "summary_large_image" : "summary",
-      title,
+      title: ogTitle,
       description,
       images: article?.cover_image ? [article.cover_image] : undefined,
     },

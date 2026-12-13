@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { GlossyButton } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { resolveLMSTitle } from "@/lib/branding";
+import { resolveLMSTitle, resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
 import type { CourseSummary, LMSSiteSettings } from "@/lib/types";
 import { setAuthModalOpen, setCounts, setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -145,7 +145,7 @@ export function LMSHeader({
     setProfileDrawerOpen(false);
     dispatch(setUser(null));
     dispatch(setCounts({ wishlistCount: 0, cartCount: 0 }));
-    window.location.assign("/lms");
+    window.location.assign(resolvePortalLandingPath("lms"));
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {

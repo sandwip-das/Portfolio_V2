@@ -6,6 +6,7 @@ import { Calendar, Camera, KeyRound, Star, User as UserIcon } from "lucide-react
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { apiRequest } from "@/lib/clientApi";
+import { resolvePortalLandingPath } from "@/lib/branding";
 import type { UserDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
 
@@ -194,7 +195,9 @@ export default function UserProfilePage() {
             type="button"
             variant="danger"
             onClick={async () => {
-              const target = !user.has_lms_access && user.has_blog_access ? "/blog" : "/lms";
+              const target = !user.has_lms_access && user.has_blog_access
+                ? resolvePortalLandingPath("blog")
+                : resolvePortalLandingPath("lms");
               await apiRequest("/api/v1/auth/logout/", { method: "POST" });
               dispatch(setUser(null));
               window.location.assign(target);

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { resolveBlogTitle } from "@/lib/branding";
+import { resolveBlogTitle, resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
 import type { BlogPostSummary, BlogSiteSettings } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -189,7 +189,7 @@ export function BlogCatalogClient({
     dispatch(setUser(null));
     setShowSavedOnly(false);
     setSavedPosts([]);
-    window.location.assign("/blog");
+    window.location.assign(resolvePortalLandingPath("blog"));
   };
 
   const resetAllFilters = () => {
@@ -200,7 +200,7 @@ export function BlogCatalogClient({
     setShowSavedOnly(false);
     setFeedback("");
     if (typeof window !== "undefined" && window.location.search) {
-      window.history.replaceState(null, "", "/blog");
+      window.history.replaceState(null, "", resolvePortalLandingPath("blog"));
     }
     void fetchFilteredPosts("", "", "", "latest", 1, false);
   };

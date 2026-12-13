@@ -21,7 +21,7 @@ import {
 import { GlassCard, GlossyButton, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { resolveBlogTitle } from "@/lib/branding";
+import { resolveBlogTitle, resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
 import type { BlogPostSummary, BlogSiteSettings, PositionedImageDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -293,7 +293,7 @@ export function BlogReaderClient({
   const handleSignOut = async () => {
     await apiRequest("/api/v1/auth/logout/", { method: "POST" });
     dispatch(setUser(null));
-    window.location.assign("/blog");
+    window.location.assign(resolvePortalLandingPath("blog"));
   };
 
   const handleShare = async () => {

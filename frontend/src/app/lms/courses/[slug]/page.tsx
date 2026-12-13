@@ -12,20 +12,24 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const course = await safeServerGet<CourseOutlinePayload>(`/api/v1/lms/courses/${slug}/`);
-  const title = course?.title || "LMS Course";
-  const description = course?.short_description || undefined;
+  const [bootstrap, course] = await Promise.all([
+    fetchLMSBootstrap(),
+    safeServerGet<CourseOutlinePayload>(`/api/v1/lms/courses/${slug}/`),
+  ]);
+  const mainTitle = resolveLMSTitle(bootstrap?.site_settings?.lms_title);
+  const courseTitle = course?.title || mainTitle;
+  const description = course?.short_description || bootstrap?.site_settings?.hero_subtitle || undefined;
   return {
-    title,
+    title: mainTitle,
     description,
     openGraph: {
-      title,
+      title: courseTitle,
       description,
       type: "website",
     },
     twitter: {
       card: "summary",
-      title,
+      title: courseTitle,
       description,
     },
   };

@@ -405,6 +405,18 @@ export function PortfolioExperience({
     if (!cleanBase || !/^https?:\/\//i.test(cleanBase)) {
       return `${defaultPrefix}${subpath}`;
     }
+    if (typeof window !== "undefined") {
+      try {
+        const parsed = new URL(cleanBase);
+        const curHost = window.location.hostname;
+        if ((curHost === "127.0.0.1" && parsed.hostname === "localhost") || (curHost === "localhost" && parsed.hostname === "127.0.0.1")) {
+          parsed.hostname = curHost;
+          return `${parsed.toString().replace(/\/$/, "")}${subpath}`;
+        }
+      } catch {
+        // Fallback cleanly
+      }
+    }
     return `${cleanBase}${subpath}`;
   };
 

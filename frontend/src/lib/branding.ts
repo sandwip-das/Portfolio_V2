@@ -28,3 +28,18 @@ export function resolveBlogTitle(raw?: string | null): string {
   }
   return cleaned;
 }
+
+export function resolvePortalLandingPath(scope: "blog" | "lms"): string {
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname.toLowerCase();
+    const blogHost = (process.env.NEXT_PUBLIC_BLOG_HOST || "").split(":")[0].trim().toLowerCase();
+    const lmsHost = (process.env.NEXT_PUBLIC_LMS_HOST || "").split(":")[0].trim().toLowerCase();
+    if (scope === "blog" && ((blogHost && host === blogHost) || host.startsWith("blog."))) {
+      return "/";
+    }
+    if (scope === "lms" && ((lmsHost && host === lmsHost) || host.startsWith("lms."))) {
+      return "/";
+    }
+  }
+  return `/${scope}`;
+}
