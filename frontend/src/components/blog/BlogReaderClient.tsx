@@ -508,10 +508,10 @@ export function BlogReaderClient({
 
       {feedback && (
         <div
-          className={`fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-2.5 text-xs shadow-xl print:hidden ${
+          className={`fixed bottom-5 right-5 z-50 rounded-xl border bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold shadow-xl print:hidden ${
             feedback.err
-              ? "border-rose-500/40 bg-slate-900/95 text-rose-300"
-              : "border-emerald-500/40 bg-slate-900/95 text-emerald-300"
+              ? "border-rose-500/40 text-[var(--accent-rose)]"
+              : "border-emerald-500/40 text-[var(--accent-emerald)]"
           }`}
         >
           {feedback.msg}

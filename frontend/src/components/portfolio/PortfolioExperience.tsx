@@ -56,15 +56,15 @@ function SectionTitle({
   const tail = accentWord ?? (words.length > 1 ? words[words.length - 1] : "");
 
   return (
-    <div className="mb-6 text-center sm:mb-7">
+    <div className="mb-4 text-center sm:mb-5">
       <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
         {head}{" "}
         {tail && <span className="gradient-text">{tail}</span>}
       </h2>
       {subtitle && (
-        <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">{subtitle}</p>
+        <p className="mx-auto mt-1 max-w-2xl text-xs leading-relaxed text-slate-100 sm:text-sm">{subtitle}</p>
       )}
-      <div className="mx-auto mt-3 h-1 w-20 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
+      <div className="mx-auto mt-2.5 h-1 w-20 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
     </div>
   );
 }
@@ -560,7 +560,7 @@ export function PortfolioExperience({
 
       <main>
         {/* 1. HOME / HERO SECTION */}
-        <section id="home" className="portfolio-section-band relative overflow-hidden py-10 sm:py-12">
+        <section id="home" className="portfolio-section-band relative overflow-hidden py-8 sm:py-10">
           {settings?.hero_bg_image && (
             <img
               src={settings.hero_bg_image}
@@ -572,10 +572,10 @@ export function PortfolioExperience({
           <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
 
-          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-8 px-[32px] sm:px-[36px] md:grid-cols-12">
+          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-6 px-[32px] sm:px-[36px] md:grid-cols-12">
             {/* Left Intro Column */}
-            <div className="order-2 space-y-6 md:order-1 md:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
+            <div className="order-2 space-y-4 md:order-1 md:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5 text-orange-400" />
                 <span>{settings?.hero_greeting || "Welcome to My World"}</span>
               </div>
@@ -585,22 +585,22 @@ export function PortfolioExperience({
               </h1>
 
               {/* Bordered Glass Typewriter Bar from _home.html */}
-              <div className="inline-flex min-h-[48px] max-w-full flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-base font-medium text-slate-200 backdrop-blur-md sm:text-lg">
-                <span className="text-slate-300">I have expertise in</span>
+              <div className="inline-flex min-h-[42px] max-w-full flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-base font-medium text-white backdrop-blur-md sm:text-lg">
+                <span className="text-white">I have expertise in</span>
                 <span className="gradient-text font-bold">{typedText}</span>
                 <span className="inline-block h-5 w-0.5 animate-pulse bg-orange-400" />
               </div>
 
               {/* Hero Description in Bordered Glass Card */}
               {settings?.hero_description && (
-                <div className="max-w-2xl rounded-2xl border border-white/15 bg-white/5 p-5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
+                <div className="max-w-2xl rounded-xl border border-white/15 bg-white/5 p-3.5 text-sm leading-relaxed text-white backdrop-blur-md sm:text-base">
                   {settings.hero_description}
                 </div>
               )}
 
               {/* Circular Social Links Row */}
               {(bootstrap?.social_links?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                   {bootstrap!.social_links.map((s) => (
                     <a
                       key={s.id}
@@ -609,7 +609,7 @@ export function PortfolioExperience({
                       rel="noopener noreferrer"
                       title={s.platform_name}
                       aria-label={s.platform_name}
-                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-slate-200 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-lg hover:shadow-orange-500/30"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/5 text-white transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-lg hover:shadow-orange-500/30"
                     >
                       <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
                     </a>
@@ -618,7 +618,7 @@ export function PortfolioExperience({
               )}
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <a href="#contact">
                   <GlossyButton className="rounded-full px-7 py-3">
                     <span>{settings?.hero_primary_cta_text || "Hire Me"}</span>
@@ -671,46 +671,46 @@ export function PortfolioExperience({
         </section>
 
         {/* 2. ABOUT ME — 2-column compact layout */}
-        <section id="about" className="portfolio-dark-band py-10 sm:py-12">
+        <section id="about" className="portfolio-dark-band py-8 sm:py-9">
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
             <SectionTitle
               title={settings?.about_title || "About Me"}
               subtitle={settings?.about_who_am_i || "Academic journey, engineering foundation, and research focus."}
             />
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-6">
-                <h3 className="text-lg font-semibold text-white sm:text-xl">
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="space-y-2.5 lg:col-span-6">
+                <h3 className="text-base font-semibold text-white sm:text-lg">
                   {settings?.about_who_am_i || "Who am I?"}
                 </h3>
                 {(bootstrap?.academic_backgrounds.length ?? 0) > 0 && (
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     {bootstrap!.academic_backgrounds.map((acad) => (
                       <div
                         key={acad.id}
-                        className="portfolio-glass-card rounded-2xl border-l-4 border-l-orange-500 p-5"
+                        className="portfolio-glass-card rounded-xl border-l-4 border-l-orange-500 p-3.5"
                       >
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-start gap-3">
                           {acad.institution_logo ? (
                             <img
                               src={acad.institution_logo}
                               alt={acad.institution_name}
-                              className="h-12 w-12 shrink-0 rounded-xl bg-white p-1 object-contain"
+                              className="h-11 w-11 shrink-0 rounded-lg bg-white p-1 object-contain"
                             />
                           ) : (
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
-                              <GraduationCap className="h-6 w-6" />
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-400">
+                              <GraduationCap className="h-5 w-5" />
                             </div>
                           )}
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="min-w-0 flex-1 space-y-0.5">
                             <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-base font-bold text-white sm:text-lg">{acad.degree_name}</h4>
+                              <h4 className="text-sm font-bold text-white sm:text-base">{acad.degree_name}</h4>
                               {acad.institution_link && (
                                 <a
                                   href={acad.institution_link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="shrink-0 text-slate-400 hover:text-orange-400"
+                                  className="shrink-0 text-slate-300 hover:text-orange-400"
                                   aria-label={acad.institution_name}
                                 >
                                   <ExternalLink className="h-4 w-4" />
@@ -719,7 +719,7 @@ export function PortfolioExperience({
                             </div>
                             <p className="text-xs font-semibold text-orange-400">{acad.institution_name}</p>
                             {acad.summary_text && (
-                              <p className="pt-1 text-sm leading-relaxed text-slate-300">{acad.summary_text}</p>
+                              <p className="pt-0.5 text-xs leading-relaxed text-slate-100 sm:text-sm">{acad.summary_text}</p>
                             )}
                           </div>
                         </div>
@@ -730,11 +730,11 @@ export function PortfolioExperience({
               </div>
 
               <div className="lg:col-span-6">
-                <div className="portfolio-glass-card flex h-full flex-col justify-center rounded-2xl p-6 sm:p-8">
-                  <h4 className="mb-3 text-sm font-bold uppercase tracking-wider text-orange-400">
+                <div className="portfolio-glass-card flex h-full flex-col justify-center rounded-xl p-4 sm:p-5">
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-400">
                     Background &amp; Mission
                   </h4>
-                  <p className="whitespace-pre-line text-base leading-relaxed text-slate-200">
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-white sm:text-base">
                     {settings?.about_description || "Passionate educator, researcher, and full-stack software engineer."}
                   </p>
                 </div>
@@ -745,33 +745,33 @@ export function PortfolioExperience({
 
         {/* 3. MY EXPERIENCE */}
         {(bootstrap?.experiences.length ?? 0) > 0 && (
-          <section id="experience" className="portfolio-section-band py-10 sm:py-12">
+          <section id="experience" className="portfolio-section-band py-8 sm:py-9">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={settings?.experience_section_title || "My Experience"}
                 subtitle="Professional software roles, research engagements, and technical leadership."
               />
 
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
                 {bootstrap!.experiences.map((exp) => (
-                  <div key={exp.id} className="portfolio-glass-card flex flex-col justify-between rounded-2xl p-6">
+                  <div key={exp.id} className="portfolio-glass-card flex flex-col justify-between rounded-xl p-4">
                     <div>
-                      <div className="mb-4 flex items-center justify-between gap-3">
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-md">
+                      <div className="mb-2.5 flex items-center justify-between gap-2.5">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-md">
                           {exp.company_logo ? (
                             <img src={exp.company_logo} alt={exp.company_name} className="h-full w-full object-contain" />
                           ) : (
-                            <Briefcase className="h-7 w-7 text-slate-800" />
+                            <Briefcase className="h-6 w-6 text-slate-800" />
                           )}
                         </div>
-                        <span className="rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
+                        <span className="rounded-full border border-orange-500/35 bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-300">
                           {exp.start_date} – {exp.is_current ? "Present" : exp.end_date}
                         </span>
                       </div>
 
-                      <h3 className="text-xl font-bold text-white">{exp.designation}</h3>
-                      <p className="mt-1 text-sm font-semibold text-orange-400">{exp.company_name}</p>
-                      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-300">{exp.description}</p>
+                      <h3 className="text-lg font-bold text-white">{exp.designation}</h3>
+                      <p className="mt-0.5 text-xs font-semibold text-orange-400">{exp.company_name}</p>
+                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-100 sm:text-sm">{exp.description}</p>
                     </div>
                   </div>
                 ))}
@@ -781,8 +781,8 @@ export function PortfolioExperience({
         )}
 
         {/* 4. MY EXPERTISE */}
-        <section id="expertise" className="portfolio-dark-band relative py-10 sm:py-12">
-          <div className="mx-auto w-full max-w-[1440px] space-y-6 px-[32px] sm:px-[36px]">
+        <section id="expertise" className="portfolio-dark-band relative py-8 sm:py-9">
+          <div className="mx-auto w-full max-w-[1440px] space-y-4 px-[32px] sm:px-[36px]">
             <SectionTitle
               title={settings?.technical_skills_title || "My Expertise"}
               subtitle={
@@ -792,37 +792,37 @@ export function PortfolioExperience({
             />
 
             {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid gap-3.5 lg:grid-cols-2">
                 {/* Professional Trainings */}
-                <div className="portfolio-glass-card rounded-2xl p-6">
-                  <h3 className="mb-5 text-xl font-bold text-white">
+                <div className="portfolio-glass-card rounded-xl p-4">
+                  <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
                     Professional <span className="text-orange-400">Trainings</span>
                   </h3>
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     {(bootstrap?.trainings ?? []).length === 0 ? (
-                      <p className="text-sm italic text-slate-400">No professional trainings listed yet.</p>
+                      <p className="text-sm italic text-slate-300">No professional trainings listed yet.</p>
                     ) : (
                       bootstrap!.trainings.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center"
+                          className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#090b10]/80 p-3 sm:flex-row sm:items-center"
                         >
                           {item.badge_image ? (
                             <img
                               src={item.badge_image}
                               alt={item.course_name}
-                              className="h-16 w-20 shrink-0 rounded-xl bg-white/5 object-cover"
+                              className="h-14 w-16 shrink-0 rounded-lg bg-white/5 object-cover"
                             />
                           ) : (
-                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                              <Award className="h-7 w-7" />
+                            <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+                              <Award className="h-6 w-6" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-white">{item.course_name}</h4>
-                            <p className="text-xs text-slate-400">{item.organization_name}</p>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-bold uppercase text-emerald-300">
+                            <h4 className="text-sm font-bold text-white">{item.course_name}</h4>
+                            <p className="text-xs text-slate-200">{item.organization_name}</p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
                                 {item.delivery_mode}
                               </span>
                               {item.verification_link && (
@@ -830,7 +830,7 @@ export function PortfolioExperience({
                                   href={item.verification_link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-0.5 text-[11px] font-bold uppercase text-white hover:opacity-90"
+                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white hover:opacity-90"
                                 >
                                   Verify <ExternalLink className="h-3 w-3" />
                                 </a>
@@ -844,35 +844,35 @@ export function PortfolioExperience({
                 </div>
 
                 {/* Global Certifications */}
-                <div className="portfolio-glass-card rounded-2xl p-6">
-                  <h3 className="mb-5 text-xl font-bold text-white">
+                <div className="portfolio-glass-card rounded-xl p-4">
+                  <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
                     Global <span className="text-pink-400">Certifications</span>
                   </h3>
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     {(bootstrap?.certifications ?? []).length === 0 ? (
-                      <p className="text-sm italic text-slate-400">No global certifications listed yet.</p>
+                      <p className="text-sm italic text-slate-300">No global certifications listed yet.</p>
                     ) : (
                       bootstrap!.certifications.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center"
+                          className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#090b10]/80 p-3 sm:flex-row sm:items-center"
                         >
                           {item.badge_image ? (
                             <img
                               src={item.badge_image}
                               alt={item.course_name}
-                              className="h-16 w-20 shrink-0 rounded-xl bg-white/5 object-cover"
+                              className="h-14 w-16 shrink-0 rounded-lg bg-white/5 object-cover"
                             />
                           ) : (
-                            <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-                              <Award className="h-7 w-7" />
+                            <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                              <Award className="h-6 w-6" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-white">{item.course_name}</h4>
-                            <p className="text-xs text-slate-400">{item.organization_name}</p>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                              <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-0.5 text-[11px] font-bold uppercase text-sky-300">
+                            <h4 className="text-sm font-bold text-white">{item.course_name}</h4>
+                            <p className="text-xs text-slate-200">{item.organization_name}</p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-sky-300">
                                 {item.delivery_mode}
                               </span>
                               {item.verification_link && (
@@ -880,7 +880,7 @@ export function PortfolioExperience({
                                   href={item.verification_link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-0.5 text-[11px] font-bold uppercase text-white hover:opacity-90"
+                                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white hover:opacity-90"
                                 >
                                   Verify <ExternalLink className="h-3 w-3" />
                                 </a>
@@ -896,27 +896,27 @@ export function PortfolioExperience({
             )}
 
             {/* Row 2: Technical Skills Categories + Skill Cards */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-6">
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="space-y-2.5 lg:col-span-6">
                 <div>
-                  <h3 className="text-lg font-semibold text-white sm:text-xl">
+                  <h3 className="text-base font-semibold text-white sm:text-lg">
                     Technical <span className="text-orange-400">Skills</span>
                   </h3>
                 </div>
 
-                <div className="portfolio-glass-card space-y-5 rounded-2xl p-6">
+                <div className="portfolio-glass-card space-y-3 rounded-xl p-4">
                   {(bootstrap?.skill_categories ?? []).map((cat, idx) => (
                     <div key={cat.id}>
-                      {idx > 0 && <div className="mb-5 h-px w-full bg-white/10" />}
-                      <h4 className="mb-3 flex items-center text-base font-bold text-white">
-                        <span className="mr-3 h-5 w-1.5 rounded-full bg-gradient-to-b from-orange-500 to-pink-500" />
+                      {idx > 0 && <div className="mb-3 h-px w-full bg-white/12" />}
+                      <h4 className="mb-2 flex items-center text-sm font-bold text-white sm:text-base">
+                        <span className="mr-2.5 h-4 w-1.5 rounded-full bg-gradient-to-b from-orange-500 to-pink-500" />
                         {cat.name}
                       </h4>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-1.5">
                         {cat.skills.map((skill) => (
                           <span
                             key={skill.id}
-                            className="rounded-lg border border-slate-600 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:-translate-y-0.5 hover:border-orange-500 hover:bg-white/5 hover:text-white"
+                            className="rounded-lg border border-white/15 px-3 py-1 text-xs font-medium text-white transition hover:-translate-y-0.5 hover:border-orange-500 hover:bg-white/5"
                           >
                             {skill.name}
                           </span>
@@ -927,34 +927,34 @@ export function PortfolioExperience({
                 </div>
               </div>
 
-              <div className="portfolio-glass-card rounded-2xl p-5 lg:col-span-6">
-                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-300">
+              <div className="portfolio-glass-card rounded-xl p-4 lg:col-span-6">
+                <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-white">
                   Core Stack &amp; Tooling
                 </h3>
                 {featuredSkills.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-slate-400">
+                  <p className="py-8 text-center text-sm text-slate-200">
                     Featured skill cards configured in admin appear here.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                     {featuredSkills.map((fs) => {
                       const tint = fs.technology?.dominant_color || "#f97316";
                       return (
                         <div
                           key={`feat_${fs.id}`}
-                          className="group flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border p-3 text-center transition duration-300 hover:-translate-y-1.5"
+                          className="group flex aspect-[4/3] flex-col items-center justify-center rounded-xl border p-2.5 text-center transition duration-300 hover:-translate-y-1"
                           style={{
                             borderColor: `${tint}55`,
-                            background: `linear-gradient(145deg, ${tint}24, rgba(15,23,42,0.85))`,
+                            background: `linear-gradient(145deg, ${tint}24, rgba(9,11,16,0.88))`,
                           }}
                         >
                           <div
-                            className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-sm font-extrabold text-white"
+                            className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold text-white"
                             style={{ backgroundColor: `${tint}35`, border: `1px solid ${tint}75` }}
                           >
                             {fs.name.slice(0, 2).toUpperCase()}
                           </div>
-                          <span className="text-xs font-bold text-slate-200 group-hover:text-white">{fs.name}</span>
+                          <span className="text-xs font-bold text-white">{fs.name}</span>
                         </div>
                       );
                     })}
@@ -967,7 +967,7 @@ export function PortfolioExperience({
 
         {/* 5. FEATURED PROJECTS */}
         {(bootstrap?.projects.length ?? 0) > 0 && (
-          <section id="projects" className="portfolio-section-band py-10 sm:py-12">
+          <section id="projects" className="portfolio-section-band py-8 sm:py-9">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={settings?.projects_section_title || "Featured Projects"}
@@ -978,9 +978,9 @@ export function PortfolioExperience({
                 {bootstrap!.projects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="portfolio-glass-card group flex h-full flex-col overflow-hidden rounded-2xl"
+                    className="portfolio-glass-card group flex h-full flex-col overflow-hidden rounded-xl"
                   >
-                    <div className="relative h-52 overflow-hidden bg-slate-900">
+                    <div className="relative h-44 overflow-hidden bg-[#0d1117]">
                       {proj.cover_image ? (
                         <img
                           src={proj.cover_image}
@@ -988,8 +988,8 @@ export function PortfolioExperience({
                           className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-slate-800 text-slate-600">
-                          <Code2 className="h-12 w-12" />
+                        <div className="flex h-full w-full items-center justify-center bg-[#121722] text-slate-400">
+                          <Code2 className="h-10 w-10" />
                         </div>
                       )}
                       <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100">
@@ -999,7 +999,7 @@ export function PortfolioExperience({
                             target="_blank"
                             rel="noopener noreferrer"
                             title="View Live"
-                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-orange-500 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-orange-600"
+                            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-orange-500 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-orange-600"
                           >
                             <ExternalLink className="h-4 w-4" />
                           </a>
@@ -1010,7 +1010,7 @@ export function PortfolioExperience({
                             target="_blank"
                             rel="noopener noreferrer"
                             title="View Code"
-                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-slate-800 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-slate-900"
+                            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-slate-800 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-slate-900"
                           >
                             <GitHubMark className="h-4 w-4" />
                           </a>
@@ -1019,25 +1019,25 @@ export function PortfolioExperience({
                           type="button"
                           onClick={() => setActiveGallery(proj)}
                           title="Open Gallery"
-                          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-pink-600 text-white shadow-lg transition hover:scale-110"
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-pink-600 text-white shadow-lg transition hover:scale-110"
                         >
                           <Sparkles className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-6">
-                      <h3 className="line-clamp-2 text-xl font-bold text-white transition-colors group-hover:text-rose-400">
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="line-clamp-2 text-lg font-bold text-white transition-colors group-hover:text-rose-400">
                         {proj.title}
                       </h3>
-                      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-300">
+                      <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed text-slate-100 sm:text-sm">
                         {proj.description}
                       </p>
-                      <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/15 pt-4">
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/15 pt-2.5">
                         {proj.technologies.map((t) => (
                           <span
                             key={t.id}
-                            className="rounded-md bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-300"
+                            className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300"
                           >
                             {t.name}
                           </span>
@@ -1053,34 +1053,34 @@ export function PortfolioExperience({
 
         {/* 6. MY SERVICES */}
         {(bootstrap?.services.length ?? 0) > 0 && (
-          <section id="services" className="portfolio-dark-band py-10 sm:py-12">
+          <section id="services" className="portfolio-dark-band py-8 sm:py-9">
             <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={settings?.services_section_title || "My Services"}
                 subtitle={settings?.services_description || "Technical consulting, system design, and computational Python advisory."}
               />
 
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-3.5 md:grid-cols-2">
                 {bootstrap!.services.map((svc) => (
                   <div
                     key={svc.id}
-                    className="portfolio-glass-card flex flex-col justify-between rounded-2xl p-6 sm:p-8"
+                    className="portfolio-glass-card flex flex-col justify-between rounded-xl p-4 sm:p-5"
                   >
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-400">
-                          <Briefcase className="h-7 w-7" />
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/15 text-rose-400">
+                          <Briefcase className="h-5 w-5" />
                         </div>
-                        <h3 className="text-xl font-bold text-white sm:text-2xl">{svc.title}</h3>
+                        <h3 className="text-lg font-bold text-white sm:text-xl">{svc.title}</h3>
                       </div>
 
-                      <p className="text-sm leading-relaxed text-slate-300">{svc.short_summary}</p>
+                      <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">{svc.short_summary}</p>
 
                       {svc.features.length > 0 && (
-                        <ul className="space-y-2 pt-2">
+                        <ul className="space-y-1.5 pt-1">
                           {svc.features.map((f) => (
-                            <li key={f.id} className="flex items-start gap-2.5 text-sm text-slate-200">
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                            <li key={f.id} className="flex items-start gap-2 text-xs text-white sm:text-sm">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                               <span>{f.feature_text}</span>
                             </li>
                           ))}
@@ -1088,8 +1088,8 @@ export function PortfolioExperience({
                       )}
                     </div>
 
-                    <div className="mt-6 pt-2">
-                      <GlossyButton onClick={() => setBookingService(svc)} className="w-full rounded-full py-3">
+                    <div className="mt-3.5 pt-1">
+                      <GlossyButton onClick={() => setBookingService(svc)} className="w-full rounded-full py-2">
                         Book Now
                       </GlossyButton>
                     </div>
@@ -1101,8 +1101,8 @@ export function PortfolioExperience({
         )}
 
         {/* 7. MY BLOG PREVIEW */}
-        <section id="blog-preview" className="portfolio-section-band py-10 sm:py-12">
-          <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+        <section id="blog-preview" className="portfolio-section-band py-8 sm:py-9">
+          <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
             <SectionTitle
               title={resolveBlogTitle(settings?.blog_preview_title)}
               subtitle={settings?.blog_preview_description || "Engineering essays, mathematical walkthroughs, and applied research notes."}
@@ -1159,7 +1159,7 @@ export function PortfolioExperience({
               </div>
 
               {paginatedBlogPosts.length > 0 ? (
-                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
                   {paginatedBlogPosts.map((post) => (
                     <a
                       key={post.id}
@@ -1168,31 +1168,31 @@ export function PortfolioExperience({
                       rel="noopener noreferrer"
                       className="group"
                     >
-                      <div className="portfolio-glass-card flex h-full flex-col overflow-hidden rounded-2xl">
+                      <div className="portfolio-glass-card flex h-full flex-col overflow-hidden rounded-xl">
                         {post.cover_image ? (
                           <img
                             src={post.cover_image}
                             alt={post.title}
-                            className="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
+                            className="h-40 w-full object-cover transition duration-500 group-hover:scale-105"
                           />
                         ) : (
-                          <div className="flex h-32 items-center justify-center bg-slate-900/80 text-orange-400">
-                            <BookOpen className="h-9 w-9" />
+                          <div className="flex h-28 items-center justify-center bg-[#0d1117] text-orange-400">
+                            <BookOpen className="h-8 w-8" />
                           </div>
                         )}
-                        <div className="flex flex-1 flex-col justify-between p-5">
-                          <div className="space-y-2.5">
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          <div className="space-y-1.5">
                             {post.category?.name && (
-                              <span className="inline-block rounded-full bg-[#2ecc71]/20 px-3 py-0.5 text-[11px] font-bold text-[#2ecc71]">
+                              <span className="inline-block rounded-full bg-[#2ecc71]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#2ecc71]">
                                 {post.category.name}
                               </span>
                             )}
-                            <h3 className="text-lg font-bold text-white transition group-hover:text-orange-400">
+                            <h3 className="text-base font-bold text-white transition group-hover:text-orange-400 sm:text-lg">
                               {post.title}
                             </h3>
-                            <p className="line-clamp-3 text-xs leading-relaxed text-slate-300">{post.excerpt}</p>
+                            <p className="line-clamp-3 text-xs leading-relaxed text-slate-100">{post.excerpt}</p>
                           </div>
-                          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-slate-400">
+                          <div className="mt-2.5 flex items-center justify-between border-t border-white/12 pt-2.5 text-[11px] text-slate-200">
                             <span className="inline-flex items-center gap-1.5">
                               <Clock className="h-3.5 w-3.5 text-orange-400" /> {post.reading_time_minutes} min read
                             </span>
@@ -1211,7 +1211,7 @@ export function PortfolioExperience({
                   ))}
                 </div>
               ) : (
-                <p className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-300">
+                <p className="rounded-xl border border-white/12 bg-white/5 p-5 text-center text-sm text-white">
                   No blog articles match &ldquo;{blogSearch}&rdquo;.
                 </p>
               )}
@@ -1219,8 +1219,8 @@ export function PortfolioExperience({
         </section>
 
         {/* 8. LEARN WITH SANDWIP — Same centered SectionTitle & subtitle style */}
-        <section id="lms-preview" className="portfolio-dark-band py-10 sm:py-12">
-          <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+        <section id="lms-preview" className="portfolio-dark-band py-8 sm:py-9">
+          <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
             <SectionTitle
               title={resolveLMSTitle(settings?.lms_preview_title)}
               subtitle={
@@ -1238,8 +1238,8 @@ export function PortfolioExperience({
               </a>
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-12">
-              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <div className="grid gap-3.5 lg:grid-cols-12">
+              <div className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
                   {lmsCourses.slice(0, 4).map((course) => (
                     <a
                       key={course.id}
@@ -1247,30 +1247,30 @@ export function PortfolioExperience({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <div className="flex h-full flex-col justify-between rounded-2xl border border-white/15 bg-slate-950/65 p-4 transition hover:border-emerald-400/50">
+                      <div className="portfolio-glass-card flex h-full flex-col justify-between rounded-xl p-3.5 transition hover:border-emerald-400/60">
                         <div>
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-emerald-400">{course.short_nav_label}</span>
-                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold">
+                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                               {course.course_type === "free"
                                 ? "Free"
                                 : `${course.pricing.currency} ${course.pricing.final_fee}`}
                             </span>
                           </div>
-                          <h4 className="mt-2 font-bold text-white">{course.title}</h4>
-                          <p className="mt-1 line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
+                          <h4 className="mt-1.5 font-bold text-white">{course.title}</h4>
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-100">{course.short_description}</p>
                         </div>
                       </div>
                     </a>
                   ))}
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-slate-950/80 p-4 lg:col-span-5">
+                <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-[#0d1117] p-3.5 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                       Interactive Python Teaser
                     </span>
-                    <GlossyButton variant="emerald" onClick={handleRunTeaser} className="min-h-[34px] px-3 py-1 text-xs">
+                    <GlossyButton variant="emerald" onClick={handleRunTeaser} className="min-h-[32px] px-3 py-1 text-xs">
                       <Play className="h-3.5 w-3.5" />
                       <span>Run Code</span>
                     </GlossyButton>
@@ -1279,30 +1279,30 @@ export function PortfolioExperience({
                     value={teaserCode}
                     onChange={(e) => setTeaserCode(e.target.value)}
                     rows={4}
-                    className="w-full rounded-xl border border-white/15 bg-slate-900 p-3 font-mono text-xs text-slate-200 focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-lg border border-white/15 bg-[#121722] p-2.5 font-mono text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
-                  <pre className="rounded-xl bg-black/50 p-3 font-mono text-xs text-emerald-300">{teaserOut}</pre>
+                  <pre className="rounded-lg bg-black/50 p-2.5 font-mono text-xs text-emerald-300">{teaserOut}</pre>
                 </div>
               </div>
           </div>
         </section>
 
         {/* 9. LET'S CONTACT! */}
-        <section id="contact" className="portfolio-section-band py-10 sm:py-12">
+        <section id="contact" className="portfolio-section-band py-8 sm:py-9">
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
             <SectionTitle
               title={settings?.contact_heading || "Let's Contact!"}
               subtitle={settings?.contact_sub_heading || "Reach out for collaborations, consulting, or technical inquiries."}
             />
 
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+            <div className="flex flex-col gap-3.5 lg:flex-row lg:items-stretch">
               {/* Left Div: Highlight Subheading + Text + Prominent Contact Icon */}
-              <div className="portfolio-glass-card flex flex-1 flex-col justify-between rounded-3xl p-7 sm:p-9">
-                <div className="space-y-3">
-                  <h3 className="text-2xl font-extrabold text-[#e11d48] sm:text-3xl">
+              <div className="portfolio-glass-card flex flex-1 flex-col justify-between rounded-2xl p-4 sm:p-5">
+                <div className="space-y-2">
+                  <h3 className="text-xl font-extrabold text-[#f43f5e] sm:text-2xl">
                     {settings?.contact_sub_heading || "Have a project, research collaboration, or consultation in mind?"}
                   </h3>
-                  <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+                  <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">
                     {settings?.contact_text ||
                       "Feel free to reach out using the form. I respond directly to technical, consulting, and teaching inquiries."}
                   </p>
@@ -1310,18 +1310,18 @@ export function PortfolioExperience({
 
                 <AnimatedContactArtwork />
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-rose-300">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-rose-200">
                     <Send className="h-3.5 w-3.5" /> Direct Inbox Response
                   </span>
                 </div>
               </div>
 
               {/* Right Div: "Contact With Me" Form */}
-              <div className="portfolio-glass-card flex-1 rounded-2xl p-5 sm:p-6">
-                <div className="mb-4">
-                  <h3 className="text-xl font-bold text-white sm:text-2xl">Contact With Me</h3>
-                  <div className="mt-1.5 h-1 w-14 rounded-full bg-white/80" />
+              <div className="portfolio-glass-card flex-1 rounded-2xl p-4 sm:p-5">
+                <div className="mb-3">
+                  <h3 className="text-xl font-bold text-white">Contact With Me</h3>
+                  <div className="mt-1 h-1 w-14 rounded-full bg-white" />
                 </div>
 
                 <form onSubmit={handleContactSubmit} className="space-y-2.5">
@@ -1377,8 +1377,8 @@ export function PortfolioExperience({
 
         {/* 10. LEARNERS' REVIEW — Same centered SectionTitle & subtitle style */}
         {reviews.length > 0 && (
-          <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-10 sm:py-12">
-            <div className="mx-auto w-full max-w-[1440px] space-y-5 px-[32px] sm:px-[36px]">
+          <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-8 sm:py-9">
+            <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
               <SectionTitle
                 title={learnersReviewTitle}
                 subtitle="Feedback from learners studying Python, Data Science, and Computational Physics."
@@ -1386,7 +1386,7 @@ export function PortfolioExperience({
 
               <div className="flex justify-center">
                 <a href={lmsUrl("#learners-review")} target="_blank" rel="noopener noreferrer">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-4 py-1.5 text-xs font-semibold text-teal-300 transition hover:bg-teal-500/20">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-500/15 px-3.5 py-1 text-xs font-semibold text-teal-200 transition hover:bg-teal-500/25">
                     <GraduationCap className="h-4 w-4" />
                     <span>Verified LMS Learner Feedback</span>
                   </span>
@@ -1397,37 +1397,37 @@ export function PortfolioExperience({
                 {reviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="group relative flex h-full flex-col items-center rounded-2xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-6 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1.5 hover:border-teal-400/45"
+                    className="group relative flex h-full flex-col items-center rounded-xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-4 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1 hover:border-teal-400/45"
                   >
                     {rev.avatar_image ? (
                       <img
                         src={rev.avatar_image}
                         alt={rev.reviewer_name}
-                        className="mb-3 h-16 w-16 rounded-full border-4 border-white/15 object-cover shadow-lg"
+                        className="mb-2 h-14 w-14 rounded-full border-2 border-white/20 object-cover shadow-lg"
                       />
                     ) : (
-                      <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/15 bg-gradient-to-br from-teal-400 to-emerald-600 text-2xl font-bold text-white shadow-lg">
+                      <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-gradient-to-br from-teal-400 to-emerald-600 text-xl font-bold text-white shadow-lg">
                         {rev.reviewer_name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
 
-                    <h4 className="text-lg font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
-                    <p className="mt-0.5 text-xs font-medium text-teal-300/90">
+                    <h4 className="text-base font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
+                    <p className="mt-0.5 text-xs font-medium text-teal-300">
                       {[rev.profession, rev.location].filter(Boolean).join(" | ")}
                     </p>
 
-                    <div className="my-3 flex items-center gap-1 text-yellow-400">
+                    <div className="my-2 flex items-center gap-1 text-yellow-400">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          className={`h-4 w-4 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
+                          className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
                         />
                       ))}
                     </div>
 
-                    <div className="relative mt-auto pt-2">
-                      <Quote className="mx-auto mb-1 h-4 w-4 text-teal-300/40" />
-                      <p className="line-clamp-5 text-sm italic leading-relaxed text-slate-200">
+                    <div className="relative mt-auto pt-1">
+                      <Quote className="mx-auto mb-1 h-4 w-4 text-teal-300/50" />
+                      <p className="line-clamp-5 text-xs italic leading-relaxed text-white sm:text-sm">
                         &ldquo;{rev.comment}&rdquo;
                       </p>
                     </div>
@@ -1440,8 +1440,8 @@ export function PortfolioExperience({
       </main>
 
       {/* Footer matching _footer.html */}
-      <footer className="border-t border-slate-800 bg-slate-900 py-4">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[32px] text-xs font-semibold text-slate-300 sm:px-[36px]">
+      <footer className="border-t border-white/10 bg-[#090b10] py-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[32px] text-xs font-semibold text-white sm:px-[36px]">
           <span>
             &copy; {new Date().getFullYear()} {settings?.footer_copyright || settings?.brand_name || "Portfolio V2"}
           </span>
@@ -1452,7 +1452,7 @@ export function PortfolioExperience({
                 href={s.profile_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-300 transition hover:scale-110 hover:text-orange-400"
+                className="text-white transition hover:scale-110 hover:text-orange-400"
                 aria-label={s.platform_name}
               >
                 <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
@@ -1464,8 +1464,8 @@ export function PortfolioExperience({
 
       <BottomSheetModal open={Boolean(activeGallery)} onClose={() => setActiveGallery(null)} title={activeGallery?.title || ""}>
         {activeGallery && (
-          <div className="space-y-4">
-            <p className="text-sm text-slate-300">{activeGallery.description}</p>
+          <div className="space-y-3">
+            <p className="text-sm text-[var(--text-prose)]">{activeGallery.description}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {activeGallery.cover_image && (
                 <img src={activeGallery.cover_image} alt={activeGallery.title} className="rounded-xl object-cover" />

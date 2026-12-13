@@ -199,7 +199,7 @@ export function AssessmentRunnerPanel({
   if (errorMsg && !loaded) {
     return (
       <GlassCard className="space-y-3 text-center">
-        <p className="text-sm font-semibold text-amber-300">{errorMsg}</p>
+        <p className="text-sm font-semibold text-[var(--accent-amber)]">{errorMsg}</p>
       </GlassCard>
     );
   }
@@ -212,7 +212,7 @@ export function AssessmentRunnerPanel({
     <GlassCard className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div>
-          <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-orange-400">
+          <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--accent-orange)]">
             {loaded.assessment_type.replace("_", " ")} • Attempt {loaded.attempt_number} of {loaded.max_attempts}
           </span>
           <h1 className="mt-1.5 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{loaded.title}</h1>
@@ -226,7 +226,7 @@ export function AssessmentRunnerPanel({
           {remainingSecs !== null && (
             <span
               className={`rounded-lg px-2 py-0.5 font-mono font-bold ${
-                remainingSecs <= 120 ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/15 text-emerald-300"
+                remainingSecs <= 120 ? "bg-rose-500/20 text-[var(--accent-rose)]" : "bg-emerald-500/15 text-[var(--accent-emerald)]"
               }`}
             >
               {String(Math.floor(remainingSecs / 60)).padStart(2, "0")}:
@@ -237,7 +237,7 @@ export function AssessmentRunnerPanel({
       </div>
 
       {errorMsg && (
-        <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300">
+        <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-[var(--accent-rose)]">
           {errorMsg}
         </p>
       )}
@@ -255,7 +255,7 @@ export function AssessmentRunnerPanel({
           >
             {result.grading_status === "pending_review" ? (
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-amber-300">
+                <h2 className="text-lg font-bold text-[var(--accent-amber)]">
                   Submitted — Pending Instructor Manual Review
                 </h2>
                 <p className="text-xs text-[var(--text-prose)]">
@@ -346,7 +346,7 @@ export function AssessmentRunnerPanel({
                       className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition ${
                         selectedMcq[q.id] === opt.id
                           ? "border-orange-500 bg-orange-500/10"
-                          : "border-[var(--border-subtle)] hover:border-white/30"
+                          : "border-[var(--border-subtle)] hover:border-orange-400/60"
                       }`}
                     >
                       <input
@@ -384,7 +384,7 @@ export function AssessmentRunnerPanel({
                   </div>
                   {codeOutputs[q.id] && (
                     <pre
-                      className={`overflow-x-auto whitespace-pre-wrap rounded-xl bg-black/50 p-3 font-mono text-xs ${
+                      className={`overflow-x-auto whitespace-pre-wrap rounded-xl bg-[#0d1117] p-3 font-mono text-xs ${
                         codeOutputs[q.id].ok ? "text-emerald-300" : "text-rose-300"
                       }`}
                     >

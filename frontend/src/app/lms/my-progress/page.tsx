@@ -116,7 +116,7 @@ export default function LMSMyProgressPage() {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{fullName}</h1>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-emerald)]">
                       @{lmsUser.username}
                     </span>
                   </div>
@@ -142,7 +142,7 @@ export default function LMSMyProgressPage() {
                 </Link>
                 <Link href="/lms/cart">
                   <GlossyButton variant="secondary" className="min-h-[38px] px-3.5 py-1.5 text-xs">
-                    <ShoppingBag className="h-3.5 w-3.5 text-orange-400" />
+                    <ShoppingBag className="h-3.5 w-3.5 text-[var(--accent-orange)]" />
                     <span>Cart ({data.cart_count ?? 0})</span>
                   </GlossyButton>
                 </Link>

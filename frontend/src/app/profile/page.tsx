@@ -166,7 +166,7 @@ export default function UserProfilePage() {
   if (!checked) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-[32px] sm:px-[36px]">
-        <GlassCard className="w-full text-center text-sm text-slate-300">Loading your profile...</GlassCard>
+        <GlassCard className="w-full text-center text-sm text-[var(--text-muted)]">Loading your profile...</GlassCard>
       </main>
     );
   }
@@ -175,8 +175,8 @@ export default function UserProfilePage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-[32px] sm:px-[36px]">
         <GlassCard className="w-full space-y-4 text-center">
-          <h1 className="text-xl font-bold text-white">Sign In Required</h1>
-          <p className="text-sm text-slate-300">Authenticate with your email account to edit your personal profile.</p>
+          <h1 className="text-xl font-bold text-[var(--text-heading)]">Sign In Required</h1>
+          <p className="text-sm text-[var(--text-prose)]">Authenticate with your email account to edit your personal profile.</p>
           <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>Open Sign In</GlossyButton>
         </GlassCard>
       </main>
@@ -184,9 +184,9 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-[32px] py-6 sm:px-[36px]">
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-[32px] py-5 sm:px-[36px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-white">Personal Profile &amp; Activity</h1>
+        <h1 className="text-2xl font-bold text-[var(--text-heading)]">Personal Profile &amp; Activity</h1>
         <div className="flex flex-wrap gap-2">
           <Link href="/lms/my-progress">
             <GlossyButton variant="emerald">Learner Dashboard</GlossyButton>
@@ -221,20 +221,20 @@ export default function UserProfilePage() {
 
       <GlassCard>
         <form onSubmit={handleSave} className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
+          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
             {user?.profile?.profile_picture ? (
               <img
                 src={user.profile.profile_picture}
                 alt={user.username}
-                className="h-16 w-16 rounded-full border border-orange-400/40 object-cover"
+                className="h-16 w-16 rounded-full border border-orange-500/50 object-cover"
               />
             ) : (
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500/20">
-                <UserIcon className="h-7 w-7 text-orange-400" />
+                <UserIcon className="h-7 w-7 text-[var(--accent-orange)]" />
               </div>
             )}
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold hover:border-orange-400">
-              <Camera className="h-4 w-4 text-orange-400" />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-500">
+              <Camera className="h-4 w-4 text-[var(--accent-orange)]" />
               <span>{avatarFile ? avatarFile.name : "Upload Profile Picture"}</span>
               <input
                 type="file"
@@ -271,10 +271,10 @@ export default function UserProfilePage() {
         </form>
       </GlassCard>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <GlassCard className="space-y-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <KeyRound className="h-4 w-4 text-orange-400" /> Change Password
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-heading)]">
+            <KeyRound className="h-4 w-4 text-[var(--accent-orange)]" /> Change Password
           </h2>
           <form onSubmit={handleChangePassword} className="space-y-2.5">
             <GlossyInput label="Current Password" type="password" placeholder="Enter current password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
@@ -285,46 +285,46 @@ export default function UserProfilePage() {
           </form>
         </GlassCard>
 
-        <GlassCard className="space-y-4">
-          <h2 className="flex items-center gap-2 text-base font-bold text-white">
-            <Calendar className="h-4 w-4 text-emerald-400" /> My Bookings & Reviews
+        <GlassCard className="space-y-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-heading)]">
+            <Calendar className="h-4 w-4 text-[var(--accent-emerald)]" /> My Bookings &amp; Reviews
           </h2>
           <div className="space-y-2 text-xs">
             {(activity?.bookings || []).map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-xl border border-white/10 p-2.5">
+              <div key={b.id} className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
                 <div>
-                  <p className="font-semibold text-white">{b.service_title}</p>
-                  <p className="text-slate-400">{b.date_from} ({b.time_from.slice(0, 5)} – {b.time_to.slice(0, 5)})</p>
+                  <p className="font-semibold text-[var(--text-heading)]">{b.service_title}</p>
+                  <p className="text-[var(--text-muted)]">{b.date_from} ({b.time_from.slice(0, 5)} – {b.time_to.slice(0, 5)})</p>
                 </div>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 uppercase">{b.status}</span>
+                <span className="rounded-full bg-[var(--surface-card)] px-2 py-0.5 font-semibold uppercase text-[var(--text-heading)]">{b.status}</span>
               </div>
             ))}
             {(activity?.reviews || []).map((r) => (
-              <div key={r.id} className="rounded-xl border border-white/10 p-2.5">
-                <p className="flex items-center gap-1 font-semibold text-amber-300">
+              <div key={r.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
+                <p className="flex items-center gap-1 font-semibold text-[var(--accent-amber)]">
                   <Star className="h-3.5 w-3.5 fill-current" /> {r.rating}/5 • {r.is_approved ? "Approved" : "Pending"}
                 </p>
-                <p className="mt-1 text-slate-300">{r.comment}</p>
+                <p className="mt-1 text-[var(--text-prose)]">{r.comment}</p>
               </div>
             ))}
             {(!activity || (activity.bookings.length === 0 && activity.reviews.length === 0)) && (
-              <p className="text-slate-400">No submitted bookings or reviews yet.</p>
+              <p className="text-[var(--text-muted)]">No submitted bookings or reviews yet.</p>
             )}
           </div>
         </GlassCard>
       </div>
 
       <BottomSheetModal open={Boolean(cropSrc)} onClose={() => setCropSrc(null)} title="Crop Profile Avatar">
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex justify-center">
             <canvas
               ref={cropCanvasRef}
               width={256}
               height={256}
-              className="h-52 w-52 rounded-full border-2 border-orange-400/50 bg-slate-900 object-cover"
+              className="h-52 w-52 rounded-full border-2 border-orange-500/50 bg-[var(--surface-subtle)] object-cover"
             />
           </div>
-          <div className="space-y-2 text-xs text-slate-300">
+          <div className="space-y-2 text-xs text-[var(--text-prose)]">
             <label className="block">
               Zoom ({cropZoom.toFixed(2)}x)
               <input

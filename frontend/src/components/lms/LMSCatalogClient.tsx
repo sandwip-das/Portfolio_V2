@@ -230,10 +230,10 @@ export function LMSCatalogClient({
 
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl ${
+          className={`fixed bottom-5 right-5 z-50 rounded-xl border bg-[var(--surface-card)] px-4 py-3 text-xs font-semibold shadow-2xl ${
             toast.err
-              ? "border-rose-400/40 bg-slate-900/95 text-rose-300"
-              : "border-emerald-400/40 bg-slate-900/95 text-emerald-300"
+              ? "border-rose-500/40 text-[var(--accent-rose)]"
+              : "border-emerald-500/40 text-[var(--accent-emerald)]"
           }`}
         >
           {toast.msg}
@@ -553,7 +553,7 @@ export function LMSCatalogClient({
               </p>
             </div>
             <GlossyButton variant="emerald" onClick={() => setReviewOpen(true)}>
-              <Star className="h-4 w-4 fill-current text-amber-300" />
+              <Star className="h-4 w-4 fill-current text-amber-200" />
               <span>Write a Review</span>
             </GlossyButton>
           </div>

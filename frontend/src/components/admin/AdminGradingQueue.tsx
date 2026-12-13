@@ -133,8 +133,8 @@ export function AdminGradingQueue({
   return (
     <GlassCard className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          <ClipboardCheck className="h-5 w-5 text-emerald-400" />
+        <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-heading)]">
+          <ClipboardCheck className="h-5 w-5 text-[var(--accent-emerald)]" />
           <span>Manual Exam Grading Console (Paper Checking)</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -146,7 +146,7 @@ export function AdminGradingQueue({
               className={`rounded-xl px-3 py-1.5 font-semibold capitalize ${
                 statusFilter === tab
                   ? "bg-orange-500 text-white"
-                  : "border border-white/15 text-slate-300 hover:border-orange-400"
+                  : "border border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-orange-400"
               }`}
             >
               {tab.replace("_", " ")}
@@ -159,13 +159,13 @@ export function AdminGradingQueue({
       </div>
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading exam attempts...</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading exam attempts...</p>
       ) : attempts.length === 0 ? (
-        <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
+        <p className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-xs text-[var(--accent-emerald)]">
           No exam papers match the &ldquo;{statusFilter.replace("_", " ")}&rdquo; queue.
         </p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {attempts.map((att) => {
             const previewTotal = att.answers.reduce((acc, ans) => {
               const key = `${att.attempt_id}_${ans.question_id}`;
@@ -173,19 +173,19 @@ export function AdminGradingQueue({
               return acc + (Number.isFinite(val) ? val : 0);
             }, 0);
             return (
-              <div key={att.attempt_id} className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/80 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-xs">
+              <div key={att.attempt_id} className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 text-xs">
                   <div>
-                    <span className="font-bold text-orange-300">{att.course_title}</span> —{" "}
-                    <span className="font-semibold text-white">{att.assessment_title}</span>
-                    <span className="ml-2 rounded bg-white/10 px-2 py-0.5 text-[10px] uppercase">
+                    <span className="font-bold text-[var(--accent-orange)]">{att.course_title}</span> —{" "}
+                    <span className="font-semibold text-[var(--text-heading)]">{att.assessment_title}</span>
+                    <span className="ml-2 rounded bg-[var(--surface-card)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-muted)]">
                       {att.grading_status.replace("_", " ")}
                     </span>
                   </div>
-                  <span className="text-slate-300">
+                  <span className="text-[var(--text-prose)]">
                     Learner: <strong>{att.learner_email}</strong> • Attempt {att.attempt_number}/{att.max_attempts} •
                     Pass {att.pass_percentage}% • Preview Total:{" "}
-                    <strong className="text-emerald-400">
+                    <strong className="text-[var(--accent-emerald)]">
                       {previewTotal.toFixed(2)} / {att.total_marks}
                     </strong>
                   </span>
@@ -195,35 +195,35 @@ export function AdminGradingQueue({
                   const key = `${att.attempt_id}_${ans.question_id}`;
                   const runData = liveRuns[key];
                   return (
-                    <div key={key} className="space-y-2.5 rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-white">
+                    <div key={key} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--text-heading)]">
                         <span>{ans.question_text}</span>
                         <div className="flex items-center gap-2">
                           {ans.is_correct === true && (
-                            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
+                            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-emerald)]">
                               Auto-Test Passed
                             </span>
                           )}
                           {ans.is_correct === false && (
-                            <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] text-rose-300">
+                            <span className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-rose)]">
                               Auto-Test Failed
                             </span>
                           )}
-                          <span className="text-amber-300">Max: {ans.max_marks}</span>
+                          <span className="text-[var(--accent-amber)]">Max: {ans.max_marks}</span>
                         </div>
                       </div>
 
-                      {ans.rubric && <p className="text-slate-400">Rubric: {ans.rubric}</p>}
+                      {ans.rubric && <p className="text-[var(--text-muted)]">Rubric: {ans.rubric}</p>}
                       {ans.sample_answer && (
-                        <p className="rounded bg-slate-900/70 p-2 text-slate-300">
-                          <strong className="text-orange-300">Reference Answer:</strong> {ans.sample_answer}
+                        <p className="rounded bg-[var(--surface-subtle)] p-2 text-[var(--text-prose)]">
+                          <strong className="text-[var(--accent-orange)]">Reference Answer:</strong> {ans.sample_answer}
                         </p>
                       )}
 
                       {ans.submitted_code && (
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-slate-300">Submitted Python Code:</span>
+                            <span className="font-semibold text-[var(--text-prose)]">Submitted Python Code:</span>
                             <GlossyButton
                               type="button"
                               variant="secondary"
@@ -233,15 +233,15 @@ export function AdminGradingQueue({
                               }
                               className="min-h-[32px] px-2.5 py-1 text-[11px]"
                             >
-                              <Play className="h-3 w-3 text-emerald-400" />{" "}
+                              <Play className="h-3 w-3 text-[var(--accent-emerald)]" />{" "}
                               {runningKey === key ? "Running..." : "Run Code & Assertions"}
                             </GlossyButton>
                           </div>
-                          <pre className="overflow-x-auto rounded-lg bg-black/60 p-2.5 font-mono text-emerald-300">
+                          <pre className="overflow-x-auto rounded-lg bg-[#0d1117] p-2.5 font-mono text-emerald-300">
                             {ans.submitted_code}
                           </pre>
                           {ans.test_assertions_code && (
-                            <pre className="overflow-x-auto rounded-lg border border-white/10 bg-slate-900/80 p-2 font-mono text-[11px] text-amber-300">
+                            <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[#0d1117] p-2 font-mono text-[11px] text-amber-300">
                               Assertions: {ans.test_assertions_code}
                             </pre>
                           )}
@@ -249,7 +249,7 @@ export function AdminGradingQueue({
                       )}
 
                       {runData && (
-                        <div className="space-y-2 rounded-lg border border-white/15 bg-black/60 p-2.5">
+                        <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[#0d1117] p-2.5">
                           <p className={`font-bold ${runData.ok ? "text-emerald-400" : "text-rose-400"}`}>
                             Live Sandbox Result: {runData.ok ? "PASSED" : "FAILED"}
                           </p>
@@ -266,12 +266,12 @@ export function AdminGradingQueue({
                       )}
 
                       {ans.execution_output && (
-                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-2 font-mono text-slate-300">
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#0d1117] p-2 font-mono text-slate-200">
                           Recorded Output: {ans.execution_output}
                         </pre>
                       )}
                       {ans.written_response && (
-                        <p className="whitespace-pre-wrap rounded-lg bg-slate-900 p-2.5 text-slate-200">
+                        <p className="whitespace-pre-wrap rounded-lg bg-[var(--surface-subtle)] p-2.5 text-[var(--text-prose)]">
                           {ans.written_response}
                         </p>
                       )}
@@ -288,14 +288,14 @@ export function AdminGradingQueue({
                             <button
                               type="button"
                               onClick={() => setMarksMap({ ...marksMap, [key]: ans.max_marks })}
-                              className="rounded bg-emerald-600/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-600/50"
+                              className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-emerald)] hover:bg-emerald-500/30"
                             >
                               Full Marks ({ans.max_marks})
                             </button>
                             <button
                               type="button"
                               onClick={() => setMarksMap({ ...marksMap, [key]: "0.00" })}
-                              className="rounded bg-rose-600/30 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-600/50"
+                              className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-rose)] hover:bg-rose-500/30"
                             >
                               0
                             </button>

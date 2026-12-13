@@ -28,13 +28,14 @@ const authSlice = createSlice({
 interface ScopedThemeState {
   blog: "dark" | "light";
   lms: "dark" | "light";
+  admin: "dark" | "light";
 }
 
 const themeSlice = createSlice({
   name: "theme",
-  initialState: { blog: "dark", lms: "dark" } as ScopedThemeState,
+  initialState: { blog: "dark", lms: "dark", admin: "dark" } as ScopedThemeState,
   reducers: {
-    setScopedTheme(state, action: PayloadAction<{ scope: "blog" | "lms"; mode: "dark" | "light" }>) {
+    setScopedTheme(state, action: PayloadAction<{ scope: "blog" | "lms" | "admin"; mode: "dark" | "light" }>) {
       state[action.payload.scope] = action.payload.mode;
     },
   },

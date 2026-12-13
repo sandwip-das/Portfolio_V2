@@ -425,16 +425,16 @@ export function LMSCourseWorkspaceClient({
                     void loadLesson(les.id);
                   }}
                   className={`flex min-h-[38px] w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-medium transition ${
-                    active ? "bg-emerald-600 text-white" : "text-[var(--text-prose)] hover:bg-white/10"
+                    active ? "bg-emerald-600 text-white" : "text-[var(--text-prose)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
                   <span className="truncate pr-2">{les.title}</span>
                   {isDone ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                    <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-[var(--accent-emerald)]"}`} />
                   ) : locked ? (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
                   ) : (
-                    <span className="text-[10px] opacity-75">Free</span>
+                    <span className="text-[10px] opacity-80">Free</span>
                   )}
                 </button>
               );
@@ -454,7 +454,7 @@ export function LMSCourseWorkspaceClient({
                       selectAssessment(assm.id);
                     }}
                     className={`flex min-h-[38px] w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-medium transition ${
-                      active ? "bg-orange-500 text-white" : "text-orange-300 hover:bg-orange-500/15"
+                      active ? "bg-orange-500 text-white" : "text-[var(--accent-orange)] hover:bg-orange-500/15"
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5 truncate pr-2">
@@ -462,9 +462,13 @@ export function LMSCourseWorkspaceClient({
                       {assm.title}
                     </span>
                     {locked ? (
-                      <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
                     ) : summary ? (
-                      <span className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[10px]">
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          active ? "bg-black/25 text-white" : "bg-[var(--surface-subtle)] text-[var(--text-heading)]"
+                        }`}
+                      >
                         {summary.latest_grading_status === "pending_review"
                           ? "Pending"
                           : summary.latest_passed
@@ -480,7 +484,7 @@ export function LMSCourseWorkspaceClient({
       ))}
       {(course.assessments || []).filter((a) => a.module === null).length > 0 && (
         <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Final Assessments</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-orange)]">Final Assessments</p>
           {(course.assessments || [])
             .filter((a) => a.module === null)
             .map((assm) => (
@@ -494,7 +498,7 @@ export function LMSCourseWorkspaceClient({
                 className={`flex min-h-[38px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold ${
                   activeAssessmentId === assm.id
                     ? "bg-orange-500 text-white"
-                    : "text-orange-300 hover:bg-orange-500/15"
+                    : "text-[var(--accent-orange)] hover:bg-orange-500/15"
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5 truncate">
@@ -502,7 +506,7 @@ export function LMSCourseWorkspaceClient({
                   {assm.title}
                 </span>
                 {assm.access_level === "paid" && !course.has_paid_access && (
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <Lock className={`h-3.5 w-3.5 shrink-0 ${activeAssessmentId === assm.id ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
                 )}
               </button>
             ))}
@@ -517,10 +521,10 @@ export function LMSCourseWorkspaceClient({
 
       {workspaceNotice && (
         <div
-          className={`fixed bottom-16 right-4 z-50 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-2xl lg:bottom-5 ${
+          className={`fixed bottom-16 right-4 z-50 rounded-xl border bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold shadow-2xl lg:bottom-5 ${
             workspaceNotice.err
-              ? "border-rose-400/40 bg-slate-900/95 text-rose-300"
-              : "border-emerald-400/40 bg-slate-900/95 text-emerald-300"
+              ? "border-rose-500/40 text-[var(--accent-rose)]"
+              : "border-emerald-500/40 text-[var(--accent-emerald)]"
           }`}
         >
           {workspaceNotice.msg}
@@ -535,7 +539,7 @@ export function LMSCourseWorkspaceClient({
         <main className="space-y-5 lg:col-span-9">
           {issuedCertCode && (
             <GlassCard className="flex flex-wrap items-center justify-between gap-3 border-emerald-500/40 bg-emerald-500/10">
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--accent-emerald)]">
                 <Award className="h-5 w-5" />
                 <span>Course Completed! Certificate Code: {issuedCertCode}</span>
               </div>
@@ -584,7 +588,7 @@ export function LMSCourseWorkspaceClient({
             <GlassCard className="space-y-6">
               {!lmsUser && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs">
-                  <span className="font-medium text-emerald-300">
+                  <span className="font-medium text-[var(--accent-emerald)]">
                     Reading Free Lesson (Guest Mode) — Sign in to save progress, solve quizzes &amp; unlock tests.
                   </span>
                   <GlossyButton
@@ -689,7 +693,7 @@ export function LMSCourseWorkspaceClient({
                         {exerciseFeedback[ex.id].msg}
                       </p>
                       {exerciseFeedback[ex.id].stdout && (
-                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/50 p-2 font-mono text-xs text-emerald-300">
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
                           {exerciseFeedback[ex.id].stdout}
                         </pre>
                       )}

@@ -49,7 +49,7 @@ export default function RootLayout({
       lang="en"
       className={`${fontOutfit.variable} ${fontRaleway.variable} ${fontDancing.variable} ${fontJetBrains.variable}`}
     >
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
+      <body className="min-h-screen bg-[#090b10] text-white antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -3,24 +3,30 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #0f172a;
-  --surface-card: rgba(30, 41, 59, 0.85);
-  --surface-subtle: #0b1120;
+  --bg-canvas: #090b10;
+  --surface-card: #121722;
+  --surface-subtle: #1a2233;
   --border-subtle: rgba(255, 255, 255, 0.14);
-  --text-heading: #f8fafc;
-  --text-prose: #e2e8f0;
-  --text-muted: #94a3b8;
+  --text-heading: #ffffff;
+  --text-prose: #f8fafc;
+  --text-muted: #cbd5e1;
   --accent-primary: #f97316;
   --accent-secondary: #ec4899;
   --lms-green: #10b981;
-  --input-bg: rgba(15, 23, 42, 0.72);
-  --sheen-top: rgba(255, 255, 255, 0.12);
+  --accent-orange: #fb923c;
+  --accent-emerald: #34d399;
+  --accent-pink: #f472b6;
+  --accent-amber: #fbbf24;
+  --accent-rose: #fb7185;
+  --accent-cyan: #22d3ee;
+  --input-bg: #0e131e;
+  --sheen-top: rgba(255, 255, 255, 0.08);
 }
 
 [data-theme="light"] {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #f1f5f9;
   --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
+  --surface-subtle: #e2e8f0;
   --border-subtle: #cbd5e1;
   --text-heading: #0f172a;
   --text-prose: #1e293b;
@@ -28,8 +34,14 @@
   --accent-primary: #c2410c;
   --accent-secondary: #be185d;
   --lms-green: #047857;
-  --input-bg: rgba(255, 255, 255, 0.96);
-  --sheen-top: rgba(255, 255, 255, 0.8);
+  --accent-orange: #c2410c;
+  --accent-emerald: #047857;
+  --accent-pink: #be185d;
+  --accent-amber: #b45309;
+  --accent-rose: #be123c;
+  --accent-cyan: #0e7490;
+  --input-bg: #ffffff;
+  --sheen-top: #ffffff;
 }
 
 html {
@@ -63,24 +75,24 @@ code, pre, .font-mono {
 }
 
 .portfolio-section-band {
-  background: linear-gradient(90deg, #1a1a2e 0%, #2e1a3d 50%, #4a3526 100%);
+  background: linear-gradient(110deg, #0d101b 0%, #17132b 52%, #241822 100%);
 }
 
 .portfolio-dark-band {
-  background: #0f172a;
+  background: #090b10;
 }
 
 .portfolio-glass-card {
-  background: rgba(30, 41, 59, 0.65);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: all 0.35s ease;
+  background: rgba(18, 23, 34, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: all 0.3s ease;
 }
 
 .portfolio-glass-card:hover {
-  background: rgba(30, 41, 59, 0.82);
-  border-color: rgba(249, 115, 22, 0.38);
-  box-shadow: 0 20px 55px rgba(249, 115, 22, 0.16);
+  background: rgba(22, 29, 43, 0.98);
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 16px 42px rgba(249, 115, 22, 0.14);
 }
 
 @keyframes floatSlow {
@@ -113,8 +125,16 @@ code, pre, .font-mono {
 .glass-surface {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(18px);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 16px 40px -16px rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(2, 6, 23, 0.55);
+}
+
+[data-theme="light"] .glass-surface {
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+}
+
+.text-white {
+  color: #ffffff;
 }
 
 .prose-reading p {

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ensureCsrfToken } from "@/lib/clientApi";
 
 interface FieldDescriptor {
@@ -657,11 +658,11 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   if (authChecking) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
+      <main className="mx-auto flex min-h-screen max-w-md items-center justify-center bg-[var(--bg-canvas)] px-4">
         <GlassCard className="w-full space-y-3 text-center">
-          <ShieldCheck className="mx-auto h-9 w-9 animate-pulse text-orange-400" />
-          <p className="text-sm font-semibold text-white">Loading Portfolio CRM...</p>
-          <p className="text-xs text-slate-400">Verifying encrypted administrator session</p>
+          <ShieldCheck className="mx-auto h-9 w-9 animate-pulse text-[var(--accent-orange)]" />
+          <p className="text-sm font-semibold text-[var(--text-heading)]">Loading Portfolio CRM...</p>
+          <p className="text-xs text-[var(--text-muted)]">Verifying encrypted administrator session</p>
         </GlassCard>
       </main>
     );
@@ -669,14 +670,17 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
   if (!authenticated) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-[390px] items-center justify-center px-4">
+      <main className="relative mx-auto flex min-h-screen max-w-[390px] items-center justify-center bg-[var(--bg-canvas)] px-4">
+        <div className="fixed right-4 top-4 z-30">
+          <ThemeToggle scope="admin" />
+        </div>
         <GlassCard className="w-full space-y-3.5 p-5">
           <div className="text-center">
-            <ShieldCheck className="mx-auto h-9 w-9 text-orange-400" />
-            <h1 className="mt-1.5 text-xl font-bold text-white">Portfolio CRM</h1>
-            <p className="text-xs text-slate-400">Restricted Central Administration Console</p>
+            <ShieldCheck className="mx-auto h-9 w-9 text-[var(--accent-orange)]" />
+            <h1 className="mt-1.5 text-xl font-bold text-[var(--text-heading)]">Portfolio CRM</h1>
+            <p className="text-xs text-[var(--text-muted)]">Restricted Central Administration Console</p>
           </div>
-          {loginError && <p className="rounded-lg bg-rose-500/15 p-2.5 text-xs text-rose-300">{loginError}</p>}
+          {loginError && <p className="rounded-lg bg-rose-500/15 p-2.5 text-xs text-[var(--accent-rose)]">{loginError}</p>}
           <form onSubmit={handleLogin} className="space-y-2.5">
             <GlossyInput
               label="Superuser Email or Username"
@@ -710,18 +714,17 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
     .slice(0, 8);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/90 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[32px] py-3 sm:px-[36px]">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-prose)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-[32px] py-2.5 sm:px-[36px]">
           <button
             type="button"
             onClick={resetToDashboard}
-            className="flex items-center gap-2 text-left font-bold text-white transition hover:opacity-90"
+            className="flex items-center gap-2 text-left text-base font-bold text-[var(--text-heading)] transition hover:opacity-90"
             title="Return to Portfolio CRM Overview"
           >
-            <ShieldCheck className="h-5 w-5 shrink-0 text-orange-400" />
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--accent-orange)]" />
             <span>Portfolio CRM</span>
-            <span className="hidden text-xs font-normal text-slate-400 sm:inline">({adminEmail})</span>
           </button>
 
           <nav aria-label="CRM App Modules" className="flex flex-wrap items-center gap-2">
@@ -731,22 +734,22 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   key: "core" as const,
                   label: "Core App",
                   icon: Briefcase,
-                  activeCls: "border-orange-400/70 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25",
-                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-orange-400/50 hover:bg-orange-500/10",
+                  activeCls: "border-orange-500 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm",
+                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-orange-500/60",
                 },
                 {
                   key: "blog" as const,
                   label: "Blog App",
                   icon: BookOpen,
-                  activeCls: "border-pink-400/70 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/25",
-                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-pink-400/50 hover:bg-pink-500/10",
+                  activeCls: "border-pink-500 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm",
+                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-pink-500/60",
                 },
                 {
                   key: "lms" as const,
                   label: "LMS App",
                   icon: GraduationCap,
-                  activeCls: "border-emerald-400/70 bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25",
-                  idleCls: "border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50 hover:bg-emerald-500/10",
+                  activeCls: "border-emerald-600 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm",
+                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-emerald-500/60",
                 },
               ]
             ).map((item) => {
@@ -757,7 +760,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   key={item.key}
                   type="button"
                   onClick={() => handleSelectApp(item.key)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition ${
                     isActive ? item.activeCls : item.idleCls
                   }`}
                 >
@@ -769,25 +772,26 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-1.5 hover:border-orange-400">
+            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-orange-500">
               Visit Portfolio <ExternalLink className="h-3 w-3" />
             </a>
-            <a href="/blog" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-1.5 hover:border-pink-400">
+            <a href="/blog" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-pink-500">
               Visit Blog <ExternalLink className="h-3 w-3" />
             </a>
-            <a href="/lms" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-1.5 hover:border-emerald-400">
+            <a href="/lms" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-emerald-500">
               Visit LMS <ExternalLink className="h-3 w-3" />
             </a>
             {notifications && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/15 px-3 py-1.5 font-semibold text-orange-300">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/15 px-2.5 py-1.5 font-semibold text-[var(--accent-orange)]">
                 <Bell className="h-3.5 w-3.5" />
                 Alerts: {notifications.total_unread}
               </span>
             )}
+            <ThemeToggle scope="admin" />
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 px-2.5 py-1.5 font-semibold text-rose-300 transition hover:bg-rose-500/15"
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-rose-500/35 px-2.5 font-semibold text-[var(--accent-rose)] transition hover:bg-rose-500/15"
               title="Log out of Portfolio CRM"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -797,18 +801,18 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
       </header>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-400/40 bg-slate-900 px-4 py-3 text-xs font-semibold text-emerald-300 shadow-2xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-500/40 bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-emerald)] shadow-2xl">
           {toast}
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-[32px] py-5 sm:px-[36px] lg:grid-cols-12">
-        <aside className="space-y-4 lg:col-span-3">
-          <GlassCard className="space-y-3 p-4">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-2.5 px-[32px] py-3 sm:px-[36px] lg:grid-cols-12">
+        <aside className="space-y-3 lg:col-span-3">
+          <GlassCard className="space-y-2.5 p-3.5">
             {selectedApp ? (
               <>
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-orange)]">
                     {getAppLabelText(selectedApp)} Sub-Menus
                   </h2>
                   <button
@@ -816,8 +820,8 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     onClick={() => handleSelectApp(selectedApp)}
                     className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
                       activeView === "dashboard"
-                        ? "bg-white/15 text-white"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-[var(--surface-subtle)] text-[var(--text-heading)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                     }`}
                   >
                     Overview
@@ -830,16 +834,26 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                       key={`${m.app_label}.${m.model_name}`}
                       type="button"
                       onClick={() => void openChangelist(m)}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                         activeView === "model" &&
                         selectedModel?.model_name === m.model_name &&
                         selectedModel?.app_label === m.app_label
                           ? "bg-orange-500 font-semibold text-white"
-                          : "text-slate-300 hover:bg-white/10"
+                          : "text-[var(--text-prose)] hover:bg-[var(--surface-subtle)]"
                       }`}
                     >
                       <span className="truncate">{m.verbose_name_plural}</span>
-                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px]">{m.count}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          activeView === "model" &&
+                          selectedModel?.model_name === m.model_name &&
+                          selectedModel?.app_label === m.app_label
+                            ? "bg-black/20 text-white"
+                            : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {m.count}
+                      </span>
                     </button>
                   ))}
 
@@ -847,17 +861,23 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     <button
                       type="button"
                       onClick={openGradingQueue}
-                      className={`mt-2 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                      className={`mt-1.5 flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                         activeView === "grading"
-                          ? "border-emerald-400 bg-emerald-600 text-white"
-                          : "border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                          ? "border-emerald-500 bg-emerald-600 text-white"
+                          : "border-emerald-500/35 bg-emerald-500/10 text-[var(--accent-emerald)] hover:bg-emerald-500/20"
                       }`}
                     >
                       <span className="flex items-center gap-1.5 truncate">
                         <ClipboardCheck className="h-3.5 w-3.5" />
                         Exam Grading Queue
                       </span>
-                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px]">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] ${
+                          activeView === "grading"
+                            ? "bg-black/20 text-white"
+                            : "bg-[var(--surface-card)] text-[var(--accent-emerald)]"
+                        }`}
+                      >
                         {notifications?.pending_exam_reviews ?? 0}
                       </span>
                     </button>
@@ -865,12 +885,12 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 </div>
               </>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div>
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-orange)]">
                     Application Modules
                   </h2>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
                     Select Core App, Blog App, or LMS App in the navigation bar above (or below) to load its sub-menus.
                   </p>
                 </div>
@@ -880,10 +900,10 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                       key={appKey}
                       type="button"
                       onClick={() => handleSelectApp(appKey)}
-                      className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:border-orange-400/50 hover:bg-white/10"
+                      className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-heading)] transition hover:border-orange-500/60"
                     >
                       <span>{getAppLabelText(appKey)}</span>
-                      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px] text-slate-300">
+                      <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
                         {getModelsForApp(schema, appKey).length} menus
                       </span>
                     </button>
@@ -893,19 +913,19 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
             )}
           </GlassCard>
 
-          <GlassCard className="space-y-2 p-4">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-400">
+          <GlassCard className="space-y-2 p-3.5">
+            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--text-muted)]">
               <History className="h-3.5 w-3.5" /> Recent Actions
             </h3>
-            <div className="space-y-2 text-[11px]">
+            <div className="space-y-1.5 text-[11px]">
               {filteredRecentActions.length === 0 ? (
-                <p className="text-slate-500">No recent activity logged for this scope.</p>
+                <p className="text-[var(--text-muted)]">No recent activity logged for this scope.</p>
               ) : (
                 filteredRecentActions.map((act) => (
-                  <div key={act.id} className="border-b border-white/10 pb-1.5 last:border-b-0">
-                    <span className="font-semibold text-orange-300">{act.action_label}</span>{" "}
-                    <span className="text-slate-200">{act.object_repr}</span>
-                    <p className="text-[10px] text-slate-500">{act.model}</p>
+                  <div key={act.id} className="border-b border-[var(--border-subtle)] pb-1.5 last:border-b-0">
+                    <span className="font-semibold text-[var(--accent-orange)]">{act.action_label}</span>{" "}
+                    <span className="text-[var(--text-heading)]">{act.object_repr}</span>
+                    <p className="text-[10px] text-[var(--text-muted)]">{act.model}</p>
                   </div>
                 ))
               )}
@@ -913,7 +933,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
           </GlassCard>
         </aside>
 
-        <main className="space-y-6 lg:col-span-9">
+        <main className="space-y-3 lg:col-span-9">
           {activeView === "grading" ? (
             <AdminGradingQueue
               apiBase={apiBase}
@@ -923,14 +943,14 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               }}
             />
           ) : activeView === "dashboard" && selectedApp ? (
-            <div className="space-y-6">
-              <GlassCard className="flex flex-wrap items-center justify-between gap-4 p-5">
+            <div className="space-y-3">
+              <GlassCard className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
-                  <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                  <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-orange)]">
                     Active Workspace
                   </span>
-                  <h1 className="mt-1.5 text-2xl font-extrabold text-white">{getAppLabelText(selectedApp)}</h1>
-                  <p className="text-xs text-slate-400">
+                  <h1 className="mt-1 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{getAppLabelText(selectedApp)}</h1>
+                  <p className="text-xs text-[var(--text-muted)]">
                     {selectedApp === "core" && "Manage portfolio sections, services, bookings, client reviews, and user accounts."}
                     {selectedApp === "blog" && "Manage blog posts, categories, tags, paragraph-level media, comments, and SEO settings."}
                     {selectedApp === "lms" && "Manage courses, modules, quizzes, written exams, promo/access codes, enrollments, and reviews."}
@@ -961,26 +981,26 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               </GlassCard>
 
               {selectedApp === "core" && notifications && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-orange-400">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-orange)]">
                       {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Registered Users</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">{notifications.total_users ?? 0}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Unread Bookings / Conflicts</p>
-                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Bookings / Conflicts</p>
+                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
                       {notifications.unread_bookings} / {notifications.booking_conflicts}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Unread Contacts / Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-amber-300">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Contacts / Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">
                       {notifications.unread_contacts} / {notifications.unread_reviews}
                     </p>
                   </GlassCard>
@@ -988,64 +1008,64 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               )}
 
               {selectedApp === "blog" && notifications && (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Published Blog Posts</p>
-                    <p className="mt-1 text-2xl font-extrabold text-pink-400">{notifications.published_blog_posts ?? 0}</p>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Published Blog Posts</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-pink)]">{notifications.published_blog_posts ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Blog Views Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Blog Views Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">
                       {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Total Blog Comments</p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">{notifications.total_blog_comments ?? 0}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Total Blog Comments</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{notifications.total_blog_comments ?? 0}</p>
                   </GlassCard>
                 </div>
               )}
 
               {selectedApp === "lms" && notifications && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Courses</p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-400">{getModelCount("lms", "course")}</p>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Courses</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{getModelCount("lms", "course")}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Enrollments</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">{getModelCount("lms", "enrollment")}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Enrollments</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{getModelCount("lms", "enrollment")}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Access & Promo Codes</p>
-                    <p className="mt-1 text-2xl font-extrabold text-cyan-300">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
                       {getModelCount("lms", "courseaccesscode")} / {getModelCount("lms", "promocode")}
                     </p>
                   </GlassCard>
                 </div>
               )}
 
-              <GlassCard className="space-y-3 p-5">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+              <GlassCard className="space-y-3 p-4">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {getAppLabelText(selectedApp)} Directory
                 </h2>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {activeAppModels.map((m) => (
                     <button
                       key={`card-${m.app_label}.${m.model_name}`}
                       type="button"
                       onClick={() => void openChangelist(m)}
-                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:border-orange-400/60 hover:bg-white/10"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left transition hover:border-orange-500/60"
                     >
                       <div>
-                        <p className="text-sm font-semibold capitalize text-white">{m.verbose_name_plural}</p>
-                        <p className="text-[11px] text-slate-400">{m.is_singleton ? "Singleton Config" : "Collection"}</p>
+                        <p className="text-sm font-semibold capitalize text-[var(--text-heading)]">{m.verbose_name_plural}</p>
+                        <p className="text-[11px] text-[var(--text-muted)]">{m.is_singleton ? "Singleton Config" : "Collection"}</p>
                       </div>
-                      <span className="rounded-lg bg-black/30 px-2.5 py-1 text-xs font-bold text-orange-300">
+                      <span className="rounded-lg bg-[var(--surface-card)] px-2 py-0.5 text-xs font-bold text-[var(--accent-orange)]">
                         {m.count}
                       </span>
                     </button>
@@ -1054,9 +1074,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               </GlassCard>
 
               {selectedApp === "core" && (
-                <GlassCard className="space-y-3">
-                  <h2 className="flex items-center gap-2 font-bold text-white">
-                    <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
+                <GlassCard className="space-y-2.5">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
+                    <Layers className="h-4 w-4 text-[var(--accent-orange)]" /> Quick Skill Batch Adder
                   </h2>
                   <form onSubmit={handleSkillBatchAdd} className="grid gap-2.5 sm:grid-cols-3">
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
@@ -1069,9 +1089,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               )}
 
               {selectedApp === "lms" && (
-                <GlassCard className="space-y-3">
-                  <h2 className="flex items-center gap-2 font-bold text-white">
-                    <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                <GlassCard className="space-y-2.5">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
+                    <KeyRound className="h-4 w-4 text-[var(--accent-emerald)]" /> LMS Access Code Generator
                   </h2>
                   <form onSubmit={handleIssueAccessCode} className="grid gap-2.5 sm:grid-cols-3">
                     <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
@@ -1084,64 +1104,64 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               )}
             </div>
           ) : activeView === "dashboard" || !selectedModel ? (
-            <div className="space-y-6">
+            <div className="space-y-3">
               {notifications && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-orange-400">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-orange)]">
                       {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Registered Users</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">{notifications.total_users ?? 0}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Booking Conflicts</p>
-                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Booking Conflicts</p>
+                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
                       {notifications.booking_conflicts}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-4">
-                    <p className="text-[11px] uppercase text-slate-400">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-amber-300">{notifications.pending_exam_reviews ?? 0}</p>
+                  <GlassCard className="p-3.5">
+                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
                 </div>
               )}
 
               {/* Short Executive View Across All Three Apps */}
-              <div className="grid gap-4 lg:grid-cols-3">
-                <GlassCard className="flex flex-col justify-between space-y-4 border-orange-500/25 p-5">
-                  <div className="space-y-3">
+              <div className="grid gap-2.5 lg:grid-cols-3">
+                <GlassCard className="flex flex-col justify-between space-y-3 border-orange-500/30 p-4">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-orange-400">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-orange)]">
                         <Briefcase className="h-4 w-4" /> Core App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("core")}
-                        className="rounded-lg border border-orange-400/40 px-2.5 py-1 text-[11px] font-semibold text-orange-300 hover:bg-orange-500/15"
+                        className="rounded-lg border border-orange-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-orange)] hover:bg-orange-500/15"
                       >
                         Manage
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Projects</p>
-                        <p className="text-base font-bold text-white">{getModelCount("core", "project")}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Projects</p>
+                        <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("core", "project")}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Unread Contacts</p>
-                        <p className="text-base font-bold text-amber-300">{notifications?.unread_contacts ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Unread Contacts</p>
+                        <p className="text-base font-bold text-[var(--accent-amber)]">{notifications?.unread_contacts ?? 0}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Unread Bookings</p>
-                        <p className="text-base font-bold text-emerald-300">{notifications?.unread_bookings ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Unread Bookings</p>
+                        <p className="text-base font-bold text-[var(--accent-emerald)]">{notifications?.unread_bookings ?? 0}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Unread Reviews</p>
-                        <p className="text-base font-bold text-orange-300">{notifications?.unread_reviews ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Unread Reviews</p>
+                        <p className="text-base font-bold text-[var(--accent-orange)]">{notifications?.unread_reviews ?? 0}</p>
                       </div>
                     </div>
                   </div>
@@ -1150,38 +1170,38 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   </GlossyButton>
                 </GlassCard>
 
-                <GlassCard className="flex flex-col justify-between space-y-4 border-pink-500/25 p-5">
-                  <div className="space-y-3">
+                <GlassCard className="flex flex-col justify-between space-y-3 border-pink-500/30 p-4">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-pink-400">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-pink)]">
                         <BookOpen className="h-4 w-4" /> Blog App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("blog")}
-                        className="rounded-lg border border-pink-400/40 px-2.5 py-1 text-[11px] font-semibold text-pink-300 hover:bg-pink-500/15"
+                        className="rounded-lg border border-pink-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-pink)] hover:bg-pink-500/15"
                       >
                         Manage
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Published Posts</p>
-                        <p className="text-base font-bold text-white">{notifications?.published_blog_posts ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Published Posts</p>
+                        <p className="text-base font-bold text-[var(--text-heading)]">{notifications?.published_blog_posts ?? 0}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Views Today / Total</p>
-                        <p className="text-base font-bold text-pink-300">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Views Today / Total</p>
+                        <p className="text-base font-bold text-[var(--accent-pink)]">
                           {notifications?.blog_views_today ?? 0} / {notifications?.total_blog_views ?? 0}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Comments</p>
-                        <p className="text-base font-bold text-emerald-300">{notifications?.total_blog_comments ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Comments</p>
+                        <p className="text-base font-bold text-[var(--accent-emerald)]">{notifications?.total_blog_comments ?? 0}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Categories</p>
-                        <p className="text-base font-bold text-white">{getModelCount("blog", "blogcategory")}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Categories</p>
+                        <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("blog", "blogcategory")}</p>
                       </div>
                     </div>
                   </div>
@@ -1190,36 +1210,36 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   </GlossyButton>
                 </GlassCard>
 
-                <GlassCard className="flex flex-col justify-between space-y-4 border-emerald-500/25 p-5">
-                  <div className="space-y-3">
+                <GlassCard className="flex flex-col justify-between space-y-3 border-emerald-500/30 p-4">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-emerald)]">
                         <GraduationCap className="h-4 w-4" /> LMS App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("lms")}
-                        className="rounded-lg border border-emerald-400/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/15"
+                        className="rounded-lg border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-emerald-500/15"
                       >
                         Manage
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Courses</p>
-                        <p className="text-base font-bold text-white">{getModelCount("lms", "course")}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Courses</p>
+                        <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("lms", "course")}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Enrollments</p>
-                        <p className="text-base font-bold text-emerald-300">{getModelCount("lms", "enrollment")}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Enrollments</p>
+                        <p className="text-base font-bold text-[var(--accent-emerald)]">{getModelCount("lms", "enrollment")}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Pending Grading</p>
-                        <p className="text-base font-bold text-amber-300">{notifications?.pending_exam_reviews ?? 0}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Pending Grading</p>
+                        <p className="text-base font-bold text-[var(--accent-amber)]">{notifications?.pending_exam_reviews ?? 0}</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2.5">
-                        <p className="text-[10px] text-slate-400">Access Codes</p>
-                        <p className="text-base font-bold text-cyan-300">{getModelCount("lms", "courseaccesscode")}</p>
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                        <p className="text-[10px] text-[var(--text-muted)]">Access Codes</p>
+                        <p className="text-base font-bold text-[var(--accent-cyan)]">{getModelCount("lms", "courseaccesscode")}</p>
                       </div>
                     </div>
                   </div>
@@ -1234,10 +1254,10 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 </GlassCard>
               </div>
 
-              <div className="grid gap-5 md:grid-cols-2">
-                <GlassCard className="space-y-3">
-                  <h2 className="flex items-center gap-2 font-bold text-white">
-                    <Layers className="h-4 w-4 text-orange-400" /> Quick Skill Batch Adder
+              <div className="grid gap-2.5 md:grid-cols-2">
+                <GlassCard className="space-y-2.5">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
+                    <Layers className="h-4 w-4 text-[var(--accent-orange)]" /> Quick Skill Batch Adder
                   </h2>
                   <form onSubmit={handleSkillBatchAdd} className="space-y-2.5">
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
@@ -1246,9 +1266,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   </form>
                 </GlassCard>
 
-                <GlassCard className="space-y-3">
-                  <h2 className="flex items-center gap-2 font-bold text-white">
-                    <KeyRound className="h-4 w-4 text-emerald-400" /> LMS Access Code Generator
+                <GlassCard className="space-y-2.5">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
+                    <KeyRound className="h-4 w-4 text-[var(--accent-emerald)]" /> LMS Access Code Generator
                   </h2>
                   <form onSubmit={handleIssueAccessCode} className="space-y-2.5">
                     <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
@@ -1259,11 +1279,11 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               </div>
             </div>
           ) : (
-            <GlassCard className="space-y-4">
+            <GlassCard className="space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-xl font-bold capitalize text-white">{selectedModel.verbose_name_plural}</h1>
-                  <p className="text-xs text-slate-400">{selectedModel.app_label}.{selectedModel.model_name}</p>
+                  <h1 className="text-xl font-bold capitalize text-[var(--text-heading)]">{selectedModel.verbose_name_plural}</h1>
+                  <p className="text-xs text-[var(--text-muted)]">{selectedModel.app_label}.{selectedModel.model_name}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {!selectedModel.is_singleton && (
@@ -1282,13 +1302,13 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   )}
                   <a
                     href={`${apiBase}/models/${selectedModel.app_label}/${selectedModel.model_name}/?export=csv`}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/15 px-3 text-xs font-semibold hover:border-orange-400"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-500"
                   >
                     <Download className="h-3.5 w-3.5" /> CSV
                   </a>
                   <a
                     href={`${apiBase}/models/${selectedModel.app_label}/${selectedModel.model_name}/?export=json`}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/15 px-3 text-xs font-semibold hover:border-orange-400"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-500"
                   >
                     <Download className="h-3.5 w-3.5" /> JSON
                   </a>
@@ -1304,7 +1324,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   className="flex flex-1 gap-2"
                 >
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                     <GlossyInput
                       value={searchQ}
                       onChange={(e) => setSearchQ(e.target.value)}
@@ -1321,26 +1341,26 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                       value={yearFilter}
                       onChange={(e) => setYearFilter(e.target.value)}
                       placeholder="Year"
-                      className="glossy-field w-20 rounded-xl px-2.5 py-2 text-xs"
+                      className="glossy-field w-20 rounded-lg px-2.5 py-1.5 text-xs"
                     />
                     <input
                       value={monthFilter}
                       onChange={(e) => setMonthFilter(e.target.value)}
                       placeholder="Month"
-                      className="glossy-field w-20 rounded-xl px-2.5 py-2 text-xs"
+                      className="glossy-field w-20 rounded-lg px-2.5 py-1.5 text-xs"
                     />
                     <input
                       value={dayFilter}
                       onChange={(e) => setDayFilter(e.target.value)}
                       placeholder="Day"
-                      className="glossy-field w-16 rounded-xl px-2.5 py-2 text-xs"
+                      className="glossy-field w-16 rounded-lg px-2.5 py-1.5 text-xs"
                     />
                     <GlossyButton
                       variant="secondary"
                       onClick={() =>
                         void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, filterValues, 1, dayFilter)
                       }
-                      className="min-h-[38px] px-3 py-1 text-xs"
+                      className="min-h-[34px] px-3 py-1 text-xs"
                     >
                       Filter Date
                     </GlossyButton>
@@ -1377,8 +1397,8 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               </div>
 
               {(selectedModel.filter_specs || []).length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/50 p-2.5 text-xs">
-                  <span className="font-semibold uppercase tracking-wider text-slate-400">Filters:</span>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs">
+                  <span className="font-semibold uppercase tracking-wider text-[var(--text-muted)]">Filters:</span>
                   {(selectedModel.filter_specs || []).map((spec) => (
                     <select
                       key={spec.name}
@@ -1388,7 +1408,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                         setFilterValues(next);
                         void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, next, 1, dayFilter);
                       }}
-                      className="glossy-field rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+                      className="glossy-field rounded-lg px-2.5 py-1.5 text-xs"
                     >
                       <option value="">All {spec.label}</option>
                       {spec.options.map((opt) => (
@@ -1405,7 +1425,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                         setFilterValues({});
                         void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, {}, 1, dayFilter);
                       }}
-                      className="text-orange-400 hover:underline"
+                      className="text-[var(--accent-orange)] hover:underline"
                     >
                       Clear
                     </button>
@@ -1413,12 +1433,12 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 </div>
               )}
 
-              <div className="overflow-x-auto rounded-xl border border-white/10">
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-900/90 text-slate-400">
+                  <thead className="bg-[var(--surface-subtle)] text-[var(--text-muted)]">
                     <tr>
-                      <th className="p-3">Select</th>
-                      <th className="p-3">
+                      <th className="p-2.5">Select</th>
+                      <th className="p-2.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -1426,7 +1446,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                             setSortCol(nextOrder);
                             void openChangelist(selectedModel, searchQ, nextOrder, yearFilter, monthFilter, filterValues, 1, dayFilter);
                           }}
-                          className="hover:text-orange-400"
+                          className="hover:text-[var(--accent-orange)]"
                         >
                           Record {sortCol === "id" ? "↑" : sortCol === "-id" ? "↓" : ""}
                         </button>
@@ -1436,7 +1456,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                           .filter((col) => col !== "__str__" && selectedModel.fields.some((f) => f.name === col))
                           .slice(0, 3)
                           .map((col) => (
-                            <th key={col} className="p-3 uppercase">
+                            <th key={col} className="p-2.5 uppercase">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1444,7 +1464,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                   setSortCol(nextOrder);
                                   void openChangelist(selectedModel, searchQ, nextOrder, yearFilter, monthFilter, filterValues, 1, dayFilter);
                                 }}
-                                className="hover:text-orange-400"
+                                className="hover:text-[var(--accent-orange)]"
                               >
                                 {col.replace(/_/g, " ")} {sortCol === col ? "↑" : sortCol === `-${col}` ? "↓" : ""}
                               </button>
@@ -1452,20 +1472,20 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                           ))}
                       {quickEditMode &&
                         selectedModel.list_editable.map((col) => (
-                          <th key={col} className="p-3 uppercase">{col}</th>
+                          <th key={col} className="p-2.5 uppercase">{col}</th>
                         ))}
-                      {selectedModel.model_name === "promocode" && <th className="p-3">Fee & Discount</th>}
-                      {selectedModel.model_name === "servicebooking" && <th className="p-3">Conflict & Actions</th>}
-                      <th className="p-3 text-right">Edit</th>
+                      {selectedModel.model_name === "promocode" && <th className="p-2.5">Fee & Discount</th>}
+                      {selectedModel.model_name === "servicebooking" && <th className="p-2.5">Conflict & Actions</th>}
+                      <th className="p-2.5 text-right">Edit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {rows.map((r, rowIdx) => {
                       const pk = Number(r.id);
                       const checked = selectedIds.includes(pk);
                       return (
-                        <tr key={pk} className="hover:bg-white/5">
-                          <td className="p-3">
+                        <tr key={pk} className="hover:bg-[var(--surface-subtle)]/70">
+                          <td className="p-2.5">
                             <input
                               type="checkbox"
                               checked={checked}
@@ -1476,7 +1496,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                               }
                             />
                           </td>
-                          <td className="p-3 font-medium text-white">{String(r.__str__ || `#${pk}`)}</td>
+                          <td className="p-2.5 font-medium text-[var(--text-heading)]">{String(r.__str__ || `#${pk}`)}</td>
                           {!quickEditMode &&
                             (selectedModel.list_display || [])
                               .filter((col) => col !== "__str__" && selectedModel.fields.some((f) => f.name === col))
@@ -1492,7 +1512,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                       : "No"
                                     : String(cval ?? "-");
                                 return (
-                                  <td key={col} className="max-w-[180px] truncate p-3 text-slate-300">
+                                  <td key={col} className="max-w-[180px] truncate p-2.5 text-[var(--text-prose)]">
                                     {rendered}
                                   </td>
                                 );
@@ -1527,18 +1547,18 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                               );
                             })}
                           {selectedModel.model_name === "promocode" && (
-                            <td className="p-3 text-emerald-300">
+                            <td className="p-2.5 text-[var(--accent-emerald)]">
                               Code: {String(r.code)} • Discount: {String(r.discount_percentage)}%
                             </td>
                           )}
                           {selectedModel.model_name === "servicebooking" && (
-                            <td className="flex flex-wrap items-center gap-1.5 p-3">
+                            <td className="flex flex-wrap items-center gap-1.5 p-2.5">
                               {Number(r.conflict_count || 0) > 0 ? (
-                                <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                                <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-rose)]">
                                   Conflict ({String(r.conflict_count)})
                                 </span>
                               ) : (
-                                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-[var(--accent-emerald)]">
                                   No Conflict
                                 </span>
                               )}
@@ -1558,11 +1578,11 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                               </button>
                             </td>
                           )}
-                          <td className="p-3 text-right">
+                          <td className="p-2.5 text-right">
                             <button
                               type="button"
                               onClick={() => void openEditor(pk)}
-                              className="rounded-lg border border-white/15 px-3 py-1 text-orange-300 hover:border-orange-400"
+                              className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 font-medium text-[var(--accent-orange)] hover:border-orange-500"
                             >
                               Change
                             </button>
@@ -1574,7 +1594,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 </table>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                 <span>
                   Showing {rows.length} of {totalCount} records (Page {page} of {Math.max(1, Math.ceil(totalCount / pageSize))})
                 </span>
@@ -1614,12 +1634,12 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
         maxWidth="max-w-3xl"
       >
         {selectedModel && editingRecord && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-2 text-xs font-semibold">
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setEditorTab("form")}
-                className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-slate-300"}`}
+                className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"}`}
               >
                 Fields & Inlines ({selectedModel.inlines?.length ?? 0})
               </button>
@@ -1628,7 +1648,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   type="button"
                   onClick={() => setEditorTab("history")}
                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
-                    editorTab === "history" ? "bg-orange-500 text-white" : "text-slate-300"
+                    editorTab === "history" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   }`}
                 >
                   <History className="h-3.5 w-3.5" /> History
@@ -1639,7 +1659,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   type="button"
                   onClick={() => setEditorTab("preview")}
                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
-                    editorTab === "preview" ? "bg-pink-500 text-white" : "text-slate-300"
+                    editorTab === "preview" ? "bg-pink-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   }`}
                 >
                   <Eye className="h-3.5 w-3.5" /> Paragraph & Image Preview
@@ -1651,20 +1671,20 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
               <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
                 {((editingRecord._history as Array<{ id: number; action_time: string; user: string; change_message: string }>) || [])
                   .length === 0 ? (
-                  <p className="text-slate-400">No history entries recorded yet.</p>
+                  <p className="text-[var(--text-muted)]">No history entries recorded yet.</p>
                 ) : (
                   (editingRecord._history as Array<{ id: number; action_time: string; user: string; change_message: string }>).map(
                     (h) => (
-                      <div key={h.id} className="rounded-xl border border-white/10 p-2.5">
-                        <p className="font-semibold text-orange-300">{h.user} • {new Date(h.action_time).toLocaleString()}</p>
-                        <p className="text-slate-300">{h.change_message}</p>
+                      <div key={h.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
+                        <p className="font-semibold text-[var(--accent-orange)]">{h.user} • {new Date(h.action_time).toLocaleString()}</p>
+                        <p className="text-[var(--text-prose)]">{h.change_message}</p>
                       </div>
                     )
                   )
                 )}
               </div>
             ) : editorTab === "preview" ? (
-              <div className="max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-slate-950 p-4">
+              <div className="max-h-80 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
                 <RichMediaRenderer
                   html={String(formValues.content || "")}
                   images={(inlinesState.blogpostimage || [])
@@ -1700,13 +1720,13 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                   if (field.type === "image" || field.type === "file") {
                     const currentUrl = typeof rawVal === "string" ? rawVal : null;
                     return (
-                      <div key={field.name} className="space-y-1.5 rounded-xl border border-white/10 p-3 text-xs">
-                        <span className="block font-semibold uppercase tracking-wide text-slate-400">{field.label}</span>
+                      <div key={field.name} className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-xs">
+                        <span className="block font-medium text-[var(--text-muted)]">{field.label}</span>
                         {currentUrl && field.type === "image" && (
                           <img src={currentUrl} alt={field.label} className="h-20 w-20 rounded-lg object-cover" />
                         )}
                         {currentUrl && field.type === "file" && (
-                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-orange-300 underline">
+                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-orange)] underline">
                             View Current File
                           </a>
                         )}
@@ -1717,7 +1737,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                             const file = e.target.files?.[0];
                             if (file) setPendingFiles({ ...pendingFiles, [field.name]: file });
                           }}
-                          className="block w-full text-xs text-slate-300"
+                          className="block w-full text-xs text-[var(--text-prose)]"
                         />
                       </div>
                     );
@@ -1733,9 +1753,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                     const m2mFilter = (m2mSearch[field.name] || "").toLowerCase();
                     const filteredOpts = opts.filter((o) => o.label.toLowerCase().includes(m2mFilter));
                     return (
-                      <div key={field.name} className="space-y-2 rounded-xl border border-white/10 p-3 text-xs">
+                      <div key={field.name} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold uppercase tracking-wide text-slate-400">
+                          <span className="font-medium text-[var(--text-muted)]">
                             {field.label} ({selectedM2mIds.length} selected)
                           </span>
                           <input
@@ -1750,7 +1770,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                           {filteredOpts.map((opt) => {
                             const isChecked = selectedM2mIds.includes(opt.id);
                             return (
-                              <label key={opt.id} className="flex items-center gap-2 text-slate-200">
+                              <label key={opt.id} className="flex items-center gap-2 text-[var(--text-prose)]">
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
@@ -1789,7 +1809,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
 
                   if (field.type === "boolean") {
                     return (
-                      <label key={field.name} className="flex items-center gap-2 text-sm text-slate-200">
+                      <label key={field.name} className="flex items-center gap-2 text-sm text-[var(--text-prose)]">
                         <input
                           type="checkbox"
                           checked={Boolean(rawVal)}
@@ -1840,9 +1860,9 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                 {(selectedModel.inlines || []).map((inl) => {
                   const currentRows = inlinesState[inl.model_name] || [];
                   return (
-                    <div key={inl.model_name} className="space-y-2 rounded-2xl border border-white/15 bg-slate-950/60 p-3">
+                    <div key={inl.model_name} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase text-orange-400">{inl.verbose_name_plural}</h3>
+                        <h3 className="text-xs font-bold uppercase text-[var(--accent-orange)]">{inl.verbose_name_plural}</h3>
                         <button
                           type="button"
                           onClick={() =>
@@ -1851,7 +1871,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                               [inl.model_name]: [...currentRows, {}],
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-500"
                         >
                           <Plus className="h-3 w-3" /> Add Row
                         </button>
@@ -1861,12 +1881,12 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                         const preview =
                           inl.model_name === "promocode" ? computePromoPreview(row.discount_percentage) : null;
                         return (
-                          <div key={idx} className="space-y-2 rounded-xl border border-white/10 p-2.5 text-xs">
+                          <div key={idx} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-semibold text-slate-300">
-                                Row #{idx + 1} {preview && <span className="ml-2 text-emerald-400">({preview})</span>}
+                              <span className="font-semibold text-[var(--text-prose)]">
+                                Row #{idx + 1} {preview && <span className="ml-2 text-[var(--accent-emerald)]">({preview})</span>}
                               </span>
-                              <label className="inline-flex items-center gap-1 text-rose-400">
+                              <label className="inline-flex items-center gap-1 text-[var(--accent-rose)]">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(row._delete)}
@@ -1887,13 +1907,13 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                   const fileKey = `__inline_${inl.model_name}_${idx}_${inf.name}`;
                                   const currentFileUrl = typeof rval === "string" ? rval : null;
                                   return (
-                                    <div key={inf.name} className="space-y-1 rounded-lg border border-white/10 p-2 sm:col-span-2">
-                                      <span className="block text-[11px] font-semibold text-slate-400">{inf.label}</span>
+                                    <div key={inf.name} className="space-y-1 rounded-lg border border-[var(--border-subtle)] p-2 sm:col-span-2">
+                                      <span className="block text-[11px] font-medium text-[var(--text-muted)]">{inf.label}</span>
                                       {currentFileUrl && inf.type === "image" && (
                                         <img src={currentFileUrl} alt={inf.label} className="h-14 w-14 rounded object-cover" />
                                       )}
                                       {currentFileUrl && inf.type === "file" && (
-                                        <a href={currentFileUrl} target="_blank" rel="noopener noreferrer" className="text-orange-300 underline">
+                                        <a href={currentFileUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-orange)] underline">
                                           Current File
                                         </a>
                                       )}
@@ -1906,7 +1926,7 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
                                             setPendingInlineFiles({ ...pendingInlineFiles, [fileKey]: f });
                                           }
                                         }}
-                                        className="block w-full text-[11px] text-slate-300"
+                                        className="block w-full text-[11px] text-[var(--text-prose)]"
                                       />
                                     </div>
                                   );
@@ -2036,11 +2056,11 @@ export function CustomAdminCRMClient({ adminSlug }: { adminSlug: string }) {
         title="Confirm Cascade Deletion"
       >
         {cascadePreview && (
-          <div className="space-y-4">
-            <p className="text-xs text-rose-300">
+          <div className="space-y-3">
+            <p className="text-xs text-[var(--accent-rose)]">
               The following objects and related child records will be permanently deleted:
             </p>
-            <ul className="max-h-60 space-y-1 overflow-y-auto rounded-xl bg-slate-950 p-3 text-xs">
+            <ul className="max-h-60 space-y-1 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs text-[var(--text-prose)]">
               {cascadePreview.map((item, idx) => (
                 <li key={idx}>• {item.verbose_name}: {item.label}</li>
               ))}

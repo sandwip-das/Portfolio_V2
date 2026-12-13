@@ -9,7 +9,9 @@ const ThemeScopeContext = createContext<{
   toggle: () => void;
 } | null>(null);
 
-function writeThemeCookie(scope: "blog" | "lms", mode: "dark" | "light") {
+export type ThemeScope = "blog" | "lms" | "admin";
+
+function writeThemeCookie(scope: ThemeScope, mode: "dark" | "light") {
   document.cookie = `pv2_theme_${scope}=${mode}; path=/; max-age=31536000; SameSite=Lax`;
 }
 
@@ -18,7 +20,7 @@ export function ScopedThemeWrapper({
   defaultTheme = "dark",
   children,
 }: {
-  scope: "blog" | "lms";
+  scope: ThemeScope;
   defaultTheme?: "dark" | "light";
   children: React.ReactNode;
 }) {
@@ -68,7 +70,7 @@ export function ScopedThemeWrapper({
   );
 }
 
-export function ThemeToggle({ scope }: { scope: "blog" | "lms" }) {
+export function ThemeToggle({ scope }: { scope: ThemeScope }) {
   const ctx = useContext(ThemeScopeContext);
   const dispatch = useAppDispatch();
   const storeMode = useAppSelector((s) => s.theme[scope]);

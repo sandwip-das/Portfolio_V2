@@ -466,14 +466,14 @@ export function BlogCatalogClient({
                 <div className="flex flex-col justify-between space-y-5 p-6 sm:p-8 lg:col-span-6">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-bold text-orange-400">
+                      <span className="rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-bold text-[var(--accent-orange)]">
                         {spotlightPost.category?.name || "Engineering"}
                       </span>
                       <button
                         type="button"
                         aria-label="Toggle bookmark"
                         onClick={(e) => void handleCardBookmark(e, spotlightPost)}
-                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-white/10"
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)]"
                       >
                         <Bookmark className={`h-4 w-4 ${spotlightPost.is_bookmarked ? "fill-emerald-400 text-emerald-400" : ""}`} />
                       </button>
