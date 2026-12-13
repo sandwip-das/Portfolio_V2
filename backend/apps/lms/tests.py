@@ -262,3 +262,27 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
         )
         self.assertEqual(blocked_exec.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('Security policy', blocked_exec.json()['stderr'])
+
+        # Lesson Bookmark & Study Notes CRUD + Video Watch Progress
+        bm_post = self.client.post(
+            f'/api/v1/lms/lessons/{self.free_lesson.pk}/bookmark/',
+            {'personal_note': 'Review broadcasting shapes before Module 2.'},
+            format='json',
+        )
+        self.assertEqual(bm_post.status_code, status.HTTP_200_OK)
+        self.assertTrue(bm_post.json()['is_bookmarked'])
+
+        vid_prog = self.client.post(
+            f'/api/v1/lms/lessons/{self.free_lesson.pk}/video-progress/',
+            {'video_watched_seconds': 185},
+            format='json',
+        )
+        self.assertEqual(vid_prog.status_code, status.HTTP_200_OK)
+        self.assertEqual(vid_prog.json()['video_watched_seconds'], 185)
+
+        lesson_get = self.client.get(f'/api/v1/lms/lessons/{self.free_lesson.pk}/')
+        self.assertTrue(lesson_get.json()['is_bookmarked'])
+        self.assertEqual(lesson_get.json()['video_watched_seconds'], 185)
+
+        bm_del = self.client.delete(f'/api/v1/lms/lessons/{self.free_lesson.pk}/bookmark/')
+        self.assertFalse(bm_del.json()['is_bookmarked'])

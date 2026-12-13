@@ -254,14 +254,56 @@ class CertificatePublicSerializer(serializers.ModelSerializer):
     recipient_name = serializers.SerializerMethodField()
     course_title = serializers.CharField(source='course.title', read_only=True)
     module_scores = CertificateModuleScoreSerializer(many=True, read_only=True)
+    academy_name = serializers.SerializerMethodField()
+    issuer_name = serializers.SerializerMethodField()
+    issuer_title = serializers.SerializerMethodField()
+    signature_image = serializers.SerializerMethodField()
+    seal_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Certificate
-        fields = ['certificate_code', 'recipient_name', 'course_title', 'overall_percentage', 'issued_at', 'is_valid', 'module_scores']
+        fields = [
+            'certificate_code',
+            'recipient_name',
+            'course_title',
+            'overall_percentage',
+            'issued_at',
+            'is_valid',
+            'module_scores',
+            'academy_name',
+            'issuer_name',
+            'issuer_title',
+            'signature_image',
+            'seal_image',
+        ]
 
     def get_recipient_name(self, obj):
         full = f'{obj.user.first_name} {obj.user.last_name}'.strip()
         return full or obj.user.username
+
+    def _lms_settings(self):
+        return LMSSiteSettings.get_solo()
+
+    def get_academy_name(self, obj):
+        return self._lms_settings().academy_name
+
+    def get_issuer_name(self, obj):
+        return self._lms_settings().certificate_issuer_name
+
+    def get_issuer_title(self, obj):
+        return self._lms_settings().certificate_issuer_title
+
+    def _abs_url(self, field_file):
+        if not field_file or not field_file.name:
+            return None
+        req = self.context.get('request')
+        return req.build_absolute_uri(field_file.url) if req else field_file.url
+
+    def get_signature_image(self, obj):
+        return self._abs_url(self._lms_settings().certificate_signature_image)
+
+    def get_seal_image(self, obj):
+        return self._abs_url(self._lms_settings().certificate_seal_image)
 
 
 class LessonBookmarkSerializer(serializers.ModelSerializer):

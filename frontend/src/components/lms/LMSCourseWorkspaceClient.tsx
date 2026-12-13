@@ -2,11 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Heart, Lock, Play, ShoppingBag } from "lucide-react";
+import { Bookmark, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Heart, Lock, Play, ShoppingBag } from "lucide-react";
 import { AssessmentRunnerPanel } from "@/components/lms/AssessmentRunnerPanel";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { PythonPlayground } from "@/components/lms/PythonPlayground";
-import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
+import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { CodeSnippetCard, RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { apiRequest } from "@/lib/clientApi";
@@ -59,9 +59,14 @@ interface LessonDetailPayload {
   title: string;
   text_content: string;
   youtube_video_url: string;
+  attachment_file?: string | null;
   positioned_images: PositionedImageDTO[];
   code_examples: Array<{ id: number; title: string; description: string; starter_code: string }>;
   exercises: Array<{ id: number; title: string; prompt: string; code_template: string }>;
+  is_completed?: boolean;
+  is_bookmarked?: boolean;
+  personal_note?: string;
+  video_watched_seconds?: number;
   locked?: boolean;
 }
 
@@ -95,18 +100,25 @@ export function LMSCourseWorkspaceClient({
   const [playgroundCode, setPlaygroundCode] = useState<string | null>(null);
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<number, string>>({});
   const [exerciseFeedback, setExerciseFeedback] = useState<Record<number, string>>({});
+  const [noteText, setNoteText] = useState("");
+  const [bookmarkMsg, setBookmarkMsg] = useState("");
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
 
   const loadLesson = async (lessonId: number) => {
     setActiveAssessmentId(null);
     setActiveLessonId(lessonId);
     setLockedLessonPricing(null);
+    setBookmarkMsg("");
     if (!user) return;
     const res = await apiRequest<LessonDetailPayload & { pricing?: CoursePricing }>(
       `/api/v1/lms/lessons/${lessonId}/`
     );
     if (res.ok) {
       setLessonData(res.data);
+      setNoteText(res.data.personal_note || "");
+      if (res.data.is_completed) {
+        setCompletedIds((prev) => new Set(prev).add(lessonId));
+      }
     } else if (res.status === 403 && res.data.locked) {
       setLessonData(null);
       setLockedLessonPricing(res.data.pricing || course?.pricing || null);
@@ -145,6 +157,31 @@ export function LMSCourseWorkspaceClient({
     );
     if (res.ok) {
       setCompletedIds((prev) => new Set(prev).add(activeLessonId));
+    }
+  };
+
+  const handleSaveBookmarkNote = async () => {
+    if (!activeLessonId || !lessonData) return;
+    const res = await apiRequest<{ is_bookmarked: boolean; personal_note: string }>(
+      `/api/v1/lms/lessons/${activeLessonId}/bookmark/`,
+      { method: "POST", body: JSON.stringify({ personal_note: noteText }) }
+    );
+    if (res.ok) {
+      setLessonData({ ...lessonData, is_bookmarked: true, personal_note: res.data.personal_note });
+      setBookmarkMsg("Study note & bookmark saved.");
+    }
+  };
+
+  const handleRemoveBookmark = async () => {
+    if (!activeLessonId || !lessonData) return;
+    const res = await apiRequest<{ is_bookmarked: boolean }>(
+      `/api/v1/lms/lessons/${activeLessonId}/bookmark/`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      setLessonData({ ...lessonData, is_bookmarked: false, personal_note: "" });
+      setNoteText("");
+      setBookmarkMsg("Bookmark removed.");
     }
   };
 
@@ -412,9 +449,46 @@ export function LMSCourseWorkspaceClient({
                 </GlassCard>
               ))}
 
+              <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
+                    <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark & Study Notes
+                  </h3>
+                  {lessonData.attachment_file && (
+                    <a
+                      href={lessonData.attachment_file}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-emerald-400 hover:underline"
+                    >
+                      Download Lesson Notes / Notebook
+                    </a>
+                  )}
+                </div>
+                <GlossyTextarea
+                  rows={2}
+                  placeholder="Write personal formula notes or reminders for this topic..."
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-2">
+                    <GlossyButton variant="secondary" onClick={handleSaveBookmarkNote} className="min-h-[38px] px-3 py-1.5 text-xs">
+                      Save Bookmark & Note
+                    </GlossyButton>
+                    {lessonData.is_bookmarked && (
+                      <GlossyButton variant="ghost" onClick={handleRemoveBookmark} className="min-h-[38px] px-3 py-1.5 text-xs text-rose-400">
+                        Remove Bookmark
+                      </GlossyButton>
+                    )}
+                  </div>
+                  {bookmarkMsg && <span className="text-xs text-emerald-400">{bookmarkMsg}</span>}
+                </div>
+              </div>
+
               <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
                 <GlossyButton variant="emerald" onClick={handleMarkComplete}>
-                  <CheckCircle2 className="h-4 w-4" /> Mark Topic Completed
+                  <CheckCircle2 className="h-4 w-4" /> {completedIds.has(lessonData.id) ? "Completed" : "Mark Topic Completed"}
                 </GlossyButton>
               </div>
             </GlassCard>
