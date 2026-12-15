@@ -38,6 +38,7 @@ export interface AssessmentOutlineDTO {
 
 export interface ExerciseDTO {
   id: number;
+  module?: number | null;
   title: string;
   prompt: string;
   exercise_type?: string;
@@ -89,6 +90,7 @@ export interface CourseOutlinePayload {
 
 interface LessonDetailPayload {
   id: number;
+  module?: number;
   title: string;
   text_content: string;
   youtube_video_url: string;
@@ -659,7 +661,7 @@ export function LMSCourseWorkspaceClient({
                         Sign In
                       </GlossyButton>
                     </div>
-                  ) : ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_blank") ? (
+                  ) : ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_in_blank") ? (
                     <div className="space-y-2">
                       <GlossyTextarea
                         rows={4}
@@ -705,7 +707,10 @@ export function LMSCourseWorkspaceClient({
                 </GlassCard>
               ))}
 
-              {lmsUser && (course.module_exercises || []).map((ex) => (
+              {lmsUser &&
+                (course.module_exercises || [])
+                  .filter((ex) => !ex.module || !lessonData?.module || ex.module === lessonData.module)
+                  .map((ex) => (
                 <GlassCard key={`mod_ex_${ex.id}`} className="space-y-3 border-orange-500/20 bg-[var(--surface-subtle)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-bold text-[var(--text-heading)]">Practice Problem: {ex.title}</h3>
@@ -728,9 +733,19 @@ export function LMSCourseWorkspaceClient({
                     Run & Submit Practice
                   </GlossyButton>
                   {exerciseFeedback[ex.id] && (
-                    <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
-                      {exerciseFeedback[ex.id].msg}
-                    </p>
+                    <div className="space-y-2">
+                      <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
+                        {exerciseFeedback[ex.id].msg}
+                      </p>
+                      {exerciseFeedback[ex.id].stdout && (
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
+                          {exerciseFeedback[ex.id].stdout}
+                        </pre>
+                      )}
+                      {exerciseFeedback[ex.id].plots?.map((src, i) => (
+                        <img key={i} src={src} alt={`Practice plot ${i + 1}`} className="max-h-56 rounded-lg bg-white p-1" />
+                      ))}
+                    </div>
                   )}
                 </GlassCard>
               ))}

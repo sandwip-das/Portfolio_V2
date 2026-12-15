@@ -32,7 +32,7 @@ import {
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { ensureCsrfToken } from "@/lib/clientApi";
+import { ensureCsrfToken, formatApiError } from "@/lib/clientApi";
 
 interface FieldDescriptor {
   name: string;
@@ -198,15 +198,25 @@ export function CustomAdminCRMClient({
     init: RequestInit = {}
   ): Promise<{ ok: boolean; status: number; data: T }> => {
     const method = (init.method || "GET").toUpperCase();
-    const headers = new Headers(init.headers);
-    if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
-      headers.set("Content-Type", "application/json");
+    const runFetch = async (forceFreshCsrf = false) => {
+      const headers = new Headers(init.headers);
+      if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
+        headers.set("Content-Type", "application/json");
+      }
+      if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+        const csrf = await ensureCsrfToken(forceFreshCsrf);
+        if (csrf) headers.set("X-CSRFToken", csrf);
+      }
+      return fetch(`${apiBase}${subpath}`, { ...init, credentials: "include", headers });
+    };
+
+    let res = await runFetch(false);
+    if (res.status === 403 && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+      res = await runFetch(true);
     }
-    if (!["GET", "HEAD"].includes(method)) {
-      const csrf = await ensureCsrfToken();
-      if (csrf) headers.set("X-CSRFToken", csrf);
+    if (res.status === 401 && !subpath.startsWith("/auth/")) {
+      setAuthenticated(false);
     }
-    const res = await fetch(`${apiBase}${subpath}`, { ...init, credentials: "include", headers });
     const data = (res.status === 204 ? {} : await res.json().catch(() => ({}))) as T;
     return { ok: res.ok, status: res.status, data };
   };
@@ -465,8 +475,14 @@ export function CustomAdminCRMClient({
         setInlinesState((res.data._inlines as Record<string, Array<Record<string, unknown>>>) || {});
       }
     } else {
+      const defaults: Record<string, unknown> = {};
+      for (const f of selectedModel.fields) {
+        if (!f.read_only && f.choices && f.choices.length > 0) {
+          defaults[f.name] = f.choices[0].value;
+        }
+      }
       setEditingRecord({ id: null });
-      setFormValues({});
+      setFormValues(defaults);
       setInlinesState({});
     }
   };
@@ -487,14 +503,29 @@ export function CustomAdminCRMClient({
       }
     }
     const listRes = await adminFetch<{ results: Array<Record<string, unknown>> }>(`/models/${appLabel}/${modelName}/`);
-    const firstId = Number(listRes.data?.results?.[0]?.id || 1);
-    const detailRes = await adminFetch<Record<string, unknown>>(`/models/${appLabel}/${modelName}/${firstId}/`);
+    let targetId = Number(listRes.data?.results?.[0]?.id || 0);
+    if (!targetId) {
+      const createRes = await adminFetch<Record<string, unknown>>(`/models/${appLabel}/${modelName}/`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      if (createRes.ok && createRes.data.id) {
+        targetId = Number(createRes.data.id);
+      }
+    }
+    if (!targetId) {
+      notify("Unable to load singleton settings.");
+      return;
+    }
+    const detailRes = await adminFetch<Record<string, unknown>>(`/models/${appLabel}/${modelName}/${targetId}/`);
     if (detailRes.ok) {
-      setRows(listRes.data.results || []);
+      setRows(listRes.data.results || [detailRes.data]);
       setEditingRecord(detailRes.data);
       setFormValues(detailRes.data);
       setInlinesState((detailRes.data._inlines as Record<string, Array<Record<string, unknown>>>) || {});
       setEditorTab("form");
+    } else {
+      notify(formatApiError(detailRes.data, "Failed to load singleton settings."));
     }
   };
 
@@ -562,7 +593,7 @@ export function CustomAdminCRMClient({
       notify(isEdit ? "Record updated and logged in django_admin_log." : "Record created and logged.");
       await Promise.all([openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, filterValues, page), loadSchemaAndBell()]);
     } else {
-      notify("Validation error while saving.");
+      notify(formatApiError(res.data, "Validation error while saving."));
     }
   };
 
@@ -576,7 +607,7 @@ export function CustomAdminCRMClient({
       setNewUserPassword("");
       notify(res.data.detail || "Password reset.");
     } else {
-      notify("Password failed Django validation rules.");
+      notify(formatApiError(res.data, "Password failed Django validation rules."));
     }
   };
 
@@ -585,16 +616,24 @@ export function CustomAdminCRMClient({
     if (res.ok && selectedModel) {
       notify(`Booking ${action}ed & email sent.`);
       await Promise.all([openChangelist(selectedModel, searchQ), loadSchemaAndBell()]);
+    } else {
+      notify(formatApiError(res.data, `Unable to ${action} booking.`));
     }
   };
 
-  const handleBulkDeletePreview = async () => {
-    if (!selectedModel || !selectedIds.length) return;
+  const handleBulkDeletePreview = async (explicitIds?: number[]) => {
+    const targetIds = explicitIds && explicitIds.length ? explicitIds : selectedIds;
+    if (!selectedModel || !targetIds.length) return;
+    if (explicitIds) setSelectedIds(explicitIds);
     const res = await adminFetch<{ cascade_objects: Array<{ verbose_name: string; label: string }> }>(
       `/models/${selectedModel.app_label}/${selectedModel.model_name}/bulk-action/`,
-      { method: "POST", body: JSON.stringify({ action: "delete_selected", ids: selectedIds, dry_run: true }) }
+      { method: "POST", body: JSON.stringify({ action: "delete_selected", ids: targetIds, dry_run: true }) }
     );
-    if (res.ok) setCascadePreview(res.data.cascade_objects);
+    if (res.ok) {
+      setCascadePreview(res.data.cascade_objects);
+    } else {
+      notify(formatApiError(res.data, "Unable to inspect cascade dependencies."));
+    }
   };
 
   const handleConfirmCascadeDelete = async () => {
@@ -605,9 +644,12 @@ export function CustomAdminCRMClient({
     );
     if (res.ok) {
       setCascadePreview(null);
+      setEditingRecord(null);
       setSelectedIds([]);
       notify("Selected objects deleted cleanly.");
       await Promise.all([openChangelist(selectedModel, searchQ), loadSchemaAndBell()]);
+    } else {
+      notify(formatApiError(res.data, "Unable to delete selected records."));
     }
   };
 
@@ -624,6 +666,8 @@ export function CustomAdminCRMClient({
         openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, filterValues, page),
         loadSchemaAndBell(),
       ]);
+    } else {
+      notify(formatApiError(res.data, "Bulk action failed."));
     }
   };
 
@@ -637,6 +681,8 @@ export function CustomAdminCRMClient({
       setQuickEditMode(false);
       notify("Quick Edit changes saved.");
       await openChangelist(selectedModel, searchQ);
+    } else {
+      notify(formatApiError(res.data, "Quick Edit validation failed."));
     }
   };
 
@@ -650,6 +696,8 @@ export function CustomAdminCRMClient({
       setBatchCsv("");
       notify("Batch skills added.");
       await loadSchemaAndBell();
+    } else {
+      notify(formatApiError(res.data, "Unable to batch add skills. Check category ID."));
     }
   };
 
@@ -667,6 +715,8 @@ export function CustomAdminCRMClient({
       setAccessRawCode("");
       notify(`Issued access code (${res.data.code_hint}).`);
       await loadSchemaAndBell();
+    } else {
+      notify(formatApiError(res.data, "Unable to issue access code."));
     }
   };
 
@@ -1054,7 +1104,7 @@ export function CustomAdminCRMClient({
                   <GlassCard className="p-3.5">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
-                      {getModelCount("lms", "courseaccesscode")} / {getModelCount("lms", "promocode")}
+                      {getModelCount("lms", "accesscode")} / {getModelCount("lms", "promocode")}
                     </p>
                   </GlassCard>
                 </div>
@@ -1250,7 +1300,7 @@ export function CustomAdminCRMClient({
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Access Codes</p>
-                        <p className="text-base font-bold text-[var(--accent-cyan)]">{getModelCount("lms", "courseaccesscode")}</p>
+                        <p className="text-base font-bold text-[var(--accent-cyan)]">{getModelCount("lms", "accesscode")}</p>
                       </div>
                     </div>
                   </div>
@@ -1400,7 +1450,7 @@ export function CustomAdminCRMClient({
                         </GlossyButton>
                       </>
                     )}
-                    <GlossyButton variant="danger" onClick={handleBulkDeletePreview}>
+                    <GlossyButton variant="danger" onClick={() => void handleBulkDeletePreview()}>
                       <Trash2 className="h-4 w-4" /> Delete ({selectedIds.length})
                     </GlossyButton>
                   </div>
@@ -1559,7 +1609,8 @@ export function CustomAdminCRMClient({
                             })}
                           {selectedModel.model_name === "promocode" && (
                             <td className="p-2.5 text-[var(--accent-emerald)]">
-                              Code: {String(r.code)} • Discount: {String(r.discount_percentage)}%
+                              Code: {String(r.code)} • {String(r.discount_percentage)}% off
+                              {r.final_fee_display ? ` • Fee: ${String(r.course_fee_display || "")} -> ${String(r.final_fee_display)}` : ""}
                             </td>
                           )}
                           {selectedModel.model_name === "servicebooking" && (
@@ -1876,12 +1927,18 @@ export function CustomAdminCRMClient({
                         <h3 className="text-xs font-bold uppercase text-[var(--accent-orange)]">{inl.verbose_name_plural}</h3>
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const rowDefaults: Record<string, unknown> = {};
+                            for (const inf of inl.fields) {
+                              if (!inf.read_only && inf.choices && inf.choices.length > 0) {
+                                rowDefaults[inf.name] = inf.choices[0].value;
+                              }
+                            }
                             setInlinesState({
                               ...inlinesState,
-                              [inl.model_name]: [...currentRows, {}],
-                            })
-                          }
+                              [inl.model_name]: [...currentRows, rowDefaults],
+                            });
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-500"
                         >
                           <Plus className="h-3 w-3" /> Add Row
@@ -2054,7 +2111,18 @@ export function CustomAdminCRMClient({
                   </div>
                 )}
 
-                <GlossyButton type="submit" className="w-full">Save Record</GlossyButton>
+                <div className="flex flex-wrap gap-2">
+                  <GlossyButton type="submit" className="flex-1">Save Record</GlossyButton>
+                  {!selectedModel.is_singleton && Boolean(editingRecord.id) && (
+                    <GlossyButton
+                      type="button"
+                      variant="danger"
+                      onClick={() => void handleBulkDeletePreview([Number(editingRecord.id)])}
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </GlossyButton>
+                  )}
+                </div>
               </form>
             )}
           </div>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Award, CheckCircle2 } from "lucide-react";
 import { PrintCertificateButton } from "@/components/lms/PrintCertificateButton";
@@ -6,6 +7,18 @@ import { resolveLMSTitle } from "@/lib/branding";
 import { safeServerGet } from "@/lib/clientApi";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}): Promise<Metadata> {
+  const { code } = await params;
+  return {
+    title: `Certificate Verification (${code}) | ${resolveLMSTitle()}`,
+    description: `Verify official Python, Data Science, and Physics certificate credential ${code}.`,
+  };
+}
 
 interface CertificateData {
   certificate_code: string;

@@ -193,7 +193,7 @@ class ExerciseSafeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Exercise
-        fields = ['id', 'title', 'prompt', 'exercise_type', 'code_template', 'hint', 'access_level', 'xp_reward', 'display_order']
+        fields = ['id', 'module', 'title', 'prompt', 'exercise_type', 'code_template', 'hint', 'access_level', 'xp_reward', 'display_order']
 
 
 class LessonDetailSerializer(serializers.ModelSerializer):

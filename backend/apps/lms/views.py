@@ -679,11 +679,24 @@ class LMSAssessmentDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        asked_ids = set(
+            AttemptAnswer.objects.filter(attempt__user=request.user, attempt__assessment=assessment).values_list(
+                'question_id', flat=True
+            )
+        )
         tier_qs = assessment.questions.filter(pool_tier=next_attempt).prefetch_related('options')
         if not tier_qs.exists():
-            tier_qs = assessment.questions.prefetch_related('options')
+            fresh_qs = assessment.questions.exclude(id__in=asked_ids).prefetch_related('options')
+            tier_qs = fresh_qs if fresh_qs.exists() else assessment.questions.prefetch_related('options')
 
-        questions = tier_qs[: assessment.questions_per_attempt]
+        questions = list(tier_qs[: assessment.questions_per_attempt])
+        if len(questions) < assessment.questions_per_attempt:
+            chosen_ids = {q.pk for q in questions}
+            topup = list(
+                assessment.questions.exclude(id__in=chosen_ids)
+                .prefetch_related('options')[: assessment.questions_per_attempt - len(questions)]
+            )
+            questions.extend(topup)
 
         start_key = f'assm_start:{request.user.pk}:{assessment.pk}:{next_attempt}'
         started_iso = cache.get(start_key)

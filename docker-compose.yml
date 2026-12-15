@@ -83,6 +83,12 @@ services:
         condition: service_healthy
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     command: celery -A config worker --loglevel=info
 
   frontend:
@@ -92,6 +98,8 @@ services:
       args:
         NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
         NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_BLOG_HOST: ${NEXT_PUBLIC_BLOG_HOST:-blog.localhost}
+        NEXT_PUBLIC_LMS_HOST: ${NEXT_PUBLIC_LMS_HOST:-lms.localhost}
     restart: unless-stopped
     env_file:
       - ./frontend/.env.local

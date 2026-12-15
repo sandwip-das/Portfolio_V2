@@ -64,6 +64,8 @@ export function AdminGradingQueue({
     if (res.ok) {
       const data = (await res.json()) as { results: PendingAttempt[] };
       setAttempts(data.results || []);
+    } else {
+      onGraded(`Unable to load grading queue (HTTP ${res.status}).`);
     }
     setLoading(false);
   };
@@ -88,6 +90,12 @@ export function AdminGradingQueue({
     if (res.ok) {
       const data = (await res.json()) as { ok: boolean; stdout: string; stderr: string; plots: string[] };
       setLiveRuns((prev) => ({ ...prev, [key]: data }));
+    } else {
+      const errData = (await res.json().catch(() => ({}))) as { detail?: string; stderr?: string };
+      setLiveRuns((prev) => ({
+        ...prev,
+        [key]: { ok: false, stdout: "", stderr: errData.detail || errData.stderr || `Sandbox error (HTTP ${res.status}).`, plots: [] },
+      }));
     }
   };
 

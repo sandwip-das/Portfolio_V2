@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ScopedThemeWrapper } from "@/components/ui/ThemeToggle";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Portfolio CRM",
+  robots: { index: false, follow: false },
+};
 
 export default async function ObscuredAdminLayout({
   children,

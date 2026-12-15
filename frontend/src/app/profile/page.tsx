@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Calendar, Camera, KeyRound, Star, User as UserIcon } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
-import { apiRequest } from "@/lib/clientApi";
+import { apiRequest, formatApiError } from "@/lib/clientApi";
 import { resolvePortalLandingPath } from "@/lib/branding";
 import type { UserDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -107,7 +107,7 @@ export default function UserProfilePage() {
       setAvatarFile(null);
       setMessage("Profile updated successfully.");
     } else {
-      setErrorMsg("Unable to save profile updates.");
+      setErrorMsg(formatApiError(res.data, "Unable to save profile updates."));
     }
   };
 
@@ -124,7 +124,7 @@ export default function UserProfilePage() {
       setNewPassword("");
       setMessage(res.data.detail || "Password updated successfully.");
     } else {
-      setErrorMsg(res.data.detail || "Current password wrong or new password invalid.");
+      setErrorMsg(formatApiError(res.data, "Current password wrong or new password invalid."));
     }
   };
 

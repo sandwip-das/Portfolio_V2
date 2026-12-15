@@ -17,6 +17,7 @@ from django.contrib import admin
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.admin.utils import NestedObjects
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import Permission
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
@@ -34,7 +35,7 @@ from rest_framework.views import APIView
 
 from apps.common.admin_mixins import APP_MODEL_ORDERS, SingletonAdminMixin, log_admin_action
 from apps.common.validators import validate_document_file, validate_image_file
-from apps.common.authentication import set_jwt_cookies
+from apps.common.authentication import clear_jwt_cookies, set_jwt_cookies
 from apps.common.email_utils import dispatch_email
 from apps.common.models import SingletonModel
 from apps.common.permissions import IsStrictSuperuser
@@ -131,6 +132,16 @@ def _serialize_object(obj, model, model_admin, request=None, include_inlines: bo
         data['conflict_count'] = obj.get_conflicting_bookings().count()
     if model is SiteVisitorTrack:
         data['user_email'] = obj.user.email if obj.user_id else None
+    if model._meta.app_label == 'lms' and model._meta.model_name == 'promocode':
+        from apps.lms.services import compute_course_pricing
+
+        if getattr(obj, 'course_id', None):
+            pricing = compute_course_pricing(obj.course, promo=obj)
+            data['course_fee_display'] = f'{pricing["currency"]} {pricing["base_fee"]}'
+            data['final_fee_display'] = f'{pricing["currency"]} {pricing["final_after_promo"]}'
+        else:
+            data['course_fee_display'] = 'All Paid Courses'
+            data['final_fee_display'] = f'-{obj.discount_percentage}%'
 
     if include_inlines:
         inlines_data = {}
@@ -162,6 +173,17 @@ def _serialize_object(obj, model, model_admin, request=None, include_inlines: bo
 def _describe_fields(model, model_admin, exclude_fk_to=None) -> list[dict]:
     readonly = set(getattr(model_admin, 'readonly_fields', ()))
     descriptors = []
+    if model._meta.app_label == 'lms' and model._meta.model_name == 'accesscode':
+        descriptors.append({
+            'name': 'raw_code_input',
+            'label': 'Raw Access Code',
+            'type': 'string',
+            'required': False,
+            'read_only': False,
+            'max_length': 64,
+            'help_text': 'Enter raw unlock code (HMAC-SHA256 hashed on save). Leave blank when editing to preserve existing code.',
+            'choices': None,
+        })
     for field in list(model._meta.fields) + list(model._meta.many_to_many):
         if field.name in ('id', exclude_fk_to) or field.name in REDACTED_MODEL_FIELDS:
             continue
@@ -249,6 +271,17 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
         instance.created_by = user
     if hasattr(instance, 'updated_by'):
         instance.updated_by = user
+
+    if model._meta.app_label == 'lms' and model._meta.model_name == 'accesscode':
+        from apps.lms.models import hash_access_code
+
+        raw_code_input = str(data.get('raw_code_input', '') or '').strip()
+        if raw_code_input:
+            cleaned_code = raw_code_input.upper()
+            instance.code_hash = hash_access_code(cleaned_code)
+            instance.code_hint = f'****{cleaned_code[-4:]}' if len(cleaned_code) >= 4 else '****'
+        elif is_create and not getattr(instance, 'code_hash', ''):
+            raise ValidationError({'raw_code_input': ['Enter a raw access code to create this access code.']})
 
     instance.full_clean()
     instance.save()
@@ -390,6 +423,26 @@ class SuperuserSessionVerifyView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class SuperuserAdminLogoutView(APIView):
+    """Clears superuser HttpOnly JWT cookies cleanly for Custom Admin CRM."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        from rest_framework_simplejwt.exceptions import TokenError
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        refresh_raw = request.COOKIES.get('pv2_refresh')
+        if refresh_raw:
+            try:
+                RefreshToken(refresh_raw).blacklist()
+            except (TokenError, AttributeError):
+                pass
+        response = Response({'detail': 'Administrator signed out cleanly.'}, status=status.HTTP_200_OK)
+        clear_jwt_cookies(response)
+        return response
 
 
 def _build_filter_specs(model, model_admin) -> list[dict]:
@@ -780,10 +833,17 @@ class AdminFKAutocompleteView(APIView):
     permission_classes = [IsStrictSuperuser]
 
     def get(self, request, app_label: str, model_name: str):
+        q = request.query_params.get('q', '').strip()
+        if app_label == 'auth' and model_name == 'permission':
+            qs = Permission.objects.select_related('content_type').order_by('content_type__app_label', 'codename')
+            if q:
+                qs = qs.filter(Q(name__icontains=q) | Q(codename__icontains=q) | Q(content_type__model__icontains=q))
+            items = [{'id': obj.pk, 'label': f'{obj.content_type.app_label} | {obj.name}'} for obj in qs[:100]]
+            return Response({'results': items}, status=status.HTTP_200_OK)
+
         model, model_admin = _get_registered_entry(app_label, model_name)
         if not model:
             return Response({'detail': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
-        q = request.query_params.get('q', '').strip()
         qs = model.objects.all()
         search_fields = getattr(model_admin, 'search_fields', ())
         if q and search_fields:
@@ -791,7 +851,7 @@ class AdminFKAutocompleteView(APIView):
             for sf in search_fields:
                 query_obj |= Q(**{f'{sf.lstrip("^=@")}__icontains': q})
             qs = qs.filter(query_obj)
-        items = [{'id': obj.pk, 'label': str(obj)} for obj in qs[:40]]
+        items = [{'id': obj.pk, 'label': str(obj)} for obj in qs[:60]]
         return Response({'results': items}, status=status.HTTP_200_OK)
 
 

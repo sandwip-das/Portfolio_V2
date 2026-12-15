@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
-import { apiRequest } from "@/lib/clientApi";
+import { apiRequest, formatApiError } from "@/lib/clientApi";
 import { resolveBlogTitle, resolveLMSTitle } from "@/lib/branding";
 import type {
   BlogPostSummary,
@@ -338,7 +338,7 @@ export function PortfolioExperience({
       setBookingService(null);
       showToast(res.data.detail || "Booking submitted!");
     } else {
-      showToast(res.data.detail || "Please check booking dates and time fields.");
+      showToast(formatApiError(res.data, "Please check booking dates and time fields."));
     }
   };
 
@@ -352,7 +352,7 @@ export function PortfolioExperience({
       setContactForm({ sender_name: "", sender_email: "", sender_phone: "", subject: "", message: "" });
       showToast(res.data.detail || "Message sent!");
     } else {
-      showToast(res.data.detail || "Failed to send message. Please check fields.");
+      showToast(formatApiError(res.data, "Failed to send message. Please check fields."));
     }
   };
 
@@ -1033,6 +1033,35 @@ export function PortfolioExperience({
                       <p className="mt-1 line-clamp-3 flex-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
                         {proj.description}
                       </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2 sm:hidden">
+                        {proj.live_link && (
+                          <a
+                            href={proj.live_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-white"
+                          >
+                            <ExternalLink className="h-3 w-3" /> Live
+                          </a>
+                        )}
+                        {proj.repo_link && (
+                          <a
+                            href={proj.repo_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white"
+                          >
+                            <GitHubMark className="h-3 w-3" /> Code
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveGallery(proj)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-pink-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                        >
+                          <Sparkles className="h-3 w-3" /> Gallery
+                        </button>
+                      </div>
                       <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/15 pt-2.5">
                         {proj.technologies.map((t) => (
                           <span

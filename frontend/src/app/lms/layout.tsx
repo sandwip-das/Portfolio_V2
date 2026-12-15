@@ -8,9 +8,13 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await fetchLMSBootstrap();
+  const title = resolveLMSTitle(data?.site_settings.lms_title);
+  const description = data?.site_settings.hero_subtitle || "Python, AI, and Physics Learning Portal";
   return {
-    title: resolveLMSTitle(data?.site_settings.lms_title),
-    description: data?.site_settings.hero_subtitle || "Python, AI, and Physics Learning Portal",
+    title,
+    description,
+    openGraph: { title, description, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

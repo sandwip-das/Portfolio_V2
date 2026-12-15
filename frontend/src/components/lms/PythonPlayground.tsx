@@ -103,8 +103,8 @@ export function PythonPlayground({
     );
     if (!res.ok) {
       if (res.status === 401) dispatch(setAuthModalOpen(true));
-      setStdout("");
-      setPlots([]);
+      setStdout(res.data.stdout || "");
+      setPlots(res.data.plots || []);
       setStderr(res.data.detail || res.data.stderr || `Execution failed (${res.status}).`);
       setMobilePane("output");
       return;

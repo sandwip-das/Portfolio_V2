@@ -23,7 +23,7 @@ import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/componen
 import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { resolveLMSTitle } from "@/lib/branding";
-import { apiRequest } from "@/lib/clientApi";
+import { apiRequest, formatApiError } from "@/lib/clientApi";
 import type { CourseSummary, LMSSiteSettings, ReviewItem } from "@/lib/types";
 import { setAuthModalOpen, setCounts, useAppDispatch, useAppSelector } from "@/store/store";
 
@@ -180,7 +180,7 @@ export function LMSCatalogClient({
       setReviewForm((prev) => ({ ...prev, comment: "" }));
       showToast(res.data.detail || "Review submitted for verification! Thank you for sharing.");
     } else {
-      showToast(res.data.detail || "Unable to submit review right now.", true);
+      showToast(formatApiError(res.data, "Unable to submit review right now."), true);
     }
   };
 

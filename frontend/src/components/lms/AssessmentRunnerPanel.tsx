@@ -153,9 +153,8 @@ export function AssessmentRunnerPanel({
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!loaded) return;
+  const submitAssessment = async () => {
+    if (!loaded || submitting) return;
     setErrorMsg("");
     setSubmitting(true);
     const answers = loaded.questions.map((q) => {
@@ -183,6 +182,17 @@ export function AssessmentRunnerPanel({
     } else {
       setErrorMsg(res.data.detail || "Failed to submit assessment.");
     }
+  };
+
+  useEffect(() => {
+    if (remainingSecs === 0 && loaded?.expires_at && !result && !submitting) {
+      void submitAssessment();
+    }
+  }, [remainingSecs]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitAssessment();
   };
 
   if (isLocked) {

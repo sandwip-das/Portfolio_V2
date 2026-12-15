@@ -134,6 +134,23 @@ export async function apiRequest<T>(
   return { ok: res.ok, status: res.status, data: json };
 }
 
+export function formatApiError(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const obj = data as Record<string, unknown>;
+  if (typeof obj.detail === "string" && obj.detail) return obj.detail;
+  const source = (obj.errors && typeof obj.errors === "object" ? obj.errors : obj) as Record<string, unknown>;
+  if (Array.isArray(source) && source.length > 0) return String(source[0]);
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(source)) {
+    if (Array.isArray(v) && v.length > 0) {
+      parts.push(`${k.replace(/_/g, " ")}: ${String(v[0])}`);
+    } else if (typeof v === "string" && v) {
+      parts.push(v);
+    }
+  }
+  return parts.length ? parts.join(" • ") : fallback;
+}
+
 export async function safeServerGet<T>(path: string, cookieHeader?: string): Promise<T | null> {
   try {
     const res = await fetch(`${getServerApiBaseUrl()}${path}`, {

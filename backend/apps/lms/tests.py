@@ -16,6 +16,7 @@ from .models import (
     CodeRedemption,
     Course,
     CourseCategory,
+    Enrollment,
     Exercise,
     LMSSiteSettings,
     Lesson,
@@ -364,3 +365,50 @@ class LMSWorkflowSecurityAndCommerceTests(TestCase):
 
         quiz_anon = anon.get(f'/api/v1/lms/assessments/{self.quiz.pk}/')
         self.assertEqual(quiz_anon.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_retake_excludes_previously_answered_questions_when_same_pool_tier(self):
+        Enrollment.objects.update_or_create(
+            user=self.learner,
+            course=self.course,
+            defaults={'access_tier': Enrollment.AccessTier.PAID, 'status': Enrollment.Status.ACTIVE},
+        )
+        login_resp = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': self.learner.email, 'password': 'StrongPassword123!', 'portal': 'lms'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+
+        assm = Assessment.objects.create(
+            course=self.course,
+            title='Default Pool Tier Retake Check',
+            assessment_type=Assessment.AssessmentType.MODULE_EXAM,
+            access_level='paid',
+            total_marks=Decimal('10.00'),
+            pass_percentage=Decimal('50.00'),
+            max_attempts=2,
+            questions_per_attempt=1,
+            requires_manual_review=True,
+        )
+        q1 = AssessmentQuestion.objects.create(
+            assessment=assm, question_text='Q1 same tier', question_format='written', pool_tier=1, marks=Decimal('10.00')
+        )
+        q2 = AssessmentQuestion.objects.create(
+            assessment=assm, question_text='Q2 same tier', question_format='written', pool_tier=1, marks=Decimal('10.00')
+        )
+
+        a1_resp = self.client.get(f'/api/v1/lms/assessments/{assm.pk}/')
+        self.assertEqual(a1_resp.status_code, status.HTTP_200_OK)
+        first_qid = a1_resp.json()['questions'][0]['id']
+        self.assertIn(first_qid, (q1.pk, q2.pk))
+        submit_resp = self.client.post(
+            f'/api/v1/lms/assessments/{assm.pk}/submit/',
+            {'answers': [{'question_id': first_qid, 'written_response': 'First answer'}]},
+            format='json',
+        )
+        self.assertEqual(submit_resp.status_code, status.HTTP_201_CREATED)
+
+        a2_resp = self.client.get(f'/api/v1/lms/assessments/{assm.pk}/')
+        self.assertEqual(a2_resp.status_code, status.HTTP_200_OK)
+        second_qid = a2_resp.json()['questions'][0]['id']
+        self.assertNotEqual(second_qid, first_qid)

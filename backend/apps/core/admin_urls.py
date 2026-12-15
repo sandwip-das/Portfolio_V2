@@ -21,11 +21,13 @@ from .admin_api import (
     AdminSetUserPasswordView,
     AdminSkillBatchAddView,
     SuperuserAdminLoginView,
+    SuperuserAdminLogoutView,
     SuperuserSessionVerifyView,
 )
 
 urlpatterns = [
     path('auth/login/', SuperuserAdminLoginView.as_view(), name='custom-admin-login'),
+    path('auth/logout/', SuperuserAdminLogoutView.as_view(), name='custom-admin-logout'),
     path('auth/verify/', SuperuserSessionVerifyView.as_view(), name='custom-admin-verify'),
     path('schema/', AdminSchemaIndexView.as_view(), name='custom-admin-schema'),
     path('notifications/', AdminNotificationBellView.as_view(), name='custom-admin-notifications'),

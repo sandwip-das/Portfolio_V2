@@ -9,9 +9,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const data = await fetchBlogBootstrap();
   const title = resolveBlogTitle(data?.site_settings.blog_title);
+  const description = data?.site_settings.seo_meta_description || data?.site_settings.hero_subtitle || "My Blog";
   return {
     title,
-    description: data?.site_settings.seo_meta_description || data?.site_settings.hero_subtitle || "My Blog",
+    description,
+    openGraph: { title, description, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

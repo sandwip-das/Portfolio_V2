@@ -32,6 +32,10 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://portfolio_user:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-portfolio_v2}}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -56,6 +60,10 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://portfolio_user:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-portfolio_v2}}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
     volumes:
       - media_data:/app/media
     depends_on:
@@ -65,6 +73,12 @@ services:
         condition: service_healthy
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     command: celery -A config worker --loglevel=info --concurrency=2
 
 volumes:

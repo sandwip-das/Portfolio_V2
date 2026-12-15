@@ -265,7 +265,7 @@ export function LMSHeader({
 
             {/* Courses Card Dropdown */}
             {activeMenu === "courses" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid w-[310px] gap-2.5 rounded-2xl p-4 shadow-2xl sm:w-[580px] sm:grid-cols-2">
+              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
                     Open Curriculum (Free Topics Available)
@@ -298,7 +298,7 @@ export function LMSHeader({
 
             {/* Paid Courses Card Dropdown */}
             {activeMenu === "paid" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid w-[310px] gap-2.5 rounded-2xl p-4 shadow-2xl sm:w-[620px] sm:grid-cols-2">
+              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[620px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-orange)]">
                     <Sparkles className="h-3.5 w-3.5" /> Paid Courses &amp; Full Assessments
@@ -356,7 +356,7 @@ export function LMSHeader({
 
             {/* Certificates Card Dropdown */}
             {activeMenu === "certificates" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid w-[310px] gap-2.5 rounded-2xl p-4 shadow-2xl sm:w-[580px] sm:grid-cols-2">
+              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
                     <Award className="h-3.5 w-3.5" /> Official Certification Programs
@@ -482,6 +482,24 @@ export function LMSHeader({
 
         {mobileMenuOpen && (
           <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-[32px] py-3 lg:hidden">
+            <form
+              onSubmit={(e) => {
+                setMobileMenuOpen(false);
+                handleSearchSubmit(e);
+              }}
+              className="relative md:hidden"
+            >
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                value={onSearchChange ? searchValue : localSearch}
+                onChange={(e) => {
+                  setLocalSearch(e.target.value);
+                  if (onSearchChange) onSearchChange(e.target.value);
+                }}
+                placeholder={resolvedSettings?.search_placeholder || "Search courses..."}
+                className="glossy-field h-9 w-full rounded-lg pl-9 pr-3 text-sm"
+              />
+            </form>
             <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
               <button
                 type="button"
@@ -517,6 +535,24 @@ export function LMSHeader({
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
             </div>
+            {lmsUser && (
+              <div className="grid grid-cols-2 gap-2 text-xs font-semibold sm:hidden">
+                <Link
+                  href="/lms/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] py-2"
+                >
+                  <Heart className="h-3.5 w-3.5 text-pink-500" /> Wishlist ({wishlistCount})
+                </Link>
+                <Link
+                  href="/lms/cart"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] py-2"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-orange-500" /> Cart ({cartCount})
+                </Link>
+              </div>
+            )}
           </div>
         )}
 

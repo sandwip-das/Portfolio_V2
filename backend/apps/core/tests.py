@@ -605,3 +605,40 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(lms_prog.status_code, status.HTTP_403_FORBIDDEN)
         lms_cart = self.client.get('/api/v1/lms/cart/')
         self.assertEqual(lms_cart.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_crm_logout_permissions_and_accesscode_creation(self):
+        admin_client = APIClient()
+        login_resp = admin_client.post(
+            f'{self.admin_prefix}auth/login/',
+            {'identifier': self.superuser.email, 'password': 'StrongPassword123!'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+
+        # User permissions M2M autocomplete resolves cleanly
+        perms_resp = admin_client.get(f'{self.admin_prefix}fk-options/auth/permission/?q=add')
+        self.assertEqual(perms_resp.status_code, status.HTTP_200_OK)
+        self.assertGreater(len(perms_resp.json()['results']), 0)
+
+        # Generic Add AccessCode rejects empty raw_code_input cleanly and hashes valid raw_code_input
+        bad_code = admin_client.post(
+            f'{self.admin_prefix}models/lms/accesscode/',
+            {'applies_to_all_paid': True, 'is_active': True, 'max_uses': 1},
+            format='json',
+        )
+        self.assertEqual(bad_code.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('raw_code_input', bad_code.json().get('errors', {}))
+
+        ok_code = admin_client.post(
+            f'{self.admin_prefix}models/lms/accesscode/',
+            {'raw_code_input': 'CRM-DIRECT-UNLOCK-2026', 'applies_to_all_paid': True, 'is_active': True, 'max_uses': 2},
+            format='json',
+        )
+        self.assertEqual(ok_code.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(ok_code.json().get('code_hint'))
+
+        # Admin CRM logout clears JWT cookies
+        logout_resp = admin_client.post(f'{self.admin_prefix}auth/logout/')
+        self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
+        verify_after = admin_client.get(f'{self.admin_prefix}auth/verify/')
+        self.assertEqual(verify_after.status_code, status.HTTP_401_UNAUTHORIZED)
