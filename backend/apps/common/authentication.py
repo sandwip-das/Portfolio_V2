@@ -89,10 +89,15 @@ def _cookie_kwargs() -> dict:
     }
 
 
-def set_jwt_cookies(response, user) -> dict[str, str]:
+def set_jwt_cookies(response, user, portal_scope: str | None = None) -> dict[str, str]:
     """Generate a refresh/access pair and attach them as HttpOnly cookies."""
     refresh = RefreshToken.for_user(user)
-    access_token = str(refresh.access_token)
+    if portal_scope:
+        refresh['portal_scope'] = portal_scope
+    access = refresh.access_token
+    if portal_scope:
+        access['portal_scope'] = portal_scope
+    access_token = str(access)
     refresh_token = str(refresh)
 
     common = _cookie_kwargs()

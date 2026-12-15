@@ -24,6 +24,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.common.authentication import _enforce_csrf, clear_jwt_cookies, set_jwt_cookies
 from apps.common.email_utils import dispatch_email
+from apps.common.permissions import IsFullAccountUser, is_blog_only_token
 from apps.common.throttles import AuthRateThrottle, OTPRateThrottle
 from apps.common.validators import validate_image_file
 
@@ -76,7 +77,6 @@ class BlogReaderAuthView(APIView):
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data['name']
         email = serializer.validated_data['email']
-        password = serializer.validated_data.get('password', '')
 
         from django.utils.text import slugify
 
@@ -84,23 +84,24 @@ class BlogReaderAuthView(APIView):
         if user:
             if not user.is_active:
                 return Response({'detail': 'Account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
-            if user.is_superuser or user.is_staff or user.has_lms_access or user.has_usable_password():
-                if not password or not user.check_password(password):
-                    return Response(
-                        {
-                            'detail': 'This email belongs to a protected account. Please enter your password.',
-                            'password_required': True,
-                        },
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-                if not user.has_blog_access:
-                    user.has_blog_access = True
-                    user.save(update_fields=['has_blog_access'])
-            else:
-                # Passwordless Blog-only reader returning
+            # Only update display name for pure passwordless blog reader accounts;
+            # never mutate protected/LMS accounts on passwordless blog sign-in.
+            is_pure_blog_reader = (
+                not user.is_superuser
+                and not user.is_staff
+                and not user.has_lms_access
+                and not user.has_usable_password()
+            )
+            if is_pure_blog_reader:
+                updated_fields = []
                 if name and name != user.first_name:
                     user.first_name = name[:150]
-                    user.save(update_fields=['first_name'])
+                    updated_fields.append('first_name')
+                if not user.has_blog_access:
+                    user.has_blog_access = True
+                    updated_fields.append('has_blog_access')
+                if updated_fields:
+                    user.save(update_fields=updated_fields)
         else:
             base_username = slugify(name).replace('-', '_')[:30] or email.split('@')[0][:30]
             username = base_username
@@ -129,11 +130,11 @@ class BlogReaderAuthView(APIView):
         response = Response(
             {
                 'detail': 'Signed in to My Blog.',
-                'user': PublicUserSerializer(user).data,
+                'user': PublicUserSerializer(user, context={'blog_only': True}).data,
             },
             status=status.HTTP_200_OK,
         )
-        set_jwt_cookies(response, user)
+        set_jwt_cookies(response, user, portal_scope='blog_only')
         get_token(request)
         return response
 
@@ -339,6 +340,7 @@ class RefreshTokenView(APIView):
         try:
             old_refresh = RefreshToken(raw_refresh)
             user_id = old_refresh.get('user_id')
+            portal_scope = old_refresh.get('portal_scope')
             user = User.objects.filter(pk=user_id, is_active=True).first()
             if not user:
                 return Response({'detail': 'User no longer active.'}, status=status.HTTP_401_UNAUTHORIZED)
@@ -349,7 +351,7 @@ class RefreshTokenView(APIView):
             return response
 
         response = Response({'detail': 'Session refreshed.'}, status=status.HTTP_200_OK)
-        set_jwt_cookies(response, user)
+        set_jwt_cookies(response, user, portal_scope=portal_scope if isinstance(portal_scope, str) else None)
         return response
 
 
@@ -556,9 +558,19 @@ class CurrentUserProfileView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    def get_permissions(self):
+        if self.request.method != 'GET':
+            return [IsFullAccountUser()]
+        return [IsAuthenticated()]
+
     def get(self, request):
-        UserProfile.objects.get_or_create(user=request.user)
-        return Response(PublicUserSerializer(request.user).data, status=status.HTTP_200_OK)
+        blog_only = is_blog_only_token(request)
+        if not blog_only:
+            UserProfile.objects.get_or_create(user=request.user)
+        return Response(
+            PublicUserSerializer(request.user, context={'blog_only': blog_only}).data,
+            status=status.HTTP_200_OK,
+        )
 
     def patch(self, request):
         profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -601,7 +613,7 @@ class CurrentUserProfileView(APIView):
 class ChangePasswordView(APIView):
     """Allows an authenticated user to change their own password."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFullAccountUser]
 
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={'request': request})

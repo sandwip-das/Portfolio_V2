@@ -68,8 +68,6 @@ export function AuthGateModal() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [blogReaderName, setBlogReaderName] = useState("");
   const [blogReaderEmail, setBlogReaderEmail] = useState("");
-  const [blogPasswordRequired, setBlogPasswordRequired] = useState(false);
-  const [blogReaderPassword, setBlogReaderPassword] = useState("");
 
   const [identifier, setIdentifier] = useState("");
   const [username, setUsername] = useState("");
@@ -88,8 +86,6 @@ export function AuthGateModal() {
   const close = useCallback(() => {
     setErrorMsg("");
     setStatusMsg("");
-    setBlogPasswordRequired(false);
-    setBlogReaderPassword("");
     setShowPassword(false);
     dispatch(setAuthModalOpen(false));
   }, [dispatch]);
@@ -230,14 +226,13 @@ export function AuthGateModal() {
     e.preventDefault();
     setBusy(true);
     setErrorMsg("");
-    const res = await apiRequest<{ user?: UserDTO; detail?: string; password_required?: boolean }>(
+    const res = await apiRequest<{ user?: UserDTO; detail?: string }>(
       "/api/v1/auth/blog-reader/",
       {
         method: "POST",
         body: JSON.stringify({
           name: blogReaderName,
           email: blogReaderEmail,
-          ...(blogPasswordRequired ? { password: blogReaderPassword } : {}),
         }),
       }
     );
@@ -245,9 +240,6 @@ export function AuthGateModal() {
     if (res.ok && res.data.user) {
       dispatch(setUser(res.data.user));
       close();
-    } else if (res.data?.password_required) {
-      setBlogPasswordRequired(true);
-      setErrorMsg(res.data.detail || "Please enter your password to continue with this email.");
     } else {
       setErrorMsg(extractAuthError(res.data, "Unable to sign in to My Blog."));
     }
@@ -385,7 +377,7 @@ export function AuthGateModal() {
             <div className="space-y-1 text-center">
               <h2 className="text-xl font-bold text-[var(--text-heading)]">Continue Reading</h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Enter your name and email address to unlock full articles, bookmarks, and comments on My Blog.
+                Enter your username and email address to read full articles, like, bookmark, and comment on My Blog — no password needed.
               </p>
             </div>
 
@@ -402,10 +394,10 @@ export function AuthGateModal() {
 
             <form onSubmit={handleBlogReaderSubmit} className="space-y-2.5">
               <GlossyInput
-                label="Name or Username"
+                label="Username"
                 value={blogReaderName}
                 onChange={(e) => setBlogReaderName(e.target.value)}
-                placeholder="Enter your name or username"
+                placeholder="Enter your username"
                 required
               />
               <GlossyInput
@@ -416,16 +408,6 @@ export function AuthGateModal() {
                 placeholder="you@example.com"
                 required
               />
-              {blogPasswordRequired && (
-                <GlossyInput
-                  label="Account Password"
-                  type="password"
-                  value={blogReaderPassword}
-                  onChange={(e) => setBlogReaderPassword(e.target.value)}
-                  placeholder="Enter your account password"
-                  required
-                />
-              )}
               <GlossyButton type="submit" disabled={busy} className="mt-1 w-full">
                 {busy ? "Continuing..." : "Continue to My Blog"}
               </GlossyButton>

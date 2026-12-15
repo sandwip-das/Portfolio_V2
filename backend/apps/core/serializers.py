@@ -74,18 +74,25 @@ class PublicUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'username', 'email', 'has_blog_access', 'has_lms_access', 'date_joined']
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if self.context.get('blog_only'):
+            data['has_blog_access'] = True
+            data['has_lms_access'] = False
+            data['profile'] = None
+        return data
+
 
 class BlogReaderAuthSerializer(serializers.Serializer):
-    """Lightweight reader identity for My Blog: requires only display name/username and email."""
+    """Lightweight reader identity for My Blog: requires only username and email."""
 
     name = serializers.CharField(max_length=150)
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True, required=False, allow_blank=True, default='')
 
     def validate_name(self, value):
         cleaned = sanitize_plain_text(value)
         if not cleaned:
-            raise serializers.ValidationError('Please enter your name or username.')
+            raise serializers.ValidationError('Please enter your username.')
         return cleaned
 
     def validate_email(self, value):

@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.email_utils import dispatch_email, get_owner_notification_email
+from apps.common.permissions import IsFullAccountUser
 from apps.common.throttles import PublicFormRateThrottle
 
 from .models import (
@@ -259,7 +260,7 @@ class VisitorTrackView(APIView):
 class MyPortfolioActivityView(APIView):
     """IDOR-safe endpoint returning only request.user's submitted bookings and reviews."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsFullAccountUser]
 
     def get(self, request):
         bookings = (

@@ -580,16 +580,49 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(me_resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_blog_reader_auth_isolated_from_lms_and_blocks_privileged_impersonation(self):
-        # Superuser cannot be logged into passwordless via blog-reader endpoint
-        takeover = self.client.post(
+        # Even when entering an existing admin or LMS email, Blog reader login NEVER asks for a password
+        # and instead issues an isolated passwordless blog-only JWT session.
+        admin_email_reader = self.client.post(
             '/api/v1/auth/blog-reader/',
-            {'name': 'Attacker', 'email': self.superuser.email},
+            {'name': 'Reader Testing Admin Email', 'email': self.superuser.email},
             format='json',
         )
-        self.assertEqual(takeover.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertTrue(takeover.json().get('password_required'))
+        self.assertEqual(admin_email_reader.status_code, status.HTTP_200_OK)
+        admin_blog_dto = admin_email_reader.json()['user']
+        self.assertTrue(admin_blog_dto['has_blog_access'])
+        self.assertFalse(admin_blog_dto['has_lms_access'])
+        self.assertIsNone(admin_blog_dto['profile'])
 
-        # Lightweight Name + Email reader signup works for My Blog without granting LMS access
+        # Protected Superuser / CRM, LMS, and Account endpoints MUST reject the passwordless blog-only JWT
+        self.assertEqual(
+            self.client.get(f'{self.admin_prefix}auth/verify/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.get('/api/v1/lms/my-progress/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.patch('/api/v1/auth/me/', {'first_name': 'Hacked'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.post(
+                '/api/v1/auth/change-password/',
+                {'old_password': 'StrongPassword123!', 'new_password': 'AnotherPassword123!'},
+                format='json',
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        # /auth/me/ GET keeps blog_only isolation intact across reloads without mutating superuser record
+        me_resp = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(me_resp.status_code, status.HTTP_200_OK)
+        self.assertFalse(me_resp.json()['has_lms_access'])
+        self.superuser.refresh_from_db()
+        self.assertNotEqual(self.superuser.first_name, 'Reader Testing Admin Email')
+
+        # Lightweight Username + Email reader signup works for My Blog without granting LMS access
+        self.client.cookies.clear()
         blog_auth = self.client.post(
             '/api/v1/auth/blog-reader/',
             {'name': 'Casual Reader', 'email': 'casual@reader.test'},
