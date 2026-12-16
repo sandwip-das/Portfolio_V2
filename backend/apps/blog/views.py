@@ -136,7 +136,7 @@ class BlogPostDetailView(APIView):
         post = (
             BlogPost.objects.filter(slug=slug, status=BlogPost.Status.PUBLISHED)
             .select_related('category', 'author')
-            .prefetch_related('tags', 'positioned_images', 'reactions', 'comments')
+            .prefetch_related('tags', 'positioned_images', 'references', 'reactions', 'comments')
             .first()
         )
         if not post:

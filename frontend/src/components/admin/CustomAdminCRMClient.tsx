@@ -9,7 +9,6 @@ import {
   ClipboardCheck,
   Download,
   ExternalLink,
-  Eye,
   GraduationCap,
   History,
   KeyRound,
@@ -22,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminGradingQueue } from "@/components/admin/AdminGradingQueue";
+import { BlogPostStudio } from "@/components/admin/BlogPostStudio";
 import {
   GlassCard,
   GlossyButton,
@@ -30,7 +30,6 @@ import {
   GlossyTextarea,
 } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
-import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ensureCsrfToken, formatApiError } from "@/lib/clientApi";
 
@@ -176,7 +175,8 @@ export function CustomAdminCRMClient({
   const [fkOptions, setFkOptions] = useState<Record<string, Array<{ id: number; label: string }>>>({});
   const [m2mSearch, setM2mSearch] = useState<Record<string, string>>({});
   const [inlinesState, setInlinesState] = useState<Record<string, Array<Record<string, unknown>>>>({});
-  const [editorTab, setEditorTab] = useState<"form" | "history" | "preview">("form");
+  const [editorTab, setEditorTab] = useState<"form" | "history">("form");
+  const [savingRecord, setSavingRecord] = useState(false);
   const [newUserPassword, setNewUserPassword] = useState("");
 
   const [cascadePreview, setCascadePreview] = useState<Array<{ verbose_name: string; label: string }> | null>(null);
@@ -529,9 +529,34 @@ export function CustomAdminCRMClient({
     }
   };
 
-  const handleSaveRecord = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedModel || !editingRecord) return;
+  const quickCreateBlogOption = async (
+    target: "blog/blogcategory" | "blog/blogtag",
+    name: string
+  ): Promise<{ id: number; label: string } | null> => {
+    const body =
+      target === "blog/blogcategory"
+        ? { name, badge_color: "#f97316", is_active: true }
+        : { name };
+    const res = await adminFetch<Record<string, unknown>>(`/models/${target}/`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    if (res.ok && res.data?.id) {
+      const opt = { id: Number(res.data.id), label: String(res.data.__str__ || res.data.name || name) };
+      setFkOptions((prev) => ({
+        ...prev,
+        [target]: [...(prev[target] || []), opt],
+      }));
+      notify(`Created ${opt.label}.`);
+      return opt;
+    }
+    notify(formatApiError(res.data, "Unable to create option."));
+    return null;
+  };
+
+  const saveRecordPayload = async (statusOverride?: "draft" | "published") => {
+    if (!selectedModel || !editingRecord || savingRecord) return;
+    setSavingRecord(true);
     const isEdit = Boolean(editingRecord.id);
     const subpath = isEdit
       ? `/models/${selectedModel.app_label}/${selectedModel.model_name}/${editingRecord.id}/`
@@ -551,10 +576,17 @@ export function CustomAdminCRMClient({
         }
       }
     }
+    if (statusOverride) {
+      payload.status = statusOverride;
+    }
 
     const cleanedInlines: Record<string, Array<Record<string, unknown>>> = {};
     for (const [mname, inlineRows] of Object.entries(inlinesState)) {
-      cleanedInlines[mname] = inlineRows.map((row) => {
+      const filteredRows =
+        mname === "blogpostreference"
+          ? inlineRows.filter((r) => Boolean(r.id) || String(r.title || "").trim().length > 0)
+          : inlineRows;
+      cleanedInlines[mname] = filteredRows.map((row) => {
         const cleaned: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(row)) {
           cleaned[k] = typeof v === "object" && v !== null && "id" in v ? (v as { id: number }).id : v;
@@ -586,6 +618,7 @@ export function CustomAdminCRMClient({
       method: isEdit ? "PATCH" : "POST",
       body: requestBody,
     });
+    setSavingRecord(false);
     if (res.ok) {
       setEditingRecord(null);
       setPendingFiles({});
@@ -595,6 +628,11 @@ export function CustomAdminCRMClient({
     } else {
       notify(formatApiError(res.data, "Validation error while saving."));
     }
+  };
+
+  const handleSaveRecord = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveRecordPayload();
   };
 
   const handleSetUserPassword = async () => {
@@ -1688,46 +1726,47 @@ export function CustomAdminCRMClient({
         </main>
       </div>
 
-      {/* Add / Change Form Modal with Nested Inlines, History & Blog Preview */}
+      {/* Add / Change Form Modal (Dedicated Blog Post Studio + Generic Inline Editor) */}
       <BottomSheetModal
         open={Boolean(editingRecord)}
         onClose={() => setEditingRecord(null)}
-        title={editingRecord?.id ? `Edit ${selectedModel?.verbose_name}` : `Add ${selectedModel?.verbose_name}`}
-        maxWidth="max-w-3xl"
+        title={
+          selectedModel?.model_name === "blogpost"
+            ? editingRecord?.id
+              ? "Blog Post Studio — Edit Post"
+              : "Blog Post Studio — Write New Post"
+            : editingRecord?.id
+            ? `Edit ${selectedModel?.verbose_name}`
+            : `Add ${selectedModel?.verbose_name}`
+        }
+        maxWidth={selectedModel?.model_name === "blogpost" ? "max-w-6xl" : "max-w-3xl"}
       >
         {selectedModel && editingRecord && (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setEditorTab("form")}
-                className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"}`}
-              >
-                Fields & Inlines ({selectedModel.inlines?.length ?? 0})
-              </button>
-              {Boolean(editingRecord.id) && (
+            {(Boolean(editingRecord.id) || selectedModel.model_name !== "blogpost") && (
+              <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2 text-xs font-semibold">
                 <button
                   type="button"
-                  onClick={() => setEditorTab("history")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
-                    editorTab === "history" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                  }`}
+                  onClick={() => setEditorTab("form")}
+                  className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"}`}
                 >
-                  <History className="h-3.5 w-3.5" /> History
+                  {selectedModel.model_name === "blogpost"
+                    ? "Blog Studio"
+                    : `Fields & Inlines (${selectedModel.inlines?.length ?? 0})`}
                 </button>
-              )}
-              {selectedModel.model_name === "blogpost" && (
-                <button
-                  type="button"
-                  onClick={() => setEditorTab("preview")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
-                    editorTab === "preview" ? "bg-pink-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                  }`}
-                >
-                  <Eye className="h-3.5 w-3.5" /> Paragraph & Image Preview
-                </button>
-              )}
-            </div>
+                {Boolean(editingRecord.id) && (
+                  <button
+                    type="button"
+                    onClick={() => setEditorTab("history")}
+                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
+                      editorTab === "history" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    }`}
+                  >
+                    <History className="h-3.5 w-3.5" /> History
+                  </button>
+                )}
+              </div>
+            )}
 
             {editorTab === "history" ? (
               <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
@@ -1745,30 +1784,31 @@ export function CustomAdminCRMClient({
                   )
                 )}
               </div>
-            ) : editorTab === "preview" ? (
-              <div className="max-h-80 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
-                <RichMediaRenderer
-                  html={String(formValues.content || "")}
-                  images={(inlinesState.blogpostimage || [])
-                    .filter((img) => !img._delete && (typeof img.image === "string" || img.id))
-                    .map((img, i) => ({
-                      id: Number(img.id || i + 1),
-                      image: typeof img.image === "string" ? img.image : "",
-                      caption: String(img.caption || ""),
-                      alt_text: String(img.alt_text || ""),
-                      insert_after_paragraph: Number(img.insert_after_paragraph || 1),
-                      position_alignment: String(img.position_alignment || "center") as
-                        | "full_width"
-                        | "center"
-                        | "left_float"
-                        | "right_float"
-                        | "grid_2col"
-                        | "grid_4col"
-                        | "carousel",
-                      display_size: String(img.display_size || "medium") as "small" | "medium" | "large" | "full",
-                    }))}
-                />
-              </div>
+            ) : selectedModel.model_name === "blogpost" ? (
+              <BlogPostStudio
+                editingRecord={editingRecord}
+                formValues={formValues}
+                setFormValues={setFormValues}
+                inlinesState={inlinesState}
+                setInlinesState={setInlinesState}
+                pendingFiles={pendingFiles}
+                setPendingFiles={setPendingFiles}
+                pendingInlineFiles={pendingInlineFiles}
+                setPendingInlineFiles={setPendingInlineFiles}
+                categoryOptions={fkOptions["blog/blogcategory"] || []}
+                tagOptions={fkOptions["blog/blogtag"] || []}
+                authorOptions={fkOptions["core/user"] || []}
+                onQuickCreateCategory={(name) => quickCreateBlogOption("blog/blogcategory", name)}
+                onQuickCreateTag={(name) => quickCreateBlogOption("blog/blogtag", name)}
+                onSubmitPost={(statusOverride) => saveRecordPayload(statusOverride)}
+                onCancel={() => setEditingRecord(null)}
+                onDelete={
+                  editingRecord.id
+                    ? () => void handleBulkDeletePreview([Number(editingRecord.id)])
+                    : undefined
+                }
+                saving={savingRecord}
+              />
             ) : (
               <form onSubmit={handleSaveRecord} className="space-y-2.5">
                 {selectedModel.fields.map((field) => {

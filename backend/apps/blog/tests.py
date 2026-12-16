@@ -3,7 +3,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from .models import BlogCategory, BlogComment, BlogPost, BlogSiteSettings
+from .models import BlogCategory, BlogComment, BlogPost, BlogPostReference, BlogSiteSettings, BlogTag
 
 User = get_user_model()
 
@@ -134,3 +134,58 @@ class BlogAPISecurityAndSSRTests(TestCase):
         self.assertGreaterEqual(kpi['total_blog_views'], 1)
         self.assertEqual(kpi['published_blog_posts'], 2)
         self.assertEqual(kpi['total_blog_comments'], 3)
+
+    def test_blog_studio_defaults_tags_and_references_footer(self):
+        from django.conf import settings as dj_settings
+
+        tag = BlogTag.objects.create(name='Quantum Mechanics')
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.author)
+
+        create_resp = admin_client.post(
+            f'/{dj_settings.CUSTOM_ADMIN_API_PREFIX}models/blog/blogpost/',
+            {
+                'category': self.cat.pk,
+                'title': 'Streamlined Blog With References',
+                'content': '<p>Opening physics notes from laboratory experiments.</p><p>Second paragraph explanation.</p>',
+                'tags': [tag.pk],
+                'acknowledgement_note': 'Adapted from lecture notes with permission.',
+                'status': 'published',
+                '_inlines': {
+                    'blogpostreference': [
+                        {
+                            'reference_type': 'source',
+                            'title': 'Griffiths Quantum Mechanics',
+                            'url': 'https://example.com/griffiths',
+                            'note': 'Chapter 2',
+                            'display_order': 1,
+                        },
+                        {
+                            'reference_type': 'copyright',
+                            'title': 'Creative Commons CC BY 4.0',
+                            'url': '',
+                            'note': 'Diagram attribution',
+                            'display_order': 2,
+                        },
+                    ],
+                },
+            },
+            format='json',
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
+        created = create_resp.json()
+        self.assertEqual(created['author']['id'], self.author.pk)
+        self.assertTrue(created['excerpt'].startswith('Opening physics notes'))
+        self.assertEqual(len(created['tags']), 1)
+        self.assertEqual(len(created['_inlines']['blogpostreference']), 2)
+
+        # Authenticated reader sees references & acknowledgement_note
+        self.client.force_authenticate(user=self.reader)
+        detail = self.client.get(f'/api/v1/blog/posts/{created["slug"]}/')
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        body = detail.json()
+        self.assertEqual(body['acknowledgement_note'], 'Adapted from lecture notes with permission.')
+        self.assertEqual(len(body['references']), 2)
+        self.assertEqual(body['references'][0]['reference_type'], 'source')
+        self.assertEqual(body['references'][0]['url'], 'https://example.com/griffiths')
+        self.assertEqual(BlogPostReference.objects.filter(post_id=created['id']).count(), 2)

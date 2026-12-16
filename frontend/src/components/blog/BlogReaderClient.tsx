@@ -20,10 +20,11 @@ import {
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
+import { BlogReferencesSection } from "@/components/blog/BlogReferencesSection";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle, resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
-import type { BlogPostSummary, BlogSiteSettings, PositionedImageDTO } from "@/lib/types";
+import type { BlogPostSummary, BlogReferenceItem, BlogSiteSettings, PositionedImageDTO } from "@/lib/types";
 import { setAuthModalOpen, setUser, useAppDispatch, useAppSelector } from "@/store/store";
 
 export interface BlogCommentItem {
@@ -62,7 +63,9 @@ export interface BlogArticlePayload {
   target_lines_per_paragraph?: number;
   show_table_of_contents?: boolean;
   enable_drop_cap?: boolean;
+  acknowledgement_note?: string;
   positioned_images?: PositionedImageDTO[];
+  references?: BlogReferenceItem[];
   like_count: number;
   dislike_count?: number;
   user_reaction?: "like" | "dislike" | null;
@@ -617,6 +620,11 @@ export function BlogReaderClient({
                 enableDropCap={article.enable_drop_cap}
                 lineHeightClass={lineHeightClass}
                 paragraphSpacing={article.paragraph_spacing || "1.25rem"}
+              />
+
+              <BlogReferencesSection
+                acknowledgementNote={article.acknowledgement_note}
+                references={article.references}
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-4 print:hidden">

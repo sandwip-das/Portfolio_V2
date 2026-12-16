@@ -272,6 +272,10 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
     if hasattr(instance, 'updated_by'):
         instance.updated_by = user
 
+    if model._meta.app_label == 'blog' and model._meta.model_name == 'blogpost':
+        if is_create and not getattr(instance, 'author_id', None):
+            instance.author = user
+
     if model._meta.app_label == 'lms' and model._meta.model_name == 'accesscode':
         from apps.lms.models import hash_access_code
 
@@ -290,6 +294,22 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
         if m2m.name in data and hasattr(m2m.remote_field, 'through') and m2m.remote_field.through._meta.auto_created:
             ids = data.get(m2m.name) or []
             getattr(instance, m2m.name).set(ids)
+        elif (
+            m2m.name == 'tags'
+            and m2m.name in data
+            and model._meta.app_label == 'blog'
+            and model._meta.model_name == 'blogpost'
+        ):
+            from apps.blog.models import BlogPostTag
+
+            ids = [int(i) for i in (data.get('tags') or []) if str(i).isdigit()]
+            BlogPostTag.objects.filter(post=instance).exclude(tag_id__in=ids).delete()
+            existing_tag_ids = set(
+                BlogPostTag.objects.filter(post=instance).values_list('tag_id', flat=True)
+            )
+            for tid in ids:
+                if tid not in existing_tag_ids:
+                    BlogPostTag.objects.create(post=instance, tag_id=tid)
 
     # Save nested inline updates if provided
     inlines_payload = data.get('_inlines')

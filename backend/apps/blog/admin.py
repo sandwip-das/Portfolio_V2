@@ -11,6 +11,7 @@ from .models import (
     BlogCommentReaction,
     BlogPost,
     BlogPostImage,
+    BlogPostReference,
     BlogPostTag,
     BlogReaction,
     BlogSiteSettings,
@@ -24,11 +25,12 @@ BLOG_MODEL_ORDER = {
     'BlogTag': 3,
     'BlogPost': 4,
     'BlogPostImage': 5,
-    'BlogComment': 6,
-    'BlogReaction': 7,
-    'BlogCommentReaction': 8,
-    'BlogBookmark': 9,
-    'BlogViewTrack': 10,
+    'BlogPostReference': 6,
+    'BlogComment': 7,
+    'BlogReaction': 8,
+    'BlogCommentReaction': 9,
+    'BlogBookmark': 10,
+    'BlogViewTrack': 11,
 }
 register_app_model_order('blog', BLOG_MODEL_ORDER)
 
@@ -86,6 +88,12 @@ class BlogPostImageInline(admin.TabularInline):
     fields = ('image', 'caption', 'alt_text', 'insert_after_paragraph', 'position_alignment', 'display_size', 'rounded_corners', 'display_order')
 
 
+class BlogPostReferenceInline(admin.TabularInline):
+    model = BlogPostReference
+    extra = 1
+    fields = ('reference_type', 'title', 'url', 'note', 'display_order')
+
+
 @admin.register(BlogPost)
 class BlogPostAdmin(admin.ModelAdmin):
     list_display = ('title', 'category', 'author', 'status', 'is_featured_on_home', 'reading_time_minutes', 'published_at')
@@ -93,8 +101,8 @@ class BlogPostAdmin(admin.ModelAdmin):
     list_editable = ('status', 'is_featured_on_home')
     prepopulated_fields = {'slug': ('title',)}
     date_hierarchy = 'published_at'
-    search_fields = ('title', 'excerpt', 'content')
-    inlines = [BlogPostTagInline, BlogPostImageInline]
+    search_fields = ('title', 'excerpt', 'content', 'acknowledgement_note')
+    inlines = [BlogPostTagInline, BlogPostImageInline, BlogPostReferenceInline]
     actions = ('publish_selected_posts', 'archive_selected_posts')
 
     @admin.action(description='Publish selected posts')
@@ -113,6 +121,13 @@ class BlogPostImageAdmin(admin.ModelAdmin):
     list_display = ('post', 'insert_after_paragraph', 'position_alignment', 'display_size', 'display_order')
     list_filter = ('position_alignment', 'display_size')
     search_fields = ('post__title', 'caption')
+
+
+@admin.register(BlogPostReference)
+class BlogPostReferenceAdmin(admin.ModelAdmin):
+    list_display = ('post', 'reference_type', 'title', 'url', 'display_order')
+    list_filter = ('reference_type',)
+    search_fields = ('post__title', 'title', 'url', 'note')
 
 
 @admin.register(BlogComment)

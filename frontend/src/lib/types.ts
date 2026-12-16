@@ -192,6 +192,15 @@ export interface PositionedImageDTO {
   rounded_corners?: boolean;
 }
 
+export interface BlogReferenceItem {
+  id?: number;
+  title: string;
+  url?: string;
+  reference_type: "reference" | "source" | "acknowledgement" | "copyright" | "resource";
+  note?: string;
+  display_order?: number;
+}
+
 export interface BlogSiteSettings {
   app_base_url: string;
   portfolio_home_url: string;

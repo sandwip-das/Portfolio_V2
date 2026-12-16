@@ -168,6 +168,7 @@ class BlogPost(models.Model):
 
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
     is_featured_on_home = models.BooleanField(default=False)
+    acknowledgement_note = models.TextField(blank=True, default='')
     seo_meta_description = models.CharField(max_length=300, blank=True, default='')
     published_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -193,6 +194,13 @@ class BlogPost(models.Model):
             self.slug = slug
         self.content = sanitize_html(self.content)
         self.excerpt = sanitize_plain_text(self.excerpt)
+        self.acknowledgement_note = sanitize_plain_text(self.acknowledgement_note)
+        if not self.excerpt:
+            plain_body = sanitize_plain_text(self.content)
+            if len(plain_body) > 220:
+                self.excerpt = plain_body[:220].rsplit(' ', 1)[0].rstrip('.,;:') + '...'
+            else:
+                self.excerpt = plain_body
         word_count = len(re.findall(r'\w+', sanitize_plain_text(self.content)))
         self.reading_time_minutes = max(1, math.ceil(word_count / 200))
         if self.status == self.Status.PUBLISHED and not self.published_at:
@@ -242,6 +250,44 @@ class BlogPostImage(PositionedImageModel):
 
     def __str__(self) -> str:
         return f'{self.post.title} [After P{self.insert_after_paragraph}]'
+
+
+class BlogPostReference(models.Model):
+    """Footer acknowledgement, copyright attribution, and external source links for a blog post."""
+
+    class ReferenceType(models.TextChoices):
+        REFERENCE = 'reference', 'Reference'
+        SOURCE = 'source', 'Original Source'
+        ACKNOWLEDGEMENT = 'acknowledgement', 'Acknowledgement'
+        COPYRIGHT = 'copyright', 'Copyright Credit'
+        RESOURCE = 'resource', 'Resource Link'
+
+    post = models.ForeignKey(BlogPost, on_delete=models.CASCADE, related_name='references')
+    title = models.CharField(max_length=220)
+    url = models.URLField(max_length=500, blank=True, default='')
+    reference_type = models.CharField(
+        max_length=20,
+        choices=ReferenceType.choices,
+        default=ReferenceType.REFERENCE,
+    )
+    note = models.CharField(max_length=300, blank=True, default='')
+    display_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'blog_post_reference'
+        ordering = ['display_order', 'id']
+        indexes = [
+            models.Index(fields=['post', 'display_order'], name='blog_ref_post_ord_idx'),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.title = sanitize_plain_text(self.title)
+        self.note = sanitize_plain_text(self.note)
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f'{self.post.title} - {self.title}'
 
 
 class BlogComment(models.Model):

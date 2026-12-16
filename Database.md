@@ -242,9 +242,9 @@ Indexes: Unique index on slug.
 
 ### blog_post
 
-Stores editorial articles along with per-post layout and paragraph pacing controls.
+Stores editorial articles along with per-post layout, paragraph pacing controls, and optional acknowledgement notes. Slug, reading time, and excerpt auto-populate cleanly when omitted.
 
-Fields: id (PK), author_id (FK to core_user), category_id (FK to blog_category), title, slug (unique), cover_image, excerpt, content, reading_time_minutes, reading_width, line_height_preset, paragraph_spacing, target_lines_per_paragraph, enable_drop_cap, show_table_of_contents, status (draft, published, or archived), is_featured_on_home, seo_meta_description, published_at, created_at, updated_at
+Fields: id (PK), author_id (FK to core_user), category_id (FK to blog_category), title, slug (unique), cover_image, excerpt, content, reading_time_minutes, reading_width, line_height_preset, paragraph_spacing, target_lines_per_paragraph, enable_drop_cap, show_table_of_contents, status (draft, published, or archived), is_featured_on_home, acknowledgement_note, seo_meta_description, published_at, created_at, updated_at
 
 Indexes: Unique index on slug, composite index on (status, published_at), composite index on (category_id, status, published_at), composite index on (is_featured_on_home, status).
 
@@ -258,11 +258,19 @@ Indexes: Unique composite index on (post_id, tag_id).
 
 ### blog_post_image
 
-Positioned article images interleaved between paragraphs according to alignment and size settings.
+Positioned article images and code screenshots interleaved between paragraphs according to alignment and size settings.
 
 Fields: id (PK), post_id (FK to blog_post), image, caption, alt_text, insert_after_paragraph, position_alignment (full_width, center, left_float, right_float, grid_2col, grid_4col, or carousel), display_size (small, medium, large, or full), rounded_corners, display_order, created_at
 
 Indexes: Composite index on (post_id, insert_after_paragraph, display_order).
+
+### blog_post_reference
+
+Footer acknowledgements, copyright attributions, original sources, and external resource links associated with a blog post in 3NF.
+
+Fields: id (PK), post_id (FK to blog_post), title, url, reference_type (reference, source, acknowledgement, copyright, or resource), note, display_order, created_at
+
+Indexes: Composite index on (post_id, display_order).
 
 ### blog_comment
 

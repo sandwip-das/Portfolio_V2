@@ -11,6 +11,7 @@ from .models import (
     BlogCommentReaction,
     BlogPost,
     BlogPostImage,
+    BlogPostReference,
     BlogReaction,
     BlogSiteSettings,
     BlogTag,
@@ -47,6 +48,19 @@ class BlogPostImageSerializer(serializers.ModelSerializer):
             'position_alignment',
             'display_size',
             'rounded_corners',
+            'display_order',
+        ]
+
+
+class BlogPostReferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BlogPostReference
+        fields = [
+            'id',
+            'title',
+            'url',
+            'reference_type',
+            'note',
             'display_order',
         ]
 
@@ -161,10 +175,12 @@ class BlogPostSummarySerializer(serializers.ModelSerializer):
 
 class BlogPostDetailSerializer(BlogPostSummarySerializer):
     positioned_images = BlogPostImageSerializer(many=True, read_only=True)
+    references = BlogPostReferenceSerializer(many=True, read_only=True)
 
     class Meta(BlogPostSummarySerializer.Meta):
         fields = BlogPostSummarySerializer.Meta.fields + [
             'content',
+            'acknowledgement_note',
             'reading_width',
             'line_height_preset',
             'paragraph_spacing',
@@ -172,4 +188,5 @@ class BlogPostDetailSerializer(BlogPostSummarySerializer):
             'enable_drop_cap',
             'show_table_of_contents',
             'positioned_images',
+            'references',
         ]
