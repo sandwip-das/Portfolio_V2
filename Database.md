@@ -46,9 +46,9 @@ To avoid duplicating common fields in application code while keeping database ta
 
 ### core_user
 
-Central user identity shared across the portfolio, blog, LMS, and superuser administration. Email is unique and required for registration, login, OTP verification, and course access.
+Central user identity shared across the portfolio, blog, LMS, and superuser administration. Email is unique and tracks portal access flags separately for My Blog and Learn with Sandwip isolation.
 
-Fields: id (PK), username (unique), email (unique), password, first_name, last_name, is_superuser, is_staff, is_active, date_joined, last_login
+Fields: id (PK), username (unique), email (unique), password, first_name, last_name, has_blog_access, has_lms_access, is_superuser, is_staff, is_active, date_joined, last_login
 
 Indexes: Unique index on email, unique index on username, index on (is_active, is_superuser).
 
@@ -64,13 +64,13 @@ Indexes: Unique index on user_id.
 
 Temporary staging table for email signups awaiting six-digit OTP confirmation.
 
-Fields: id (PK), username, email, password_hash, full_name, profile_picture, verification_token (unique), otp_code_hash, expires_at, created_at
+Fields: id (PK), username, email, password_hash, full_name, profile_picture, verification_token (unique), otp_code_hash, portal, expires_at, created_at
 
 Indexes: Unique index on verification_token, index on (email, expires_at).
 
 ### core_site_settings
 
-Singleton configuration controlling all public portfolio branding, domain links, hero copy, section headings, preview blocks, and SEO metadata. Administrative paths are never stored here.
+Singleton configuration controlling all public portfolio branding, domain links, hero copy (defaulting hero_greeting to "Welcome to My World"), section headings, preview blocks, and SEO metadata. Administrative paths are never stored here.
 
 Fields: id (PK, always 1), app_base_url, blog_app_url, lms_app_url, is_publicly_accessible, site_title, brand_name, nav_name, logo, favicon, hero_greeting, hero_name, hero_tagline, hero_description, hero_primary_cta_text, hero_secondary_cta_text, hero_bg_image, hero_profile_image, resume_file, about_title, about_who_am_i, about_description, experience_section_title, technical_skills_title, technical_skills_description, projects_section_title, projects_description, services_section_title, services_description, reviews_section_title, blog_preview_title, blog_preview_description, blog_preview_cta_text, lms_preview_title, lms_preview_description, lms_preview_cta_text, contact_heading, contact_sub_heading, contact_text, footer_copyright, seo_meta_description, seo_keywords, seo_og_image, ui_config_json, updated_at, updated_by
 
@@ -140,7 +140,7 @@ Indexes: Composite index on (record_type, display_order).
 
 ### core_project
 
-Featured portfolio projects displayed in the interactive slider.
+Featured portfolio projects displayed in the showcase slider, normalizing live_link (Live Demo URL) and repo_link (GitHub Repository URL) on save and presenting both links on card image hover.
 
 Fields: id (PK), settings_id (FK to core_site_settings), title, slug (unique), description, cover_image, live_link, repo_link, is_featured, display_order, created_at, updated_at
 

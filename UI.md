@@ -24,7 +24,7 @@ Public interfaces, public navigation bars, footers, sitemaps, and regular learne
 
 ### 1.4 DRY Component Architecture
 
-To keep the TypeScript and Tailwind CSS codebase lean and free of duplication, shared UI primitives live under a central design-system directory. Reusable components—including GlassCard, GlossyInput, GlossyTextarea, GlossySelect, GlossyButton, SliderCarousel, BottomSheetModal, ThreeDotMenu, ProgressBar, DataTable, ThemeToggle, AuthGateModal, and RichMediaRenderer—serve the Core, Blog, LMS, and Admin surfaces alike. On the Custom Admin side, a single metadata-driven AdminChangelist and AdminFormBuilder render all backend models dynamically instead of duplicating separate CRUD pages.
+To keep the TypeScript and Tailwind CSS codebase lean and free of duplication, shared UI primitives live under a central design-system directory. Reusable components—including GlassCard, GlossyInput, GlossyTextarea, GlossySelect, GlossyButton, SliderCarousel, BottomSheetModal, ThreeDotMenu, LearnerReviewsGrid, ProgressBar, DataTable, ThemeToggle, AuthGateModal, BlogReferencesSection, BlogProfileModal, BlogShareModal, BlogPostStudio, and RichMediaRenderer—serve the Core, Blog, LMS, and Admin surfaces alike. On the Custom Admin side, a single metadata-driven changelist and form engine (paired with BlogPostStudio for articles and AdminGradingQueue for exams) powers all backend models dynamically instead of duplicating separate CRUD pages.
 
 ---
 
@@ -53,9 +53,9 @@ All font sizes scale smoothly using responsive CSS clamp rules and Tailwind scal
 
 | Text Role | Font Family | Fluid Scale (Mobile to Desktop) | Purpose |
 | :--- | :--- | :--- | :--- |
-| Display / Hero | Outfit / Raleway | 1.875rem to 3.25rem | Hero greeting and landing headlines |
-| Section Headings | Outfit | 1.5rem to 2.25rem | Section titles and Blog or LMS banners |
-| Editorial Prose | Raleway / Inter | 0.95rem to 1.0625rem | Article paragraphs and LMS lesson explanations |
+| Display / Hero | Outfit / Roboto / Raleway | 1.875rem to 3.25rem | Hero greeting and landing headlines |
+| Section Headings | Outfit / Roboto | 1.5rem to 2.25rem | Section titles and Blog or LMS banners |
+| Editorial Prose | Raleway / Roboto / Inter | 0.95rem to 1.0625rem | Article paragraphs and LMS lesson explanations |
 | Brand Signature | Dancing Script | 1.25rem to 1.875rem | Navbar brand text |
 | UI Controls | Outfit | 0.875rem to 1rem | Buttons, form labels, pills, card titles |
 | Code and Playground | JetBrains Mono / Fira Code | 0.8125rem to 0.9375rem | Python code boxes, playground editor, blog code blocks |
@@ -74,39 +74,41 @@ The main portfolio landing page is publicly open without login and uses Next.js 
 
 ### 3.1 Contemporary Navigation
 
-The sticky glassmorphic top bar displays the dynamic brand logo and signature on the left. The center holds dynamic section links (Home, About, Experience, Expertise, Projects, Services, Contact) enhanced with a scroll-spy sliding active pill indicator, alongside two distinct glossy links for Blog and LMS that open in new browser tabs. On the right, guests see a glossy Sign In button, while signed-in regular users see their avatar menu containing My Profile, My Progress, Saved Blogs, and Sign Out. A thin top scroll-progress bar and a mobile glass drawer complete the navigation experience.
+The sticky glassmorphic top bar displays the dynamic brand signature on the left (using CoreSiteSettings nav_name in Dancing Script with gradient styling) and right-aligned navigation links (Home, About, Experience, Expertise, Projects, Services, Blog, LMS, Contact) enhanced with active scroll-spy underlines, without any Sign In button on the main portfolio header. Blog and LMS links open in new browser tabs without external arrow clutter. A thin top scroll-progress hairline and a mobile hamburger drawer complete the navigation experience, enclosed within a unified 1680px container using consistent 47px mobile, 63px tablet, and 79px desktop horizontal padding matching the original portfolio layout.
 
-### 3.2 Interactive Sections and Sliders
+### 3.2 Unified Portfolio Sections
 
-Every section renders in the order defined in NavbarMenu:
+Every section renders sequentially inside unified portfolio-section-band and portfolio-dark-band wrappers with identical card surfaces and typography:
 
-1. Hero Section: Displays the dynamic greeting, name, animated skill typewriter, glossy Hire Me and My Resume buttons, and portrait photo with ambient aura.
-2. About, Experience, and Expertise: Cleanly presents academic milestones, career timelines, professional trainings, global certifications, and grouped technical skill tags.
-3. Featured Projects Slider: A swipe-friendly glass carousel showcasing project cover images, tech-stack pills, live and repository links, and a multi-screenshot gallery modal.
+1. Hero Section: Combines the signature portfolio-section-band background with the original hero composition—the wide-tracked "Welcome to My World" greeting, two-line "Hi, I'm" and gradient-name display title, bordered glass typewriter skill box, bordered glass bio card, circular social platform buttons, glossy Hire Me, My Resume, Blog, and LMS action buttons, and a right-aligned gradient-bordered portrait.
+2. About Me and My Expertise: Both sections share the same flat-heading structure where section subheadings sit directly outside the glass cards. About Me pairs Academic Background cards on the left with Mission and Vision on the right; My Expertise arranges Professional Trainings, Global Certifications, Technical Skills, and Core Stack and Tooling using clean unnested cards directly beneath each heading.
+3. Featured Projects Slider: Showcases project cover images inside a swipe-friendly carousel. Hovering over a project card image reveals strictly two action buttons—Live Demo (live_link) and GitHub (repo_link)—opening the hosted demo and source repository in new tabs (with mobile action buttons directly visible below the description), while tech-stack pills and an optional Gallery modal trigger sit cleanly along the card footer.
 4. Services and Glossy Booking Modal: Clicking Book Now on a service card opens a frosted-glass modal with glossy date, time, and contact inputs that submit asynchronously with instant toast feedback.
-5. Client Reviews Slider: An auto-playing (pause-on-hover) testimonial slider with glowing five-star ratings and a glossy Write a Review modal.
-6. Homepage Blog Preview Slider: Displays featured articles with instant glossy search, pagination controls, engagement counters, and a button opening the standalone Blog in a new tab.
-7. Homepage LMS Preview and Live Python Teaser: Features a slider of featured Free, Hybrid, and Paid Python, ML, and Physics courses paired with a compact live Python code snippet teaser where visitors can click Run Code right on the homepage or launch the full LMS in a new tab.
-8. Contact Section and Footer: Glossy contact form and dynamic social links.
+5. Homepage Blog Preview Slider: Displays featured articles with instant glossy search, pagination controls, engagement counters, and a button opening My Blog in a new tab.
+6. Homepage LMS Preview and Live Python Teaser: Features featured Free, Hybrid, and Paid Python, ML, and Physics courses paired with an interactive Python code snippet teaser where visitors can click Run Code right on the homepage or launch Learn with Sandwip in a new tab.
+7. Contact Section and Footer: The left card displays the dynamic subheading, message, and the bundled lottie-web contact animation (/animations/contact-lottie.json) on a transparent backdrop (without extra inbox badges); the right card houses the glossy Contact With Me form, followed by the minimalist social footer.
+8. Learners' Review Grid: Displays approved learner testimonials in a fixed 3-column desktop grid (LearnerReviewsGrid) with uniform column widths and dynamic per-card heights based on comment length. Each card places a compact quote icon (12px) and full comment text at the top, followed by 5-star ratings, circular avatar, reviewer name, and profession/location at the bottom (showing only approved reviews without LMS redirect badges or public review creation buttons on the portfolio homepage).
 
 ---
 
 ## 4. Standalone Blog Application (New Tab)
 
-### 4.1 Blog Landing and Email Gate
+### 4.1 Blog Landing, Passwordless Gate, and Reader Profile
 
-Opening the Blog in a new tab presents a distraction-free magazine layout driven by BlogSiteSettings, including a header with publication branding, a Back to Portfolio link, category quick-filters, a glossy search input, Dark/Light theme toggle, and user profile menu.
+Opening My Blog in a new tab presents a distraction-free magazine layout driven by BlogSiteSettings, including a header with publication branding (linking to the blog home), a Saved Articles filter button, Dark/Light theme toggle, and—when signed in—a circular Reader Avatar and Name button alongside Sign Out (with no Back to Portfolio link in the Blog navigation bar).
 
-When require_login_for_access is active, SSR still renders the SEO-friendly article title, cover image, metadata, and opening one to two paragraphs for search engines, while unauthenticated human visitors encounter a frosted-glass Email Sign-In and Registration overlay locking the full article body, reactions, comments, and bookmarks until authenticated.
+Readers authenticate smoothly without a password by entering only their Username and Email Address through the frosted-glass Continue Reading prompt. Clicking their header avatar opens BlogProfileModal, where Username and Email remain strictly read-only while readers can upload a profile photo, update basic info (Profession, Location, Interested Topics, Short Bio), view reading stats (Articles Read, Bookmarks, Liked, Comments), manage Bookmarked articles, and inspect Liked or Recently Read history.
 
-### 4.2 Editorial Article Reader and Precision Image Positioning
+When require_login_for_access is active, SSR still renders the SEO-friendly article title, cover image, metadata, and opening one to two paragraphs for search engines while locking full reading and interactive features behind the passwordless Username and Email gate.
+
+### 4.2 Editorial Article Reader, Share Box, Action Bar, and Comments
 
 The article reading view prioritizes legibility and visual polish:
 
 1. Reading Progress and Width: A thin gradient reading-progress bar tracks scroll depth at the top of the viewport, while the main article column honors the configured reading width (narrow 720px, standard 820px, or wide 960px).
 2. Balanced Paragraph Pacing: Line height presets, paragraph spacing, optional drop-caps on the opening paragraph, and balanced paragraph lengths keep technical articles inviting to read.
 3. Positioned Interleaved Screenshots and Images: Images and code screenshots attached via BlogPostImage render at exact paragraph slots according to their alignment mode: full_width for wide diagrams, center with italic captions, left_float or right_float alongside desktop prose (stacking cleanly on mobile), grid_2col or grid_4col for grouped screenshots, and carousel for swipeable step-by-step visuals.
-4. Reader Tools, Acknowledgements Footer, and Engagement: Large screens display a sticky Table of Contents outline; the bottom of every article renders an Acknowledgements, Sources, and Copyright card displaying attribution notes and clickable source/resource links alongside Like/Dislike reactions, Bookmarking, Share, Print/PDF, and a nested threaded Comment section with inline reply, edit, and delete controls.
+4. Acknowledgements Footer, Uniform Action Bar, Share Modal, and Inline Comments: Large screens display a sticky Table of Contents outline, and the bottom of every article renders an Acknowledgements, Sources, and Copyright card with clickable resource links. Directly beneath sit compact, uniform-height (32px) action buttons—showing Like, Dislike, and total Read Count together on the left, and Share (opening BlogShareModal with link copying plus direct WhatsApp, Gmail, Facebook, LinkedIn, X/Twitter, and Telegram buttons), Bookmark, and superuser-only Print/PDF on the right. Below related posts, a slim single-line comment input pairs with an inline icon-based Send button on the same row and compact nested reply cards.
 
 ---
 
@@ -116,7 +118,7 @@ The article reading view prioritizes legibility and visual polish:
 
 The LMS header avoids unnecessary clutter—omitting References, Spaces, and App Upgrade links—while focusing cleanly on learning workflows:
 
-1. Primary Header Bar: Displays LMSSiteSettings logo and academy name, a Courses dropdown menu that opens a multi-column panel displaying available courses as interactive cards, direct links for Paid Courses, Exercises, Certificates, and My Progress, a glossy Search bar, a Wishlist heart button (showing saved count for authenticated learners and visible to every LMS visitor), a Cart bag icon with item count badge, Dark/Light theme toggle, a Back to Portfolio link, and the learner's Profile dropdown.
+1. Primary Header Bar: Displays LMSSiteSettings logo and academy name ("Learn with Sandwip"), a Courses dropdown menu that opens a multi-column panel displaying available courses as interactive cards, direct links for Paid Courses, Exercises, Certificates, and My Progress, a glossy Search bar, Dark/Light theme toggle, and—once authenticated—a Wishlist heart icon, Cart bag icon, and circular Profile Avatar opening a slide-over menu containing Dashboard, My Progress, Bookmarks, Certificates, Billing, Profile Edit, and Sign Out (omitting Back to Portfolio, Playground nav links, and XP counters).
 2. Scrollable Subject Bar: Directly beneath the primary header sits a horizontal scrollable bar listing active courses and libraries (such as PYTHON, NUMPY, PANDAS, MATPLOTLIB, SEABORN, SCIPY, SCIKIT-LEARN, ML/DL, SOLID STATE, QUANTUM, and SEMICONDUCTOR) for one-click navigation.
 3. Email Authentication Gate and Hybrid SSR Preview: SSR renders full SEO metadata, course syllabus, overview, and free topic titles for Google indexing, while unauthenticated visitors clicking into the LMS from the portfolio encounter a frosted-glass Email Sign-In and Registration gate before accessing video lectures, the Python playground, exercises, quizzes, exams, or progress tracking.
 
@@ -163,7 +165,7 @@ Accessible exclusively through an independent hidden secret server-configured UR
 
 Every page across Core, Blog, LMS, and the Custom Admin CRM is designed mobile-first from 320px smartphones upward:
 
-1. Zero Unintended Horizontal Overflow: Code blocks, LaTeX equations, and wide data tables scroll smoothly inside contained glass wrappers without stretching the page width.
+1. Unified Horizontal Gutters and Overflow Control: All pages across Core Portfolio, Blog, LMS, Personal Profile, and Portfolio CRM align inside a 1680px container using standardized 47px mobile, 63px tablet, and 79px desktop horizontal padding matching the original portfolio layout, while KaTeX equations and wide tables scroll smoothly inside contained glass wrappers.
 2. Touch Targets and Three-Dot Overflow Menus: Interactive controls maintain a minimum 44x44px tap area. On compact mobile screens, Wishlist and Cart icon counters remain cleanly accessible while secondary header links, card actions (share, wishlist, bookmark, copy link), LMS topic utilities, and Admin table row actions group cleanly into modern glossy Three-Dot overflow menus.
 3. Bottom-Sheet Modals and Mobile Bottom Dock: Filters, auth prompts, booking forms, and three-dot action trays slide up as bottom sheets on mobile. On small screens, the LMS and Blog readers offer a compact bottom quick-action bar (Previous, Chapters Drawer, Run, More, Next) and the Python Playground switches to clean tabbed Editor and Output/Plot views.
 4. Breakpoint Progression: Base mobile viewports (<640px) use single-column fluid layouts, 1-card swipe sliders, and stacked admin cards; tablets (640px–768px) expand to 2-column grids and paired form fields; laptops (1024px) activate desktop scroll-spy navbars, floated blog images, 3-column LMS workspaces, and side-by-side playgrounds; and desktop/ultra-wide screens (1280px–1536px+) expand to 4-column catalogs and balanced reading widths.
