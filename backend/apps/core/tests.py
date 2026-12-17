@@ -85,6 +85,7 @@ class CoreSecurityAuthAndCRMTests(TestCase):
                 'username': 'new_learner',
                 'email': 'new_learner@example.com',
                 'password': 'StrongPassword123!',
+                'confirm_password': 'StrongPassword123!',
                 'full_name': 'Alice Researcher',
             },
             format='json',
@@ -186,6 +187,7 @@ class CoreSecurityAuthAndCRMTests(TestCase):
                 'email': 'learner@example.com',
                 'otp': otp,
                 'new_password': 'UpdatedSecurePassword789!',
+                'confirm_password': 'UpdatedSecurePassword789!',
             },
             format='json',
         )
@@ -373,7 +375,11 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.client.force_authenticate(user=self.regular_user)
         ch_pw = self.client.post(
             '/api/v1/auth/change-password/',
-            {'old_password': 'StrongPassword123!', 'new_password': 'NewStrongPassword456!'},
+            {
+                'old_password': 'StrongPassword123!',
+                'new_password': 'NewStrongPassword456!',
+                'confirm_password': 'NewStrongPassword456!',
+            },
             format='json',
         )
         self.assertEqual(ch_pw.status_code, status.HTTP_200_OK)
@@ -705,3 +711,76 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         match = next(p for p in bootstrap['projects'] if p['id'] == proj_data['id'])
         self.assertEqual(match['live_link'], 'https://demo.sandwipdas.com/solar')
         self.assertEqual(match['repo_link'], 'https://github.com/sandwip-das/solar-analyzer')
+
+    def test_three_field_password_change_token_revocation_and_input_security(self):
+        # Sign in as regular user on two separate devices/clients
+        client_a = APIClient()
+        client_b = APIClient()
+        for c in (client_a, client_b):
+            res = c.post(
+                '/api/v1/auth/login/',
+                {'identifier': self.regular_user.email, 'password': 'StrongPassword123!'},
+                format='json',
+            )
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        # Wrong current password rejected
+        bad_old = client_a.post(
+            '/api/v1/auth/change-password/',
+            {
+                'old_password': 'WrongPassword999!',
+                'new_password': 'NewStrongPassword456!',
+                'confirm_password': 'NewStrongPassword456!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_old.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Mismatched confirmation password rejected
+        mismatch = client_a.post(
+            '/api/v1/auth/change-password/',
+            {
+                'old_password': 'StrongPassword123!',
+                'new_password': 'NewStrongPassword456!',
+                'confirm_password': 'DifferentPassword789!',
+            },
+            format='json',
+        )
+        self.assertEqual(mismatch.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid 3-field change succeeds and rotates active cookie while invalidating Client B's prior tokens
+        ok_change = client_a.post(
+            '/api/v1/auth/change-password/',
+            {
+                'old_password': 'StrongPassword123!',
+                'new_password': 'NewStrongPassword456!',
+                'confirm_password': 'NewStrongPassword456!',
+            },
+            format='json',
+        )
+        self.assertEqual(ok_change.status_code, status.HTTP_200_OK)
+        self.assertEqual(client_a.get('/api/v1/auth/me/').status_code, status.HTTP_200_OK)
+        # Client B's old access & refresh tokens are immediately rejected due to pwd_v & blacklist
+        self.assertEqual(client_b.get('/api/v1/auth/me/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(client_b.post('/api/v1/auth/refresh/').status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Null-byte injection blocked early in query string and JSON body
+        self.assertEqual(self.client.get('/api/v1/blog/posts/?q=test%00drop').status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            self.client.post(
+                '/api/v1/core/contact/',
+                {'name': 'Attacker\x00', 'email': 'a@b.com', 'subject': 'hi', 'message': 'msg'},
+                format='json',
+            ).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # SQL injection probes in search inputs are parameterized safely without crashing or leaking
+        sqli_resp = self.client.get("/api/v1/lms/courses/?q=' OR 1=1 --")
+        self.assertEqual(sqli_resp.status_code, status.HTTP_200_OK)
+
+        # CSV Export sanitizes formula injection prefixes (=, +, -, @)
+        from apps.common.sanitizers import sanitize_csv_cell
+
+        self.assertEqual(sanitize_csv_cell('=CMD|"/C calc"!A0'), "'=CMD|\"/C calc\"!A0")
+        self.assertEqual(sanitize_csv_cell('+SUM(1,2)'), "'+SUM(1,2)")

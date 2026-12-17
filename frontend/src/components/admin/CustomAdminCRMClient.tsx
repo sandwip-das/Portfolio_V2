@@ -9,6 +9,8 @@ import {
   ClipboardCheck,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   GraduationCap,
   History,
   KeyRound,
@@ -147,7 +149,19 @@ export function CustomAdminCRMClient({
   const [adminEmail, setAdminEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState("");
+
+  // Superuser Self Change Password modal
+  const [changePwModalOpen, setChangePwModalOpen] = useState(false);
+  const [selfOldPw, setSelfOldPw] = useState("");
+  const [selfNewPw, setSelfNewPw] = useState("");
+  const [selfConfirmPw, setSelfConfirmPw] = useState("");
+  const [showSelfOldPw, setShowSelfOldPw] = useState(false);
+  const [showSelfNewPw, setShowSelfNewPw] = useState(false);
+  const [showSelfConfirmPw, setShowSelfConfirmPw] = useState(false);
+  const [changePwBusy, setChangePwBusy] = useState(false);
+  const [changePwError, setChangePwError] = useState("");
 
   const [schema, setSchema] = useState<AdminSchemaResponse | null>(initialSchema);
   const [notifications, setNotifications] = useState<AdminNotificationsPayload | null>(initialNotifications);
@@ -178,6 +192,10 @@ export function CustomAdminCRMClient({
   const [editorTab, setEditorTab] = useState<"form" | "history">("form");
   const [savingRecord, setSavingRecord] = useState(false);
   const [newUserPassword, setNewUserPassword] = useState("");
+  const [confirmUserPassword, setConfirmUserPassword] = useState("");
+  const [currentUserPassword, setCurrentUserPassword] = useState("");
+  const [showUserNewPw, setShowUserNewPw] = useState(false);
+  const [showUserConfirmPw, setShowUserConfirmPw] = useState(false);
 
   const [cascadePreview, setCascadePreview] = useState<Array<{ verbose_name: string; label: string }> | null>(null);
   const [toast, setToast] = useState("");
@@ -450,6 +468,10 @@ export function CustomAdminCRMClient({
     if (!selectedModel) return;
     setEditorTab("form");
     setNewUserPassword("");
+    setConfirmUserPassword("");
+    setCurrentUserPassword("");
+    setShowUserNewPw(false);
+    setShowUserConfirmPw(false);
     setPendingFiles({});
     setPendingInlineFiles({});
     setM2mSearch({});
@@ -635,17 +657,59 @@ export function CustomAdminCRMClient({
     await saveRecordPayload();
   };
 
+  const handleSelfChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangePwError("");
+    if (selfNewPw !== selfConfirmPw) {
+      setChangePwError("New password and confirmation password do not match.");
+      return;
+    }
+    if (selfNewPw === selfOldPw) {
+      setChangePwError("New password must be different from your current password.");
+      return;
+    }
+    setChangePwBusy(true);
+    const res = await adminFetch<{ detail?: string }>("/auth/change-password/", {
+      method: "POST",
+      body: JSON.stringify({
+        old_password: selfOldPw,
+        new_password: selfNewPw,
+        confirm_password: selfConfirmPw,
+      }),
+    });
+    setChangePwBusy(false);
+    if (res.ok) {
+      setSelfOldPw("");
+      setSelfNewPw("");
+      setSelfConfirmPw("");
+      setChangePwModalOpen(false);
+      notify(res.data.detail || "Administrator password updated.");
+    } else {
+      setChangePwError(formatApiError(res.data, "Unable to change password. Check current password."));
+    }
+  };
+
   const handleSetUserPassword = async () => {
     if (!editingRecord?.id || !newUserPassword) return;
+    if (newUserPassword !== confirmUserPassword) {
+      notify("New password and confirmation password do not match.");
+      return;
+    }
     const res = await adminFetch<{ detail?: string }>(`/users/${editingRecord.id}/set-password/`, {
       method: "POST",
-      body: JSON.stringify({ new_password: newUserPassword }),
+      body: JSON.stringify({
+        current_password: currentUserPassword,
+        new_password: newUserPassword,
+        confirm_password: confirmUserPassword,
+      }),
     });
     if (res.ok) {
       setNewUserPassword("");
+      setConfirmUserPassword("");
+      setCurrentUserPassword("");
       notify(res.data.detail || "Password reset.");
     } else {
-      notify(formatApiError(res.data, "Password failed Django validation rules."));
+      notify(formatApiError(res.data, "Password failed validation or current password mismatch."));
     }
   };
 
@@ -788,14 +852,25 @@ export function CustomAdminCRMClient({
               onChange={(e) => setIdentifier(e.target.value)}
               required
             />
-            <GlossyInput
-              label="Password"
-              type="password"
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="relative">
+              <GlossyInput
+                label="Password"
+                type={showLoginPw ? "text" : "password"}
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="pr-9"
+              />
+              <button
+                type="button"
+                aria-label={showLoginPw ? "Hide password" : "Show password"}
+                onClick={() => setShowLoginPw((v) => !v)}
+                className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+              >
+                {showLoginPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <GlossyButton type="submit" className="w-full">Authenticate Console</GlossyButton>
           </form>
         </GlassCard>
@@ -887,6 +962,18 @@ export function CustomAdminCRMClient({
               </span>
             )}
             <ThemeToggle scope="admin" />
+            <button
+              type="button"
+              onClick={() => {
+                setChangePwError("");
+                setChangePwModalOpen(true);
+              }}
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 font-semibold text-[var(--text-heading)] transition hover:border-indigo-400"
+              title="Change My Password"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-indigo-400" />
+              <span className="hidden sm:inline">Password</span>
+            </button>
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -2135,18 +2222,59 @@ export function CustomAdminCRMClient({
 
                 {/* User Set Password modal action */}
                 {selectedModel.model_name === "user" && Boolean(editingRecord.id) && (
-                  <div className="flex items-end gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3">
-                    <div className="flex-1">
-                      <GlossyInput
-                        label="Reset User Password"
-                        type="password"
-                        placeholder="Enter new password"
-                        value={newUserPassword}
-                        onChange={(e) => setNewUserPassword(e.target.value)}
-                      />
+                  <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3">
+                    <p className="text-xs font-bold text-[var(--text-heading)]">Update / Reset User Password</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(!adminEmail || String(editingRecord.email || "").toLowerCase() === adminEmail.toLowerCase()) && (
+                        <div className="sm:col-span-2">
+                          <GlossyInput
+                            label="Current Password (Required if editing your own account)"
+                            type="password"
+                            placeholder="Current password (when updating self)"
+                            value={currentUserPassword}
+                            onChange={(e) => setCurrentUserPassword(e.target.value)}
+                          />
+                        </div>
+                      )}
+                      <div className="relative">
+                        <GlossyInput
+                          label="New Password"
+                          type={showUserNewPw ? "text" : "password"}
+                          placeholder="Enter new password"
+                          value={newUserPassword}
+                          onChange={(e) => setNewUserPassword(e.target.value)}
+                          className="pr-9"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showUserNewPw ? "Hide password" : "Show password"}
+                          onClick={() => setShowUserNewPw((v) => !v)}
+                          className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                        >
+                          {showUserNewPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <GlossyInput
+                          label="Confirm New Password"
+                          type={showUserConfirmPw ? "text" : "password"}
+                          placeholder="Re-enter new password"
+                          value={confirmUserPassword}
+                          onChange={(e) => setConfirmUserPassword(e.target.value)}
+                          className="pr-9"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showUserConfirmPw ? "Hide confirm password" : "Show confirm password"}
+                          onClick={() => setShowUserConfirmPw((v) => !v)}
+                          className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                        >
+                          {showUserConfirmPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
                     <GlossyButton type="button" variant="secondary" onClick={handleSetUserPassword}>
-                      Set Password
+                      Set Verified Password
                     </GlossyButton>
                   </div>
                 )}
@@ -2167,6 +2295,80 @@ export function CustomAdminCRMClient({
             )}
           </div>
         )}
+      </BottomSheetModal>
+
+      <BottomSheetModal
+        open={changePwModalOpen}
+        onClose={() => setChangePwModalOpen(false)}
+        title="Change Administrator Password"
+      >
+        <form onSubmit={handleSelfChangePassword} className="space-y-3">
+          {changePwError && (
+            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--accent-rose)]">
+              {changePwError}
+            </p>
+          )}
+          <div className="relative">
+            <GlossyInput
+              label="Current / Existing Password"
+              type={showSelfOldPw ? "text" : "password"}
+              placeholder="Enter existing password"
+              value={selfOldPw}
+              onChange={(e) => setSelfOldPw(e.target.value)}
+              required
+              className="pr-9"
+            />
+            <button
+              type="button"
+              aria-label={showSelfOldPw ? "Hide current password" : "Show current password"}
+              onClick={() => setShowSelfOldPw((v) => !v)}
+              className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+            >
+              {showSelfOldPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <div className="relative">
+            <GlossyInput
+              label="New Password"
+              type={showSelfNewPw ? "text" : "password"}
+              placeholder="Enter new password (min 8 chars)"
+              value={selfNewPw}
+              onChange={(e) => setSelfNewPw(e.target.value)}
+              required
+              className="pr-9"
+            />
+            <button
+              type="button"
+              aria-label={showSelfNewPw ? "Hide new password" : "Show new password"}
+              onClick={() => setShowSelfNewPw((v) => !v)}
+              className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+            >
+              {showSelfNewPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <div className="relative">
+            <GlossyInput
+              label="Confirm New Password"
+              type={showSelfConfirmPw ? "text" : "password"}
+              placeholder="Re-enter new password"
+              value={selfConfirmPw}
+              onChange={(e) => setSelfConfirmPw(e.target.value)}
+              required
+              className="pr-9"
+            />
+            <button
+              type="button"
+              aria-label={showSelfConfirmPw ? "Hide confirm password" : "Show confirm password"}
+              onClick={() => setShowSelfConfirmPw((v) => !v)}
+              className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+            >
+              {showSelfConfirmPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <GlossyButton type="submit" disabled={changePwBusy} className="w-full">
+            {changePwBusy ? "Updating Password..." : "Update Administrator Password"}
+          </GlossyButton>
+        </form>
       </BottomSheetModal>
 
       <BottomSheetModal

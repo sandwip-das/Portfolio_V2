@@ -1,6 +1,10 @@
 """
-Authentication backends and HttpOnly Cookie JWT authentication with CSRF protection.
+Authentication backends and HttpOnly Cookie JWT authentication with CSRF protection
+and cryptographic credential-version binding.
 """
+
+import hashlib
+import hmac
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -10,7 +14,21 @@ from rest_framework import exceptions
 from rest_framework.authentication import CSRFCheck
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
+
+
+def compute_password_version(user) -> str:
+    """Return a non-reversible HMAC stamp tied to the user's current password hash."""
+    secret = settings.SECRET_KEY.encode('utf-8')
+    pw_hash = (getattr(user, 'password', '') or '').encode('utf-8')
+    return hmac.new(secret, pw_hash, hashlib.sha256).hexdigest()[:16]
+
+
+def revoke_user_refresh_tokens(user) -> None:
+    """Blacklist all active refresh tokens issued for a user after credential changes."""
+    for token_obj in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token_obj)
 
 
 def _enforce_csrf(request) -> None:
@@ -53,6 +71,13 @@ class CookieJWTAuthentication(JWTAuthentication):
     unsafe HTTP methods whenever cookie authentication is used.
     """
 
+    def get_user(self, validated_token):
+        user = super().get_user(validated_token)
+        token_pwd_v = validated_token.get('pwd_v')
+        if token_pwd_v is not None and not hmac.compare_digest(str(token_pwd_v), compute_password_version(user)):
+            raise exceptions.AuthenticationFailed('Session invalidated due to password change.')
+        return user
+
     def authenticate(self, request):
         header = self.get_header(request)
         if header is not None:
@@ -90,11 +115,14 @@ def _cookie_kwargs() -> dict:
 
 
 def set_jwt_cookies(response, user, portal_scope: str | None = None) -> dict[str, str]:
-    """Generate a refresh/access pair and attach them as HttpOnly cookies."""
+    """Generate a refresh/access pair bound to current credentials and attach HttpOnly cookies."""
     refresh = RefreshToken.for_user(user)
+    pwd_v = compute_password_version(user)
+    refresh['pwd_v'] = pwd_v
     if portal_scope:
         refresh['portal_scope'] = portal_scope
     access = refresh.access_token
+    access['pwd_v'] = pwd_v
     if portal_scope:
         access['portal_scope'] = portal_scope
     access_token = str(access)

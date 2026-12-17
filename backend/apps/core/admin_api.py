@@ -35,12 +35,14 @@ from rest_framework.views import APIView
 
 from apps.common.admin_mixins import APP_MODEL_ORDERS, SingletonAdminMixin, log_admin_action
 from apps.common.validators import validate_document_file, validate_image_file
-from apps.common.authentication import clear_jwt_cookies, set_jwt_cookies
+from apps.common.authentication import clear_jwt_cookies, revoke_user_refresh_tokens, set_jwt_cookies
 from apps.common.email_utils import dispatch_email
 from apps.common.models import SingletonModel
 from apps.common.permissions import IsStrictSuperuser
-from apps.common.sanitizers import sanitize_plain_text
+from apps.common.sanitizers import sanitize_csv_cell, sanitize_plain_text
 from apps.common.throttles import AuthRateThrottle
+
+from .serializers import ChangePasswordSerializer
 
 from .models import (
     ContactMessage,
@@ -620,10 +622,13 @@ class AdminModelListCreateView(APIView):
             if fname and fname in request.query_params:
                 raw_fval = request.query_params.get(fname)
                 if raw_fval != '':
-                    if raw_fval.lower() in ('true', 'false'):
-                        qs = qs.filter(**{fname: raw_fval.lower() == 'true'})
-                    else:
-                        qs = qs.filter(**{fname: raw_fval})
+                    try:
+                        if raw_fval.lower() in ('true', 'false'):
+                            qs = qs.filter(**{fname: raw_fval.lower() == 'true'})
+                        else:
+                            qs = qs.filter(**{fname: raw_fval})
+                    except (ValueError, ValidationError):
+                        return Response({'detail': f'Invalid filter value for "{fname}".'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Date hierarchy drill-down
         dh_field = getattr(model_admin, 'date_hierarchy', None)
@@ -660,7 +665,7 @@ class AdminModelListCreateView(APIView):
             col_names = [f.name for f in model._meta.fields if f.name not in REDACTED_MODEL_FIELDS]
             writer.writerow(col_names)
             for obj in qs:
-                writer.writerow([getattr(obj, col, '') for col in col_names])
+                writer.writerow([sanitize_csv_cell(getattr(obj, col, '')) for col in col_names])
             resp = HttpResponse(buffer.getvalue(), content_type='text/csv')
             resp['Content-Disposition'] = f'attachment; filename="{model._meta.model_name}.csv"'
             return resp
@@ -1041,8 +1046,26 @@ class AdminSkillBatchAddView(APIView):
         return Response({'created': created_items}, status=status.HTTP_201_CREATED)
 
 
+class AdminSelfChangePasswordView(APIView):
+    """Allows signed-in superusers to change their own password with current + new + confirmation verification."""
+
+    permission_classes = [IsStrictSuperuser]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        revoke_user_refresh_tokens(request.user)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save(update_fields=['password'])
+        log_admin_action(request.user, request.user, CHANGE, 'Changed own password via Custom Admin CRM.')
+        response = Response({'detail': 'Administrator password updated cleanly.'}, status=status.HTTP_200_OK)
+        set_jwt_cookies(response, request.user)
+        get_token(request)
+        return response
+
+
 class AdminSetUserPasswordView(APIView):
-    """Allows superusers to reset any user's password securely from the Custom Admin CRM."""
+    """Allows superusers to reset user passwords securely with confirmation (and current password for self)."""
 
     permission_classes = [IsStrictSuperuser]
 
@@ -1052,12 +1075,29 @@ class AdminSetUserPasswordView(APIView):
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         new_password = str(request.data.get('new_password', ''))
+        confirm_password = str(request.data.get('confirm_password', ''))
+        if target_user.pk == request.user.pk:
+            current_password = str(request.data.get('current_password', ''))
+            if not current_password or not request.user.check_password(current_password):
+                return Response({'detail': 'Current password is required and must be correct to update your own password.'}, status=status.HTTP_400_BAD_REQUEST)
+            if new_password == current_password:
+                return Response({'detail': 'New password must differ from your current password.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not confirm_password or new_password != confirm_password:
+            return Response({'detail': 'New password and confirmation password do not match.'}, status=status.HTTP_400_BAD_REQUEST)
+
         try:
             validate_password(new_password, user=target_user)
         except ValidationError as exc:
             return Response({'errors': exc.messages}, status=status.HTTP_400_BAD_REQUEST)
 
+        revoke_user_refresh_tokens(target_user)
         target_user.set_password(new_password)
         target_user.save(update_fields=['password'])
         log_admin_action(request.user, target_user, CHANGE, 'Password updated via Custom Admin CRM.')
-        return Response({'detail': f'Password updated for {target_user.email}.'}, status=status.HTTP_200_OK)
+
+        response = Response({'detail': f'Password updated for {target_user.email}.'}, status=status.HTTP_200_OK)
+        if target_user.pk == request.user.pk:
+            set_jwt_cookies(response, request.user)
+            get_token(request)
+        return response

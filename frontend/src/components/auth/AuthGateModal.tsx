@@ -79,7 +79,9 @@ export function AuthGateModal() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [otp, setOtp] = useState("");
   const [verificationToken, setVerificationToken] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
@@ -92,6 +94,8 @@ export function AuthGateModal() {
     setErrorMsg("");
     setStatusMsg("");
     setShowPassword(false);
+    setShowConfirmPassword(false);
+    setConfirmPassword("");
     dispatch(setAuthModalOpen(false));
   }, [dispatch]);
 
@@ -273,13 +277,24 @@ export function AuthGateModal() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setErrorMsg("");
+    if (password !== confirmPassword) {
+      setErrorMsg("Password and confirmation password do not match.");
+      return;
+    }
+    setBusy(true);
     const res = await apiRequest<{ verification_token?: string; detail?: string }>(
       "/api/v1/auth/register/",
       {
         method: "POST",
-        body: JSON.stringify({ username, email, password, full_name: fullName, portal: "lms" }),
+        body: JSON.stringify({
+          username,
+          email,
+          password,
+          confirm_password: confirmPassword,
+          full_name: fullName,
+          portal: "lms",
+        }),
       }
     );
     setBusy(false);
@@ -340,14 +355,20 @@ export function AuthGateModal() {
 
   const handleResetConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setErrorMsg("");
+    if (password !== confirmPassword) {
+      setErrorMsg("New password and confirmation password do not match.");
+      return;
+    }
+    setBusy(true);
     const res = await apiRequest<{ detail?: string }>("/api/v1/auth/password-reset/confirm/", {
       method: "POST",
-      body: JSON.stringify({ email, otp, new_password: password }),
+      body: JSON.stringify({ email, otp, new_password: password, confirm_password: confirmPassword }),
     });
     setBusy(false);
     if (res.ok) {
+      setPassword("");
+      setConfirmPassword("");
       setStatusMsg("Password updated. Please sign in.");
       setMode("login");
     } else {
@@ -570,7 +591,7 @@ export function AuthGateModal() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create password (min 6 chars)"
+                    placeholder="Create password (min 8 chars)"
                     required
                     className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
@@ -581,6 +602,24 @@ export function AuthGateModal() {
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm password"
+                    required
+                    className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
                 <button
@@ -668,7 +707,7 @@ export function AuthGateModal() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter new password"
+                    placeholder="Enter new password (min 8 chars)"
                     required
                     className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
@@ -679,6 +718,24 @@ export function AuthGateModal() {
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    required
+                    className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
                 <button
