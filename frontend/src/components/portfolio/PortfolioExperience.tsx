@@ -992,7 +992,7 @@ export function PortfolioExperience({
                         </div>
                       )}
                       {(liveUrl || repoUrl) && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100 focus-within:opacity-100">
+                        <div className="absolute inset-0 z-10 flex items-center justify-center gap-2.5 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100 focus-within:opacity-100">
                           {liveUrl && (
                             <a
                               href={liveUrl}
@@ -1000,9 +1000,9 @@ export function PortfolioExperience({
                               rel="noopener noreferrer"
                               title="Live Demo"
                               aria-label="Live Demo"
-                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-orange-500 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:border-orange-500 hover:bg-white hover:text-orange-600"
+                              className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-orange-500 px-2.5 py-1 text-xs font-bold leading-none text-white shadow-lg transition hover:scale-105 hover:border-orange-500 hover:bg-white hover:text-orange-600"
                             >
-                              <ExternalLink className="h-3.5 w-3.5" />
+                              <ExternalLink className="h-3 w-3" />
                               <span>Live Demo</span>
                             </a>
                           )}
@@ -1013,9 +1013,9 @@ export function PortfolioExperience({
                               rel="noopener noreferrer"
                               title="GitHub Repository"
                               aria-label="GitHub Repository"
-                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-slate-800 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:border-slate-300 hover:bg-white hover:text-slate-900"
+                              className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-slate-800 px-2.5 py-1 text-xs font-bold leading-none text-white shadow-lg transition hover:scale-105 hover:border-slate-300 hover:bg-white hover:text-slate-900"
                             >
-                              <GitHubMark className="h-3.5 w-3.5" />
+                              <GitHubMark className="h-3 w-3" />
                               <span>GitHub</span>
                             </a>
                           )}
@@ -1036,7 +1036,7 @@ export function PortfolioExperience({
                             href={liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-white"
+                            className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2 py-0.5 text-xs font-bold leading-tight text-white"
                           >
                             <ExternalLink className="h-3 w-3" /> Live Demo
                           </a>
@@ -1046,7 +1046,7 @@ export function PortfolioExperience({
                             href={repoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white"
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-800 px-2 py-0.5 text-xs font-bold leading-tight text-white"
                           >
                             <GitHubMark className="h-3 w-3" /> GitHub
                           </a>
