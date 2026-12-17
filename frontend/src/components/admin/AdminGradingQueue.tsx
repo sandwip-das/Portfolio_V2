@@ -217,7 +217,7 @@ export function AdminGradingQueue({
                               Auto-Test Failed
                             </span>
                           )}
-                          <span className="text-[var(--accent-amber)]">Max: {ans.max_marks}</span>
+                          <span className="text-[var(--accent-indigo)]">Max: {ans.max_marks}</span>
                         </div>
                       </div>
 
@@ -249,7 +249,7 @@ export function AdminGradingQueue({
                             {ans.submitted_code}
                           </pre>
                           {ans.test_assertions_code && (
-                            <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[#0d1117] p-2 font-mono text-[11px] text-amber-300">
+                            <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[#0d1117] p-2 font-mono text-[11px] text-indigo-300">
                               Assertions: {ans.test_assertions_code}
                             </pre>
                           )}

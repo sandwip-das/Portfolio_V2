@@ -254,7 +254,7 @@ export function LMSHeader({
                 onClick={() => toggleMenu("certificates")}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition ${
                   activeMenu === "certificates"
-                    ? "bg-amber-500 text-slate-950"
+                    ? "bg-indigo-600 text-white shadow-sm"
                     : "text-[var(--text-heading)] hover:bg-[var(--surface-subtle)]"
                 }`}
               >
@@ -320,7 +320,7 @@ export function LMSHeader({
                           <span className="rounded bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-orange)]">
                             {c.short_nav_label}
                           </span>
-                          <span className="text-xs font-extrabold text-[var(--accent-amber)]">
+                          <span className="text-xs font-extrabold text-[var(--accent-indigo)]">
                             {c.pricing.currency} {c.pricing.final_fee}
                           </span>
                         </div>
@@ -358,7 +358,7 @@ export function LMSHeader({
             {activeMenu === "certificates" && (
               <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400">
                     <Award className="h-3.5 w-3.5" /> Official Certification Programs
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">Included with Paid Enrollment</span>
@@ -373,16 +373,16 @@ export function LMSHeader({
                       key={c.id}
                       href={`/lms/courses/${c.slug}`}
                       onClick={() => setActiveMenu(null)}
-                      className="flex flex-col justify-between space-y-2 rounded-xl border border-amber-500/25 bg-[var(--surface-subtle)] p-3 transition hover:border-amber-400"
+                      className="flex flex-col justify-between space-y-2 rounded-xl border border-indigo-500/25 bg-[var(--surface-subtle)] p-3 transition hover:border-indigo-400"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-amber-400">
+                          <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-indigo-400">
                             <Award className="h-3 w-3" /> Verified Certificate
                           </p>
                           <p className="mt-1 text-xs font-bold text-[var(--text-heading)]">{c.title}</p>
                         </div>
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400/75" />
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-indigo-400/75" />
                       </div>
                       <p className="text-[11px] text-[var(--text-muted)]">
                         Pass final assessment ({c.pricing.currency} {c.pricing.final_fee} paid enrollment) to earn your credential.
@@ -633,7 +633,7 @@ export function LMSHeader({
                   <span
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                       drawerTier === "Paid"
-                        ? "bg-amber-500/15 text-amber-400"
+                        ? "bg-indigo-500/15 text-indigo-400"
                         : "bg-emerald-500/15 text-[#04AA6D]"
                     }`}
                   >

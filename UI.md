@@ -37,15 +37,15 @@ To keep the TypeScript and Tailwind CSS codebase lean and free of duplication, s
 | Primary Accent | #f97316 / #fb923c (Luminous Orange) | #c2410c / #ea580c (Deep Burnt Orange) | High-contrast buttons, active tabs, and links on both dark and light canvases |
 | Secondary Accent | #ec4899 / #f472b6 (Soft Pink) | #be185d / #db2777 (Rich Rose) | Gradient accents and secondary highlights |
 | LMS Action Green | #10b981 / #34d399 (Bright Emerald) | #047857 / #04aa6d (Deep Forest Emerald) | Try It Yourself buttons, completion ticks, and Run buttons with crisp white text |
-| Page Canvas Background | #0f172a (Deep Slate) | #f8fafc (Soft Cool Off-White) | Calibrated base canvas avoiding pure black or blinding pure white glare |
-| Card and Tutorial Surface | #1e293b / rgba(30, 41, 59, 0.85) | #ffffff (Pure Crisp White) | Cards, tutorial boxes, and sidebar panels clearly separated from the canvas |
-| Subtle Callout and Code Surface | #0b1120 (Midnight Slate) | #f1f5f9 (Soft Slate Tint) | Code blocks, Python playground editor, and Note/Example boxes |
-| Subtle Divider and Border | #334155 / rgba(255, 255, 255, 0.14) | #cbd5e1 / #e2e8f0 | Clean card outlines and section dividers in each mode |
-| Primary Heading Text | #f8fafc (Crisp Off-White) | #0f172a (Deep Ink Slate) | Strong headline contrast without harsh halation |
-| Body Prose Text | #e2e8f0 (Cool Light Slate) | #1e293b (Dark Charcoal Slate) | Optimal reading contrast (~13:1 dark, ~14:1 light) for long articles and tutorials |
+| Page Canvas Background | #090b10 (Midnight Obsidian) | #f8fafc (Soft Cool Off-White) | Calibrated base canvas avoiding pure black or blinding pure white glare |
+| Card and Tutorial Surface | #121722 (Deep Charcoal Navy) | #ffffff (Pure Crisp White) | Cards, tutorial boxes, and sidebar panels with crisp elevation shadows in Light Mode |
+| Subtle Callout and Code Surface | #1a2233 (Subtle Navy) | #f1f5f9 (Soft Slate Tint) | Subtle pills, input containers, note boxes, and secondary surfaces |
+| Subtle Divider and Border | rgba(255, 255, 255, 0.14) | #cbd5e1 / #dbe3ee | Clean card outlines and section dividers in each mode |
+| Primary Heading Text | #ffffff (Pure Crisp White) | #090b10 (Deep Ink Obsidian) | Strong headline contrast on both dark and light surfaces |
+| Body Prose Text | #e2e8f0 (Cool Light Slate) | #111827 (Rich Charcoal Ink) | Optimal reading contrast for long articles and tutorials |
 | Muted Metadata and Captions | #94a3b8 (Slate 400) | #475569 (Slate 600) | Timestamps, breadcrumbs, and captions tuned to stay clearly legible in Light Mode |
-| Paid / Warning Accent | #fbbf24 (Amber) | #b45309 (Deep Amber) | Paid badges and star ratings |
-| Danger / Conflict | #f87171 / #ef4444 | #b91c1c / #dc2626 | Error alerts, wrong-option explanations, and cancel controls |
+| Paid, Lock, and Certificate Accent | #818cf8 (Soft Indigo) | #4338ca (Deep Indigo) | Paid tiers, locks, certificate credentials, pending reviews, and rating stars in warm coral orange (#f97316), avoiding yellow or amber |
+| Danger / Conflict | #fb7185 / #ef4444 | #be123c / #dc2626 | Error alerts, wrong-option explanations, and cancel controls |
 
 ### 2.2 Fluid Typography System
 

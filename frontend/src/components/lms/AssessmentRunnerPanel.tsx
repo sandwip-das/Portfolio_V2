@@ -197,8 +197,8 @@ export function AssessmentRunnerPanel({
 
   if (isLocked) {
     return (
-      <GlassCard className="space-y-4 border-amber-500/40 text-center">
-        <Lock className="mx-auto h-10 w-10 text-amber-400" />
+      <GlassCard className="space-y-4 border-indigo-500/40 text-center">
+        <Lock className="mx-auto h-10 w-10 text-indigo-400" />
         <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Exam Locked</h2>
         <p className="text-sm text-[var(--text-muted)]">{errorMsg}</p>
         <GlossyButton onClick={onAddToCart}>Add Course to Cart & Unlock</GlossyButton>
@@ -209,7 +209,7 @@ export function AssessmentRunnerPanel({
   if (errorMsg && !loaded) {
     return (
       <GlassCard className="space-y-3 text-center">
-        <p className="text-sm font-semibold text-[var(--accent-amber)]">{errorMsg}</p>
+        <p className="text-sm font-semibold text-[var(--accent-indigo)]">{errorMsg}</p>
       </GlassCard>
     );
   }
@@ -257,7 +257,7 @@ export function AssessmentRunnerPanel({
           <div
             className={`rounded-2xl border p-5 ${
               result.grading_status === "pending_review"
-                ? "border-amber-500/40 bg-amber-500/10"
+                ? "border-indigo-500/40 bg-indigo-500/10"
                 : result.passed
                 ? "border-emerald-500/40 bg-emerald-500/10"
                 : "border-rose-500/40 bg-rose-500/10"
@@ -265,7 +265,7 @@ export function AssessmentRunnerPanel({
           >
             {result.grading_status === "pending_review" ? (
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-[var(--accent-amber)]">
+                <h2 className="text-lg font-bold text-[var(--accent-indigo)]">
                   Submitted — Pending Instructor Manual Review
                 </h2>
                 <p className="text-xs text-[var(--text-prose)]">
@@ -341,7 +341,7 @@ export function AssessmentRunnerPanel({
                 <p className="font-semibold text-[var(--text-heading)]">
                   {idx + 1}. {q.question_text}
                 </p>
-                <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[11px]">
+                <span className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-heading)]">
                   {q.marks} pts
                 </span>
               </div>

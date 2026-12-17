@@ -434,7 +434,7 @@ export function LMSCourseWorkspaceClient({
                   {isDone ? (
                     <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-[var(--accent-emerald)]"}`} />
                   ) : locked ? (
-                    <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
+                    <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-indigo-200" : "text-[var(--accent-indigo)]"}`} />
                   ) : (
                     <span className="text-[10px] opacity-80">Free</span>
                   )}
@@ -464,7 +464,7 @@ export function LMSCourseWorkspaceClient({
                       {assm.title}
                     </span>
                     {locked ? (
-                      <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
+                      <Lock className={`h-3.5 w-3.5 shrink-0 ${active ? "text-indigo-200" : "text-[var(--accent-indigo)]"}`} />
                     ) : summary ? (
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -508,7 +508,7 @@ export function LMSCourseWorkspaceClient({
                   {assm.title}
                 </span>
                 {assm.access_level === "paid" && !course.has_paid_access && (
-                  <Lock className={`h-3.5 w-3.5 shrink-0 ${activeAssessmentId === assm.id ? "text-amber-200" : "text-[var(--accent-amber)]"}`} />
+                  <Lock className={`h-3.5 w-3.5 shrink-0 ${activeAssessmentId === assm.id ? "text-indigo-200" : "text-[var(--accent-indigo)]"}`} />
                 )}
               </button>
             ))}
@@ -560,8 +560,8 @@ export function LMSCourseWorkspaceClient({
               onSubmitted={() => void refreshCourseOutline()}
             />
           ) : lockedLessonPricing ? (
-            <GlassCard className="space-y-4 border-amber-500/40 text-center">
-              <Lock className="mx-auto h-10 w-10 text-amber-400" />
+            <GlassCard className="space-y-4 border-indigo-500/40 text-center">
+              <Lock className="mx-auto h-10 w-10 text-indigo-400" />
               <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Course Topic Locked</h2>
               <p className="text-sm text-[var(--text-muted)]">
                 This section is part of the Paid Tier ({lockedLessonPricing.currency} {lockedLessonPricing.final_fee}).{" "}

@@ -327,7 +327,7 @@ export function LMSCatalogClient({
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">Guest Access</p>
                   </div>
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-amber-400">{certCount}</p>
+                    <p className="text-xl font-extrabold text-indigo-400">{certCount}</p>
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">Certificates</p>
                   </div>
                 </div>
@@ -361,7 +361,7 @@ export function LMSCatalogClient({
               icon: Award,
               title: "Verified Certificates",
               desc: "Complete paid tier assessments and 3-retake final exams to earn percentage-verified certificates.",
-              color: "text-amber-400",
+              color: "text-indigo-400",
             },
           ].map((pillar) => (
             <GlassCard key={pillar.title} className="space-y-2 p-5">
@@ -470,7 +470,7 @@ export function LMSCatalogClient({
                         </span>
                       </div>
                     ) : (
-                      <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-slate-900/30 to-orange-500/10 p-5">
+                      <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-[var(--surface-subtle)] to-indigo-500/10 p-5">
                         <div>
                           <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
                             {course.category?.name || course.short_nav_label}
@@ -553,7 +553,7 @@ export function LMSCatalogClient({
               </p>
             </div>
             <GlossyButton variant="emerald" onClick={() => setReviewOpen(true)}>
-              <Star className="h-4 w-4 fill-current text-amber-200" />
+              <Star className="h-4 w-4 fill-current text-white" />
               <span>Write a Review</span>
             </GlossyButton>
           </div>

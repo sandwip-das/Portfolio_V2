@@ -200,7 +200,7 @@ export default function LMSMyProgressPage() {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                               c.access_tier === "paid"
-                                ? "bg-amber-500/15 text-amber-400"
+                                ? "bg-indigo-500/15 text-indigo-400"
                                 : "bg-emerald-500/15 text-emerald-400"
                             }`}
                           >
@@ -219,7 +219,7 @@ export default function LMSMyProgressPage() {
                                 </span>
                                 <span className="inline-flex shrink-0 items-center gap-1 font-semibold">
                                   {att.grading_status === "pending_review" ? (
-                                    <span className="text-amber-400">Pending Review</span>
+                                    <span className="text-indigo-400">Pending Review</span>
                                   ) : (
                                     <>
                                       {att.passed && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}

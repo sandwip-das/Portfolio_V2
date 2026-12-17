@@ -60,10 +60,15 @@ export function AuthGateModal() {
   const pathname = usePathname() || "";
   const dispatch = useAppDispatch();
   const open = useAppSelector((s) => s.auth.authModalOpen);
+  const blogTheme = useAppSelector((s) => s.theme.blog);
+  const lmsTheme = useAppSelector((s) => s.theme.lms);
+  const adminTheme = useAppSelector((s) => s.theme.admin);
 
-  const isBlogPortal =
-    pathname.startsWith("/blog") ||
-    (typeof window !== "undefined" && window.location.hostname.toLowerCase().startsWith("blog."));
+  const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+  const isBlogPortal = pathname.startsWith("/blog") || host.startsWith("blog.");
+  const isLmsPortal = pathname.startsWith("/lms") || pathname.startsWith("/profile") || host.startsWith("lms.");
+  const isAdminPortal = pathname.startsWith("/crm") || host.startsWith("admin.");
+  const modalTheme = isBlogPortal ? blogTheme : isLmsPortal ? lmsTheme : isAdminPortal ? adminTheme : "dark";
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [blogReaderName, setBlogReaderName] = useState("");
@@ -358,6 +363,7 @@ export function AuthGateModal() {
 
   return (
     <div
+      data-theme={modalTheme}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

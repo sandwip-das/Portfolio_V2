@@ -135,7 +135,7 @@ export function ProgressBar({
           <span className="text-[var(--text-heading)]">{clamped.toFixed(0)}%</span>
         </div>
       )}
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/70">
+      <div className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
         <div
           className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-orange-500 to-pink-500 transition-all duration-500"
           style={{ width: `${clamped}%` }}

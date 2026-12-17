@@ -65,7 +65,7 @@ export default async function CertificateVerifyPage({
         <>
           <GlassCard className="space-y-6 border-2 border-emerald-500/40 p-6 sm:p-8 text-center print:border-slate-800 print:bg-white print:text-slate-900">
             <div className="flex flex-col items-center gap-2">
-              <Award className="h-14 w-14 text-amber-400" />
+              <Award className="h-14 w-14 text-indigo-400" />
               <p className="text-sm font-bold uppercase tracking-widest text-orange-400">
                 {resolveLMSTitle(cert.academy_name)}
               </p>

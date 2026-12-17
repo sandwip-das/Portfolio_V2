@@ -115,7 +115,7 @@ export default function LMSWishlistPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="font-bold text-[var(--text-heading)]">{course.title}</h2>
-                    <p className="text-xs text-amber-400">
+                    <p className="text-xs font-semibold text-indigo-400">
                       {course.course_type === "free" ? "FREE" : `${course.pricing.currency} ${course.pricing.final_fee}`}
                     </p>
                   </div>

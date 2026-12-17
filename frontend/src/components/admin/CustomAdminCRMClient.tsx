@@ -833,7 +833,7 @@ export function CustomAdminCRMClient({
                   key: "core" as const,
                   label: "Core App",
                   icon: Briefcase,
-                  activeCls: "border-orange-500 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm",
+                  activeCls: "border-orange-500 bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-sm",
                   idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-orange-500/60",
                 },
                 {
@@ -1099,7 +1099,7 @@ export function CustomAdminCRMClient({
                   </GlassCard>
                   <GlassCard className="p-3.5">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Contacts / Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">
                       {notifications.unread_contacts} / {notifications.unread_reviews}
                     </p>
                   </GlassCard>
@@ -1137,7 +1137,7 @@ export function CustomAdminCRMClient({
                   </GlassCard>
                   <GlassCard className="p-3.5">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">{notifications.pending_exam_reviews ?? 0}</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
                   <GlassCard className="p-3.5">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
@@ -1224,7 +1224,7 @@ export function CustomAdminCRMClient({
                   </GlassCard>
                   <GlassCard className="p-3.5">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-amber)]">{notifications.pending_exam_reviews ?? 0}</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
                 </div>
               )}
@@ -1252,7 +1252,7 @@ export function CustomAdminCRMClient({
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Contacts</p>
-                        <p className="text-base font-bold text-[var(--accent-amber)]">{notifications?.unread_contacts ?? 0}</p>
+                        <p className="text-base font-bold text-[var(--accent-indigo)]">{notifications?.unread_contacts ?? 0}</p>
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Bookings</p>
@@ -1334,7 +1334,7 @@ export function CustomAdminCRMClient({
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Pending Grading</p>
-                        <p className="text-base font-bold text-[var(--accent-amber)]">{notifications?.pending_exam_reviews ?? 0}</p>
+                        <p className="text-base font-bold text-[var(--accent-indigo)]">{notifications?.pending_exam_reviews ?? 0}</p>
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Access Codes</p>
@@ -2135,7 +2135,7 @@ export function CustomAdminCRMClient({
 
                 {/* User Set Password modal action */}
                 {selectedModel.model_name === "user" && Boolean(editingRecord.id) && (
-                  <div className="flex items-end gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                  <div className="flex items-end gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3">
                     <div className="flex-1">
                       <GlossyInput
                         label="Reset User Password"

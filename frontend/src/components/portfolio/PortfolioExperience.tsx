@@ -853,7 +853,7 @@ export function PortfolioExperience({
                               className="h-14 w-16 shrink-0 rounded-lg bg-white/5 object-cover"
                             />
                           ) : (
-                            <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                            <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
                               <Award className="h-6 w-6" />
                             </div>
                           )}

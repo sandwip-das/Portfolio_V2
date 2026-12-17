@@ -347,7 +347,7 @@ export function BlogProfileModal({
           {tab === "profile" && (
             <form onSubmit={handleSaveProfile} className="space-y-3">
               {!data?.can_edit_profile && data?.profile_edit_notice && (
-                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+                <p className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-400">
                   {data.profile_edit_notice}
                 </p>
               )}

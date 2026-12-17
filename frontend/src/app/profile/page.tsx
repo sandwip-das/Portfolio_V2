@@ -301,7 +301,7 @@ export default function UserProfilePage() {
             ))}
             {(activity?.reviews || []).map((r) => (
               <div key={r.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
-                <p className="flex items-center gap-1 font-semibold text-[var(--accent-amber)]">
+                <p className="flex items-center gap-1 font-semibold text-[var(--accent-indigo)]">
                   <Star className="h-3.5 w-3.5 fill-current" /> {r.rating}/5 • {r.is_approved ? "Approved" : "Pending"}
                 </p>
                 <p className="mt-1 text-[var(--text-prose)]">{r.comment}</p>

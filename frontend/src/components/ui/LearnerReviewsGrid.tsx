@@ -41,7 +41,7 @@ export function LearnerReviewsGrid({
                 isPortfolio ? "border-white/15" : "border-[var(--border-subtle)]"
               }`}
             >
-              <div className="flex items-center gap-1 text-yellow-400">
+              <div className="flex items-center gap-1 text-orange-500">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
                     key={i}
