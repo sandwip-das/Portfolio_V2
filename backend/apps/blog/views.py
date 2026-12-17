@@ -5,15 +5,19 @@ Standalone Blog REST endpoints:
 """
 
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Count, Max, Q
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.pagination import StandardResultsSetPagination
-from apps.common.permissions import IsBlogPortalUser
+from apps.common.permissions import IsBlogPortalUser, is_blog_only_token
 from apps.common.throttles import AuthenticatedActionThrottle
+from apps.common.validators import validate_image_file
+from apps.core.models import UserProfile
+from apps.core.serializers import UserProfileSerializer
 
 from .models import (
     BlogBookmark,
@@ -184,6 +188,12 @@ class BlogPostDetailView(APIView):
 
         detail['user_reaction'] = user_reaction
         detail['is_bookmarked'] = is_bookmarked
+        detail['can_print_pdf'] = bool(
+            request.user.is_authenticated
+            and request.user.is_active
+            and request.user.is_superuser
+            and not is_blog_only_token(request)
+        )
         comments = post.comments.select_related('user').prefetch_related('reactions').order_by('created_at')
         detail['comments'] = BlogCommentSerializer(comments, many=True, context={'request': request}).data
 
@@ -357,3 +367,141 @@ class BlogCommentReactionToggleView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+def _can_edit_blog_profile(request) -> bool:
+    """Allow profile edits for full credential sessions or pure passwordless blog readers."""
+    user = request.user
+    if not is_blog_only_token(request):
+        return True
+    is_protected = (
+        user.is_superuser
+        or user.is_staff
+        or getattr(user, 'has_lms_access', False)
+        or user.has_usable_password()
+    )
+    return not is_protected
+
+
+class BlogReaderProfileView(APIView):
+    """
+    Blog Reader Profile endpoint:
+    - Name/Username & Email are strictly read-only.
+    - Editable basic details: profile_picture, profession, location, interest_field, bio.
+    - Returns reader stats, bookmarked articles, liked/interested articles, and reading history.
+    """
+
+    permission_classes = [IsBlogPortalUser]
+
+    def _serialize_payload(self, request) -> dict:
+        user = request.user
+        can_edit = _can_edit_blog_profile(request)
+        profile_data = None
+        if can_edit:
+            profile_obj, _ = UserProfile.objects.get_or_create(user=user)
+            profile_data = UserProfileSerializer(profile_obj, context={'request': request}).data
+
+        ctx = _blog_summary_context(request)
+
+        bookmarks_qs = (
+            BlogBookmark.objects.filter(user=user, post__status=BlogPost.Status.PUBLISHED)
+            .select_related('post__category', 'post__author')
+            .prefetch_related('post__tags', 'post__reactions', 'post__comments', 'post__view_tracks')
+            .order_by('-created_at')
+        )
+        bookmarked_posts = [b.post for b in bookmarks_qs]
+
+        likes_qs = (
+            BlogReaction.objects.filter(
+                user=user,
+                reaction_type=BlogReaction.ReactionType.LIKE,
+                post__status=BlogPost.Status.PUBLISHED,
+            )
+            .select_related('post__category', 'post__author')
+            .prefetch_related('post__tags', 'post__reactions', 'post__comments', 'post__view_tracks')
+            .order_by('-created_at')[:20]
+        )
+        liked_posts = [rxn.post for rxn in likes_qs]
+
+        read_rows = list(
+            BlogViewTrack.objects.filter(user=user, post__status=BlogPost.Status.PUBLISHED)
+            .values('post_id')
+            .annotate(last_read_at=Max('created_at'))
+            .order_by('-last_read_at')[:20]
+        )
+        read_ids = [r['post_id'] for r in read_rows]
+        posts_by_id = {
+            p.pk: p
+            for p in BlogPost.objects.filter(pk__in=read_ids, status=BlogPost.Status.PUBLISHED)
+            .select_related('category', 'author')
+            .prefetch_related('tags', 'reactions', 'comments', 'view_tracks')
+        }
+        read_history = [posts_by_id[pid] for pid in read_ids if pid in posts_by_id]
+
+        articles_read_count = (
+            BlogViewTrack.objects.filter(user=user, post__status=BlogPost.Status.PUBLISHED)
+            .values('post_id')
+            .distinct()
+            .count()
+        )
+        bookmarks_count = BlogBookmark.objects.filter(user=user, post__status=BlogPost.Status.PUBLISHED).count()
+        liked_count = BlogReaction.objects.filter(
+            user=user,
+            reaction_type=BlogReaction.ReactionType.LIKE,
+            post__status=BlogPost.Status.PUBLISHED,
+        ).count()
+        comments_count = BlogComment.objects.filter(user=user, post__status=BlogPost.Status.PUBLISHED).count()
+
+        display_name = f'{user.first_name} {user.last_name}'.strip() or user.username
+        return {
+            'id': user.pk,
+            'username': user.username,
+            'display_name': display_name,
+            'email': user.email,
+            'can_edit_profile': can_edit,
+            'profile_edit_notice': (
+                ''
+                if can_edit
+                else 'Sign in with your account password to view or update this registered account profile.'
+            ),
+            'profile': profile_data,
+            'stats': {
+                'articles_read_count': articles_read_count,
+                'bookmarks_count': bookmarks_count,
+                'liked_count': liked_count,
+                'comments_count': comments_count,
+            },
+            'bookmarked_posts': BlogPostSummarySerializer(bookmarked_posts, many=True, context=ctx).data,
+            'liked_posts': BlogPostSummarySerializer(liked_posts, many=True, context=ctx).data,
+            'read_history': BlogPostSummarySerializer(read_history, many=True, context=ctx).data,
+        }
+
+    def get(self, request):
+        return Response(self._serialize_payload(request), status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        if not _can_edit_blog_profile(request):
+            return Response(
+                {'detail': 'Sign in with your account password to update this registered account profile.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        profile_obj, _ = UserProfile.objects.get_or_create(user=request.user)
+        allowed_fields = ('profession', 'location', 'interest_field', 'bio')
+        payload = {}
+        for field in allowed_fields:
+            if field in request.data:
+                payload[field] = request.data.get(field)
+
+        if 'profile_picture' in request.FILES:
+            uploaded = request.FILES['profile_picture']
+            try:
+                validate_image_file(uploaded)
+            except DjangoValidationError as exc:
+                return Response({'profile_picture': exc.messages}, status=status.HTTP_400_BAD_REQUEST)
+            payload['profile_picture'] = uploaded
+
+        serializer = UserProfileSerializer(profile_obj, data=payload, partial=True, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(self._serialize_payload(request), status=status.HTTP_200_OK)

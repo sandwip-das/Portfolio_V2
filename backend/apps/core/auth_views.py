@@ -126,11 +126,18 @@ class BlogReaderAuthView(APIView):
 
         user.last_login = timezone.now()
         user.save(update_fields=['last_login'])
+        if (
+            not user.is_superuser
+            and not user.is_staff
+            and not user.has_lms_access
+            and not user.has_usable_password()
+        ):
+            UserProfile.objects.get_or_create(user=user)
 
         response = Response(
             {
                 'detail': 'Signed in to My Blog.',
-                'user': PublicUserSerializer(user, context={'blog_only': True}).data,
+                'user': PublicUserSerializer(user, context={'request': request, 'blog_only': True}).data,
             },
             status=status.HTTP_200_OK,
         )
@@ -565,10 +572,16 @@ class CurrentUserProfileView(APIView):
 
     def get(self, request):
         blog_only = is_blog_only_token(request)
-        if not blog_only:
+        is_protected = (
+            request.user.is_superuser
+            or request.user.is_staff
+            or getattr(request.user, 'has_lms_access', False)
+            or request.user.has_usable_password()
+        )
+        if not blog_only or not is_protected:
             UserProfile.objects.get_or_create(user=request.user)
         return Response(
-            PublicUserSerializer(request.user, context={'blog_only': blog_only}).data,
+            PublicUserSerializer(request.user, context={'request': request, 'blog_only': blog_only}).data,
             status=status.HTTP_200_OK,
         )
 

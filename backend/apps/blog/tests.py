@@ -189,3 +189,83 @@ class BlogAPISecurityAndSSRTests(TestCase):
         self.assertEqual(body['references'][0]['reference_type'], 'source')
         self.assertEqual(body['references'][0]['url'], 'https://example.com/griffiths')
         self.assertEqual(BlogPostReference.objects.filter(post_id=created['id']).count(), 2)
+
+    def test_blog_reader_profile_readonly_identity_and_superuser_only_print(self):
+        # Regular reader gets can_print_pdf=False; active superuser gets can_print_pdf=True
+        self.client.force_authenticate(user=self.reader)
+        reader_article = self.client.get(f'/api/v1/blog/posts/{self.post.slug}/').json()
+        self.assertFalse(reader_article['can_print_pdf'])
+
+        su_client = APIClient()
+        su_client.force_authenticate(user=self.author)
+        su_article = su_client.get(f'/api/v1/blog/posts/{self.post.slug}/').json()
+        self.assertTrue(su_article['can_print_pdf'])
+
+        # Passwordless Blog Reader signs in with Username + Email (no password)
+        blog_client = APIClient()
+        login_res = blog_client.post(
+            '/api/v1/auth/blog-reader/',
+            {'name': 'Rafiqul Islam', 'email': 'rafiq@reader.test'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+
+        # Read, like, bookmark, and comment on post
+        self.assertEqual(blog_client.get(f'/api/v1/blog/posts/{self.post.slug}/').status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            blog_client.post(f'/api/v1/blog/posts/{self.post.slug}/react/', {'reaction_type': 'like'}, format='json').status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(blog_client.post(f'/api/v1/blog/posts/{self.post.slug}/bookmark/').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            blog_client.post(f'/api/v1/blog/posts/{self.post.slug}/comments/', {'content': 'Helpful!'}, format='json').status_code,
+            status.HTTP_201_CREATED,
+        )
+
+        # Profile returns reading activity + bookmarks and allows updating general fields only (username & email immutable)
+        prof_res = blog_client.get('/api/v1/blog/profile/')
+        self.assertEqual(prof_res.status_code, status.HTTP_200_OK)
+        prof_data = prof_res.json()
+        self.assertTrue(prof_data['can_edit_profile'])
+        self.assertEqual(prof_data['email'], 'rafiq@reader.test')
+        self.assertEqual(prof_data['stats']['articles_read_count'], 1)
+        self.assertEqual(prof_data['stats']['bookmarks_count'], 1)
+        self.assertEqual(prof_data['stats']['liked_count'], 1)
+        self.assertEqual(prof_data['stats']['comments_count'], 1)
+        self.assertEqual(len(prof_data['bookmarked_posts']), 1)
+        self.assertEqual(len(prof_data['liked_posts']), 1)
+        self.assertEqual(len(prof_data['read_history']), 1)
+
+        patch_res = blog_client.patch(
+            '/api/v1/blog/profile/',
+            {
+                'username': 'hacked_name',
+                'email': 'hacked@evil.test',
+                'profession': 'Physicist',
+                'location': 'Dhaka, Bangladesh',
+                'interest_field': 'Quantum Computing',
+            },
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        patched = patch_res.json()
+        self.assertEqual(patched['email'], 'rafiq@reader.test')
+        self.assertNotEqual(patched['username'], 'hacked_name')
+        self.assertEqual(patched['profile']['profession'], 'Physicist')
+        self.assertEqual(patched['profile']['location'], 'Dhaka, Bangladesh')
+
+        # Passwordless blog_only session with a protected/superuser email cannot read/edit protected UserProfile or print PDF
+        impersonate_client = APIClient()
+        impersonate_client.post(
+            '/api/v1/auth/blog-reader/',
+            {'name': 'Tester', 'email': self.author.email},
+            format='json',
+        )
+        self.assertFalse(impersonate_client.get(f'/api/v1/blog/posts/{self.post.slug}/').json()['can_print_pdf'])
+        locked_prof = impersonate_client.get('/api/v1/blog/profile/').json()
+        self.assertFalse(locked_prof['can_edit_profile'])
+        self.assertIsNone(locked_prof['profile'])
+        self.assertEqual(
+            impersonate_client.patch('/api/v1/blog/profile/', {'location': 'Override'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )

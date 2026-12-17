@@ -13,14 +13,17 @@ import {
   LogOut,
   MessageSquare,
   Printer,
+  SendHorizontal,
   Share2,
   ThumbsDown,
   ThumbsUp,
   Trash2,
 } from "lucide-react";
-import { GlassCard, GlossyButton, GlossyTextarea } from "@/components/ui/GlassPrimitives";
-import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
+import { BlogProfileModal, BlogReaderProfileButton } from "@/components/blog/BlogProfileModal";
 import { BlogReferencesSection } from "@/components/blog/BlogReferencesSection";
+import { BlogShareModal } from "@/components/blog/BlogShareModal";
+import { GlassCard, GlossyButton } from "@/components/ui/GlassPrimitives";
+import { RichMediaRenderer } from "@/components/ui/RichMediaRenderer";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle, resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
@@ -70,6 +73,7 @@ export interface BlogArticlePayload {
   dislike_count?: number;
   user_reaction?: "like" | "dislike" | null;
   is_bookmarked?: boolean;
+  can_print_pdf?: boolean;
   comments?: BlogCommentItem[];
   related_posts?: BlogPostSummary[];
 }
@@ -105,8 +109,8 @@ function CommentBranch({
   const indentStyle = depth > 0 ? { marginLeft: `${Math.min(depth, 4) * 1.25}rem` } : undefined;
 
   return (
-    <div className="space-y-2.5" style={indentStyle}>
-      <GlassCard className={`p-4 ${depth > 0 ? "border-l-2 border-l-orange-500" : ""}`}>
+    <div className="space-y-2" style={indentStyle}>
+      <GlassCard className={`p-3 ${depth > 0 ? "border-l-2 border-l-orange-500" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
           <span className="font-semibold text-[var(--text-heading)]">
             {comment.author_name} {comment.is_edited && <span className="text-[10px] opacity-75">(edited)</span>}
@@ -147,19 +151,31 @@ function CommentBranch({
         </div>
 
         {editingCommentId === comment.id ? (
-          <div className="mt-2 space-y-2">
-            <GlossyTextarea rows={2} placeholder="Update your comment..." value={editingText} onChange={(e) => setEditingText(e.target.value)} />
-            <div className="flex gap-2">
-              <GlossyButton type="button" onClick={() => onSaveEdit(comment.id)} className="min-h-[34px] px-3 py-1 text-xs">
-                Save
-              </GlossyButton>
-              <GlossyButton type="button" variant="secondary" onClick={onCancelEdit} className="min-h-[34px] px-3 py-1 text-xs">
-                Cancel
-              </GlossyButton>
-            </div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="Update your comment..."
+              value={editingText}
+              onChange={(e) => setEditingText(e.target.value)}
+              className="glossy-field h-8 min-w-0 flex-1 rounded-lg px-2.5 text-xs"
+            />
+            <button
+              type="button"
+              onClick={() => onSaveEdit(comment.id)}
+              className="h-8 rounded-lg bg-orange-500 px-2.5 text-xs font-semibold text-white hover:bg-orange-400"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              className="h-8 rounded-lg border border-[var(--border-subtle)] px-2.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+            >
+              Cancel
+            </button>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-[var(--text-prose)]">{comment.content}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">{comment.content}</p>
         )}
       </GlassCard>
 
@@ -204,9 +220,18 @@ export function BlogReaderClient({
   const [editingText, setEditingText] = useState("");
   const [feedback, setFeedback] = useState<{ msg: string; err: boolean } | null>(null);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
 
-  const commentInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
   const prevUserIdRef = useRef<number | null>(userId);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setShareUrl(window.location.href);
+    }
+  }, [article?.slug]);
 
   const blogTitle = resolveBlogTitle(siteSettings?.blog_title);
 
@@ -299,13 +324,11 @@ export function BlogReaderClient({
     window.location.assign(resolvePortalLandingPath("blog"));
   };
 
-  const handleShare = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      showNotice("Article link copied to clipboard.");
-    } catch {
-      showNotice("Copy link from your browser address bar.");
+  const handleShare = () => {
+    if (typeof window !== "undefined") {
+      setShareUrl(window.location.href);
     }
+    setShareOpen(true);
   };
 
   const widthClass =
@@ -488,14 +511,16 @@ export function BlogReaderClient({
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
             {blogUser ? (
               <div className="flex items-center gap-1.5">
-                <span className="rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-heading)]">
-                  {blogUser.first_name || blogUser.username}
-                </span>
+                <BlogReaderProfileButton
+                  name={blogUser.first_name || blogUser.username}
+                  avatarUrl={blogUser.profile?.profile_picture}
+                  onClick={() => setProfileOpen(true)}
+                />
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
                   title="Sign Out"
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-rose-400 hover:border-rose-400"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-xs text-rose-400 hover:border-rose-400"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -627,36 +652,72 @@ export function BlogReaderClient({
                 references={article.references}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-4 print:hidden">
-                <div className="flex flex-wrap gap-2">
-                  <GlossyButton
-                    variant={article.user_reaction === "like" ? "primary" : "secondary"}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--border-subtle)] py-3 print:hidden">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
                     onClick={() => void handleReact("like")}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                      article.user_reaction === "like"
+                        ? "border-orange-500 bg-gradient-to-r from-orange-500 to-pink-500 text-white"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-orange-400"
+                    }`}
                   >
-                    <ThumbsUp className="h-4 w-4" />
+                    <ThumbsUp className="h-3.5 w-3.5" />
                     <span>{article.like_count}</span>
-                  </GlossyButton>
-                  <GlossyButton
-                    variant={article.user_reaction === "dislike" ? "danger" : "secondary"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => void handleReact("dislike")}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                      article.user_reaction === "dislike"
+                        ? "border-rose-500 bg-rose-600 text-white"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-rose-400"
+                    }`}
                   >
-                    <ThumbsDown className="h-4 w-4" />
+                    <ThumbsDown className="h-3.5 w-3.5" />
                     <span>{article.dislike_count ?? 0}</span>
-                  </GlossyButton>
+                  </button>
+                  <span
+                    title="Total reads"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-muted)]"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-orange-400" />
+                    <span>{article.view_count ?? 0}</span>
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <GlossyButton variant="secondary" onClick={() => void handleShare()}>
-                    <Share2 className="h-4 w-4" />
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition hover:border-orange-400"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
                     <span>Share</span>
-                  </GlossyButton>
-                  <GlossyButton variant="secondary" onClick={() => window.print()}>
-                    <Printer className="h-4 w-4" />
-                    <span>Print / PDF</span>
-                  </GlossyButton>
-                  <GlossyButton variant={article.is_bookmarked ? "emerald" : "secondary"} onClick={() => void handleBookmark()}>
-                    <Bookmark className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleBookmark()}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                      article.is_bookmarked
+                        ? "border-emerald-500 bg-emerald-600 text-white"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-emerald-400"
+                    }`}
+                  >
+                    <Bookmark className="h-3.5 w-3.5" />
                     <span>{article.is_bookmarked ? "Bookmarked" : "Bookmark"}</span>
-                  </GlossyButton>
+                  </button>
+                  {article.can_print_pdf && (
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition hover:border-orange-400"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Print / PDF</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -677,31 +738,41 @@ export function BlogReaderClient({
                 </section>
               )}
 
-              <section className="space-y-4 print:hidden">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-heading)]">
-                  <MessageSquare className="h-5 w-5 text-orange-400" />
+              <section className="space-y-3 print:hidden">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-heading)] sm:text-lg">
+                  <MessageSquare className="h-4 w-4 text-orange-400" />
                   <span>Comments ({article.comments?.length ?? 0})</span>
                 </h2>
-                <form onSubmit={handleCommentSubmit} className="space-y-2.5">
+                <form onSubmit={handleCommentSubmit} className="space-y-1.5">
                   {replyParentId && (
-                    <p className="text-xs text-orange-400">
+                    <p className="text-[11px] text-orange-400">
                       Replying to comment #{replyParentId}{" "}
                       <button type="button" onClick={() => setReplyParentId(null)} className="underline">
                         Cancel
                       </button>
                     </p>
                   )}
-                  <GlossyTextarea
-                    ref={commentInputRef}
-                    rows={3}
-                    placeholder={user ? "Share a technical thought or question..." : "Sign in to join the discussion..."}
-                    value={commentText}
-                    onChange={(e) => setCommentText(e.target.value)}
-                  />
-                  <GlossyButton type="submit">Post Comment</GlossyButton>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={commentInputRef}
+                      type="text"
+                      placeholder={blogUser ? "Write a comment..." : "Sign in to join the discussion..."}
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      className="glossy-field h-9 min-w-0 flex-1 rounded-xl px-3 py-1 text-xs text-[var(--text-prose)] placeholder:text-xs placeholder:text-[var(--text-muted)]/80 sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Post comment"
+                      title="Post comment"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow transition hover:opacity-95"
+                    >
+                      <SendHorizontal className="h-4 w-4" />
+                    </button>
+                  </div>
                 </form>
 
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {rootComments.map((c) => (
                     <CommentBranch
                       key={c.id}
@@ -761,6 +832,23 @@ export function BlogReaderClient({
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
         </footer>
       )}
+
+      <BlogShareModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={article.title}
+        shareUrl={shareUrl}
+      />
+
+      <BlogProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onBookmarkChanged={(slug, isBm) => {
+          if (article.slug === slug) {
+            setArticle({ ...article, is_bookmarked: isBm });
+          }
+        }}
+      />
     </div>
   );
 }

@@ -79,7 +79,14 @@ class PublicUserSerializer(serializers.ModelSerializer):
         if self.context.get('blog_only'):
             data['has_blog_access'] = True
             data['has_lms_access'] = False
-            data['profile'] = None
+            is_protected = (
+                instance.is_superuser
+                or instance.is_staff
+                or getattr(instance, 'has_lms_access', False)
+                or instance.has_usable_password()
+            )
+            if is_protected:
+                data['profile'] = None
         return data
 
 

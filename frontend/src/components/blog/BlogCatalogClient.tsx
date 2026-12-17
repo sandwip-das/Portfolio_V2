@@ -16,6 +16,7 @@ import {
   Sparkles,
   ThumbsUp,
 } from "lucide-react";
+import { BlogProfileModal, BlogReaderProfileButton } from "@/components/blog/BlogProfileModal";
 import { GlassCard, GlossyButton, GlossyInput } from "@/components/ui/GlassPrimitives";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { resolveBlogTitle, resolvePortalLandingPath } from "@/lib/branding";
@@ -65,6 +66,7 @@ export function BlogCatalogClient({
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [savedPosts, setSavedPosts] = useState<BlogPostSummary[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const blogTitle = resolveBlogTitle(siteSettings?.blog_title);
@@ -264,14 +266,16 @@ export function BlogCatalogClient({
 
             {blogUser ? (
               <div className="flex items-center gap-1.5">
-                <span className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)]">
-                  {blogUser.first_name || blogUser.username}
-                </span>
+                <BlogReaderProfileButton
+                  name={blogUser.first_name || blogUser.username}
+                  avatarUrl={blogUser.profile?.profile_picture}
+                  onClick={() => setProfileOpen(true)}
+                />
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
                   title="Sign Out"
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-rose-400 hover:border-rose-400"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-xs text-rose-400 hover:border-rose-400"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -523,11 +527,17 @@ export function BlogCatalogClient({
         ) : filtered.length === 0 ? (
           <GlassCard className="space-y-3 py-12 text-center">
             <p className="text-sm font-semibold text-[var(--text-heading)]">
-              {showSavedOnly ? "You have no saved articles yet." : "No articles match your current filter."}
+              {showSavedOnly
+                ? "You have no saved articles yet."
+                : query || selectedCategory || selectedTag
+                ? "No articles match your current filter."
+                : "No blog articles published yet."}
             </p>
-            <GlossyButton variant="secondary" onClick={resetAllFilters}>
-              Show All Articles
-            </GlossyButton>
+            {(showSavedOnly || query || selectedCategory || selectedTag) && (
+              <GlossyButton variant="secondary" onClick={resetAllFilters}>
+                Show All Articles
+              </GlossyButton>
+            )}
           </GlassCard>
         ) : (
           gridPosts.length > 0 && (
@@ -614,6 +624,17 @@ export function BlogCatalogClient({
           <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
         </footer>
       )}
+
+      <BlogProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onBookmarkChanged={(slug, isBm) => {
+          setPosts((prev) => prev.map((p) => (p.slug === slug ? { ...p, is_bookmarked: isBm } : p)));
+          if (!isBm) {
+            setSavedPosts((prev) => prev.filter((p) => p.slug !== slug));
+          }
+        }}
+      />
     </div>
   );
 }
