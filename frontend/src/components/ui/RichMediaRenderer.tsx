@@ -227,26 +227,28 @@ function LessonExampleCard({
   onTryIt?: (code: string) => void;
 }) {
   return (
-    <div className="my-5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 shadow-md">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-[var(--text-heading)] sm:text-base">{example.title}</h3>
-        {example.is_runnable !== false && onTryIt && (
-          <button
-            type="button"
-            onClick={() => onTryIt(example.starter_code)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            <span>Try it Yourself &raquo;</span>
-          </button>
-        )}
-      </div>
-      {example.description && <p className="mb-3 text-xs leading-relaxed text-[var(--text-muted)]">{example.description}</p>}
-      <div className="rounded-xl border-l-4 border-l-emerald-500 bg-[var(--bg-canvas)] p-3.5">
+    <div className="my-5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5">
+      <h3 className="mb-2 text-lg font-semibold text-[var(--text-heading)]">
+        {example.title || "Example"}
+      </h3>
+      {example.description && (
+        <p className="mb-3 text-sm leading-relaxed text-[var(--text-prose)]">{example.description}</p>
+      )}
+      <div className="my-3 border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-3.5 py-3">
         <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
           <code>{example.starter_code}</code>
         </pre>
       </div>
+      {example.is_runnable !== false && onTryIt && (
+        <button
+          type="button"
+          onClick={() => onTryIt(example.starter_code)}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
+        >
+          <Play className="h-3.5 w-3.5 fill-current" />
+          <span>Try it Yourself &raquo;</span>
+        </button>
+      )}
     </div>
   );
 }

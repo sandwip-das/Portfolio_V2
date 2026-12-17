@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   Bookmark,
@@ -51,6 +51,7 @@ export function LMSHeader({
   onResetFilters?: () => void;
   searchValue?: string;
 }) {
+  const pathname = usePathname() || "";
   const router = useRouter();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
@@ -557,24 +558,31 @@ export function LMSHeader({
         )}
 
         {(resolvedSettings?.show_tech_topbar ?? true) && (
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-[47px] py-1.5 sm:px-[63px] lg:px-[79px]">
-            <div className="mx-auto flex w-full max-w-[1680px] gap-2 overflow-x-auto text-xs font-bold uppercase tracking-wider">
+          <div className="border-t border-white/10 bg-[#282A35] px-[47px] sm:px-[63px] lg:px-[79px]">
+            <div className="mx-auto flex w-full max-w-[1680px] items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide">
               {subjectTabs.length > 0
-                ? subjectTabs.map((c) => (
-                    <Link
-                      key={c.id}
-                      href={`/lms/courses/${c.slug}`}
-                      className="shrink-0 rounded-lg px-2.5 py-1 text-[var(--text-muted)] transition hover:bg-emerald-500/20 hover:text-emerald-400"
-                    >
-                      {c.short_nav_label}
-                    </Link>
-                  ))
+                ? subjectTabs.map((c) => {
+                    const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
+                    return (
+                      <Link
+                        key={c.id}
+                        href={`/lms/courses/${c.slug}`}
+                        className={`shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
+                          isActive
+                            ? "bg-[#04AA6D] text-white"
+                            : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
+                        }`}
+                      >
+                        {c.short_nav_label}
+                      </Link>
+                    );
+                  })
                 : ["PYTHON", "NUMPY", "PANDAS", "MATPLOTLIB", "SEABORN", "SCIPY", "SCIKIT-LEARN", "ML/DL", "SOLID STATE", "QUANTUM"].map(
                     (label) => (
                       <Link
                         key={label}
                         href={`/lms?q=${encodeURIComponent(label)}`}
-                        className="shrink-0 rounded-lg px-2.5 py-1 text-[var(--text-muted)] hover:text-emerald-400"
+                        className="shrink-0 px-3.5 py-2.5 whitespace-nowrap text-[#f1f1f1] transition hover:bg-black/40 hover:text-white"
                       >
                         {label}
                       </Link>

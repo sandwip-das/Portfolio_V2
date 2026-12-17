@@ -14,13 +14,12 @@ import {
   Layers,
   Search,
   ShoppingBag,
-  Sparkles,
   Star,
   Terminal,
 } from "lucide-react";
-import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
+import { GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { LearnerReviewsGrid } from "@/components/ui/LearnerReviewsGrid";
-import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
+import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { resolveLMSTitle } from "@/lib/branding";
 import { apiRequest, formatApiError } from "@/lib/clientApi";
@@ -240,60 +239,58 @@ export function LMSCatalogClient({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1680px] space-y-8 px-[47px] py-6 sm:px-[63px] lg:px-[79px]">
-        {/* Industry-Grade Split Academy Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-2xl backdrop-blur-xl sm:p-9">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-12 h-72 w-72 rounded-full bg-orange-500/10 blur-3xl" />
+      <main className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
+        <div className="border-x border-b border-[var(--border-subtle)] bg-[var(--surface-card)]">
+          {/* Flush Two-Column W3Schools-Style Hero + Example Panel */}
+          <section className="grid gap-0 border-b border-[var(--border-subtle)] lg:grid-cols-12">
+            <div className="space-y-5 p-6 sm:p-8 lg:col-span-7 lg:border-r lg:border-[var(--border-subtle)] lg:p-10">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
+                {academyTitle} &bull; Open Free Tutorials &amp; Verified Pathways
+              </p>
 
-          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{academyTitle} • Open Free Tutorials + Verified Pathways</span>
-              </div>
-
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
+              <h1 className="text-3xl font-bold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
                 {siteSettings?.hero_heading || "Master Python, Data Science & Computational Physics"}
               </h1>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-prose)] sm:text-base">
                 {siteSettings?.hero_subtitle ||
                   "Start learning free structured lessons right away—no registration required. Sign in to track course completion, solve interactive quizzes, or unlock Paid Certification pathways."}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a href="#catalog">
-                  <GlossyButton variant="emerald" className="px-6 py-3">
-                    <GraduationCap className="h-4 w-4" />
-                    <span>Explore Free Curriculum</span>
-                  </GlossyButton>
+                <a
+                  href="#catalog"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-[5px] bg-[#04AA6D] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#059862]"
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  <span>Explore Free Curriculum</span>
                 </a>
                 {lmsUser ? (
-                  <Link href="/lms/my-progress">
-                    <GlossyButton variant="secondary" className="px-5 py-3">
-                      <BookOpenCheck className="h-4 w-4 text-orange-400" />
-                      <span>Learner Dashboard</span>
-                    </GlossyButton>
+                  <Link
+                    href="/lms/my-progress"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--text-heading)] transition hover:border-[#04AA6D]"
+                  >
+                    <BookOpenCheck className="h-4 w-4 text-orange-400" />
+                    <span>Learner Dashboard</span>
                   </Link>
                 ) : (
-                  <GlossyButton
-                    variant="secondary"
+                  <button
+                    type="button"
                     onClick={() => dispatch(setAuthModalOpen(true))}
-                    className="px-5 py-3"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--text-heading)] transition hover:border-[#04AA6D]"
                   >
-                    <BookOpenCheck className="h-4 w-4 text-emerald-400" />
+                    <BookOpenCheck className="h-4 w-4 text-[var(--accent-emerald)]" />
                     <span>Sign In for Progress &amp; Tests</span>
-                  </GlossyButton>
+                  </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-semibold">
                 {["Python 3", "NumPy", "Pandas", "SciPy", "Matplotlib", "Scikit-learn", "Quantum & Solid State"].map(
                   (tag) => (
                     <span
                       key={tag}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-muted)]"
+                      className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-muted)]"
                     >
                       {tag}
                     </span>
@@ -302,270 +299,322 @@ export function LMSCatalogClient({
               </div>
             </div>
 
-            {/* Right Interactive Academy Telemetry + Code Preview Box */}
-            <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 shadow-inner">
-                <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-400">
-                    <Terminal className="h-3.5 w-3.5" /> example_playground.py
+            {/* Right Interactive Academy Telemetry + Example Box (flush) */}
+            <div className="flex flex-col justify-between space-y-5 bg-[var(--surface-subtle)] p-6 sm:p-8 lg:col-span-5">
+              <div>
+                <div className="mb-2.5 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[var(--text-heading)]">
+                    <Terminal className="h-3.5 w-3.5 text-[var(--accent-emerald)]" /> Python Scientific Example
                   </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                  <span className="text-[11px] font-semibold text-[var(--accent-emerald)]">
                     Embedded in Lessons
                   </span>
                 </div>
-                <pre className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-prose)]">
-                  <code>{`import numpy as np\nfrom scipy.constants import hbar, e\n\nlevels = np.arange(1, 5)**2 * 0.376\nprint("Quantum energies (eV):", levels)`}</code>
-                </pre>
+                <div className="border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] p-3.5">
+                  <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[var(--text-prose)]">
+                    <code>{`import numpy as np\nfrom scipy.constants import hbar, e\n\nlevels = np.arange(1, 5)**2 * 0.376\nprint("Quantum energies (eV):", levels)`}</code>
+                  </pre>
+                </div>
+                {landingCourses[0] && (
+                  <Link
+                    href={`/lms/courses/${landingCourses[0].slug}`}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#059862]"
+                  >
+                    <span>Try in Workspace &raquo;</span>
+                  </Link>
+                )}
+              </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-[var(--text-heading)]">{freeCount}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Open Tracks</p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-emerald-400">Free</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Guest Access</p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-indigo-400">{certCount}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Certificates</p>
-                  </div>
+              <div className="grid grid-cols-3 gap-0 divide-x divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--surface-card)]">
+                <div className="p-3 text-center">
+                  <p className="text-xl font-extrabold text-[var(--text-heading)]">{freeCount}</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Open Tracks</p>
+                </div>
+                <div className="p-3 text-center">
+                  <p className="text-xl font-extrabold text-emerald-400">Free</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Guest Access</p>
+                </div>
+                <div className="p-3 text-center">
+                  <p className="text-xl font-extrabold text-indigo-400">{certCount}</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Certificates</p>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Engineering Learning Pillars Strip */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              icon: Layers,
-              title: "Structured Study Sidebar",
-              desc: "Read free topics without login—complete with diagrams, formulas, video, and Next/Prev navigation.",
-              color: "text-emerald-400",
-            },
-            {
-              icon: Cpu,
-              title: "In-Lesson Python Playgrounds",
-              desc: "Interactive 'Try it Yourself' playgrounds embedded directly inside each topic where Python applies.",
-              color: "text-sky-400",
-            },
-            {
-              icon: Code2,
-              title: "Free Practice vs Paid Exams",
-              desc: "Unified single course syllabus: free topics open to all, while paid modules & exams unlock via Paid Courses.",
-              color: "text-orange-400",
-            },
-            {
-              icon: Award,
-              title: "Verified Certificates",
-              desc: "Complete paid tier assessments and 3-retake final exams to earn percentage-verified certificates.",
-              color: "text-indigo-400",
-            },
-          ].map((pillar) => (
-            <GlassCard key={pillar.title} className="space-y-2 p-5">
-              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] ${pillar.color}`}>
-                <pillar.icon className="h-5 w-5" />
+          {/* Flush 4-Column Engineering Learning Pillars Strip */}
+          <section className="grid gap-0 divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)] sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+            {[
+              {
+                icon: Layers,
+                title: "Structured Study Sidebar",
+                desc: "Read free topics without login—complete with diagrams, formulas, video, and Next/Prev navigation.",
+                color: "text-emerald-400",
+              },
+              {
+                icon: Cpu,
+                title: "In-Lesson Python Playgrounds",
+                desc: "Interactive 'Try it Yourself' playgrounds embedded directly inside each topic where Python applies.",
+                color: "text-sky-400",
+              },
+              {
+                icon: Code2,
+                title: "Free Practice vs Paid Exams",
+                desc: "Unified single course syllabus: free topics open to all, while paid modules & exams unlock via Paid Courses.",
+                color: "text-orange-400",
+              },
+              {
+                icon: Award,
+                title: "Verified Certificates",
+                desc: "Complete paid tier assessments and 3-retake final exams to earn percentage-verified certificates.",
+                color: "text-indigo-400",
+              },
+            ].map((pillar) => (
+              <div key={pillar.title} className="space-y-2 p-5">
+                <div className="flex items-center gap-2.5">
+                  <pillar.icon className={`h-5 w-5 shrink-0 ${pillar.color}`} />
+                  <h2 className="text-sm font-bold text-[var(--text-heading)]">{pillar.title}</h2>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">{pillar.desc}</p>
               </div>
-              <h2 className="text-sm font-bold text-[var(--text-heading)]">{pillar.title}</h2>
-              <p className="text-xs leading-relaxed text-[var(--text-muted)]">{pillar.desc}</p>
-            </GlassCard>
-          ))}
-        </section>
+            ))}
+          </section>
 
-        {/* Structured Course Filter & Open Catalog (Paid-only course cards excluded from landing page) */}
-        <section id="catalog" className="space-y-5">
-          <GlassCard className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
-                  Open Curriculum &amp; Interactive Courses
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Start any course freely without registration. Paid-only courses &amp; certification upgrades are available in the{" "}
-                  <strong className="text-orange-400">Paid Courses</strong> menu above.
-                </p>
+          {/* W3Schools-Style Left Track Sidebar + Flush Curriculum Catalog */}
+          <section id="catalog" className="flex flex-col border-b border-[var(--border-subtle)] lg:flex-row">
+            {/* Left Sidebar Index (zero gap to right panel) */}
+            <aside className="w-full shrink-0 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:w-[250px] lg:border-b-0 lg:border-r xl:w-[270px]">
+              <div className="border-b border-[var(--border-subtle)] px-4 py-3">
+                <h2 className="text-[15px] font-bold text-[var(--text-heading)]">Tutorials &amp; Tracks</h2>
               </div>
-              <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-                {(["all", "free", "hybrid"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setTypeFilter(tab)}
-                    className={`min-h-[38px] rounded-xl px-3.5 capitalize transition ${
-                      typeFilter === tab
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-emerald-400"
-                    }`}
-                  >
-                    {tab === "hybrid" ? "Free + Paid Tier" : tab === "free" ? "100% Free" : "All Open Courses"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[240px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                <GlossyInput
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={siteSettings?.search_placeholder || "Search Python, NumPy, Pandas, Quantum Physics..."}
-                  className="pl-9"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2 text-xs">
+              <div className="py-1">
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className={`rounded-full px-3.5 py-1.5 font-semibold transition ${
+                  className={`flex w-full items-center justify-between px-4 py-2 text-left text-[13.5px] transition ${
                     !categorySlug && typeFilter === "all" && !query
-                      ? "bg-orange-500 text-white"
-                      : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                      ? "bg-[#04AA6D] font-semibold text-white"
+                      : "text-[var(--text-prose)] hover:bg-[var(--border-subtle)]/40"
                   }`}
                 >
-                  All Tracks
+                  <span>All Open Tracks</span>
+                  <span className="text-[11px] opacity-80">{landingCourses.length}</span>
                 </button>
                 {categories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setCategorySlug(cat.slug === categorySlug ? "" : cat.slug)}
-                    className={`rounded-full px-3.5 py-1.5 font-semibold transition ${
+                    className={`flex w-full items-center justify-between px-4 py-2 text-left text-[13.5px] transition ${
                       categorySlug === cat.slug
-                        ? "bg-orange-500 text-white"
-                        : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                        ? "bg-[#04AA6D] font-semibold text-white"
+                        : "text-[var(--text-prose)] hover:bg-[var(--border-subtle)]/40"
                     }`}
                   >
-                    {cat.name}
+                    <span className="truncate">{cat.name}</span>
                   </button>
                 ))}
               </div>
-            </div>
-          </GlassCard>
 
-          {filtered.length === 0 ? (
-            <GlassCard className="space-y-3 py-12 text-center">
-              <p className="text-sm font-semibold text-[var(--text-heading)]">No courses match your current search or filter.</p>
-              <GlossyButton variant="secondary" onClick={resetFilters}>
-                Show All Open Courses
-              </GlossyButton>
-            </GlassCard>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((course) => (
-                <GlassCard key={course.id} className="group flex flex-col justify-between overflow-hidden p-0">
+              <div className="border-t border-[var(--border-subtle)] px-4 py-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Quick Course Links
+                </p>
+              </div>
+              <div className="pb-3">
+                {landingCourses.map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/lms/courses/${c.slug}`}
+                    className="block truncate px-4 py-1.5 text-[13px] text-[var(--text-prose)] transition hover:bg-[var(--border-subtle)]/40 hover:text-[var(--text-heading)]"
+                  >
+                    {c.title}
+                  </Link>
+                ))}
+              </div>
+            </aside>
+
+            {/* Right Main Catalog Panel */}
+            <div className="min-w-0 flex-1">
+              <div className="space-y-4 border-b border-[var(--border-subtle)] p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    {course.thumbnail ? (
-                      <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)]">
-                        <img
-                          src={course.thumbnail}
-                          alt={course.title}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                        <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur">
-                          {course.short_nav_label}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-[var(--surface-subtle)] to-indigo-500/10 p-5">
-                        <div>
-                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                            {course.category?.name || course.short_nav_label}
-                          </span>
-                          <p className="mt-2 font-mono text-lg font-extrabold text-[var(--text-heading)]">
-                            {course.primary_language?.name || course.short_nav_label}
+                    <h2 className="text-2xl font-bold text-[var(--text-heading)] sm:text-3xl">
+                      Open Curriculum &amp; Interactive Courses
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Start any course freely without registration. Paid-only courses &amp; certification upgrades are available in the{" "}
+                      <strong className="text-orange-400">Paid Courses</strong> menu above.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+                    {(["all", "free", "hybrid"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setTypeFilter(tab)}
+                        className={`min-h-[36px] rounded-[5px] px-3.5 capitalize transition ${
+                          typeFilter === tab
+                            ? "bg-[#04AA6D] text-white"
+                            : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[#04AA6D]"
+                        }`}
+                      >
+                        {tab === "hybrid" ? "Free + Paid Tier" : tab === "free" ? "100% Free" : "All Open Courses"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <GlossyInput
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={siteSettings?.search_placeholder || "Search Python, NumPy, Pandas, Quantum Physics..."}
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <div
+                className="border-b px-5 py-3 text-xs font-medium text-[var(--text-heading)] sm:px-7"
+                style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
+              >
+                Click any course below to enter the structured sidebar tutorial workspace with free lessons, diagrams, and interactive Python &ldquo;Try it Yourself&rdquo; labs.
+              </div>
+
+              {filtered.length === 0 ? (
+                <div className="space-y-3 py-12 text-center">
+                  <p className="text-sm font-semibold text-[var(--text-heading)]">No courses match your current search or filter.</p>
+                  <GlossyButton variant="secondary" onClick={resetFilters}>
+                    Show All Open Courses
+                  </GlossyButton>
+                </div>
+              ) : (
+                <div className="grid gap-0 md:grid-cols-2 xl:grid-cols-3">
+                  {filtered.map((course) => (
+                    <div
+                      key={course.id}
+                      className="group flex flex-col justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)] md:border-r"
+                    >
+                      <div>
+                        {course.thumbnail ? (
+                          <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)]">
+                            <img
+                              src={course.thumbnail}
+                              alt={course.title}
+                              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            />
+                            <span className="absolute left-3 top-3 rounded-[4px] bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur">
+                              {course.short_nav_label}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5">
+                            <div>
+                              <span className="rounded-[4px] border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                                {course.category?.name || course.short_nav_label}
+                              </span>
+                              <p className="mt-2 font-mono text-lg font-extrabold text-[var(--text-heading)]">
+                                {course.primary_language?.name || course.short_nav_label}
+                              </p>
+                            </div>
+                            <Code2 className="h-10 w-10 text-emerald-400/70" />
+                          </div>
+                        )}
+
+                        <div className="space-y-2.5 p-5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-[4px] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--text-muted)]">
+                                {course.level}
+                              </span>
+                              <span className="rounded-[4px] bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
+                                {course.course_type === "free" ? "FREE" : "FREE TOPICS + PAID TIER"}
+                              </span>
+                            </div>
+
+                            {wishlistEnabled && (
+                              <button
+                                type="button"
+                                aria-label="Toggle Wishlist"
+                                onClick={() => void handleToggleWishlist(course)}
+                                className="flex h-8 w-8 items-center justify-center rounded-[5px] border border-[var(--border-subtle)] hover:border-pink-400"
+                              >
+                                <Heart
+                                  className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`}
+                                />
+                              </button>
+                            )}
+                          </div>
+
+                          <h3 className="text-lg font-bold text-[var(--text-heading)] transition group-hover:text-[#04AA6D]">
+                            {course.title}
+                          </h3>
+                          <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                            {course.short_description}
                           </p>
                         </div>
-                        <Code2 className="h-10 w-10 text-emerald-400/70" />
                       </div>
-                    )}
 
-                    <div className="space-y-3 p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--text-muted)]">
-                            {course.level}
-                          </span>
-                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
-                            {course.course_type === "free" ? "FREE" : "FREE TOPICS + PAID TIER"}
-                          </span>
-                        </div>
-
-                        {wishlistEnabled && (
-                          <button
-                            type="button"
-                            aria-label="Toggle Wishlist"
-                            onClick={() => void handleToggleWishlist(course)}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] hover:border-pink-400"
+                      <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] px-5 py-3.5">
+                        <Link
+                          href={`/lms/courses/${course.slug}`}
+                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[5px] bg-[#04AA6D] px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-[#059862]"
+                        >
+                          <span>Start Learning</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                        {cartEnabled && course.course_type !== "free" && (
+                          <GlossyButton
+                            variant={course.is_in_cart ? "secondary" : "primary"}
+                            onClick={() => void handleAddToCart(course)}
+                            className="rounded-[5px] px-3.5"
                           >
-                            <Heart
-                              className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`}
-                            />
-                          </button>
+                            <ShoppingBag className="h-4 w-4" />
+                            <span>{course.is_in_cart ? "In Cart" : "Upgrade"}</span>
+                          </GlossyButton>
                         )}
                       </div>
-
-                      <h3 className="text-lg font-bold text-[var(--text-heading)] transition group-hover:text-emerald-400">
-                        {course.title}
-                      </h3>
-                      <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
-                        {course.short_description}
-                      </p>
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
-                    <Link href={`/lms/courses/${course.slug}`} className="flex-1">
-                      <GlossyButton variant="emerald" className="w-full">
-                        <span>Start Learning</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </GlossyButton>
-                    </Link>
-                    {cartEnabled && course.course_type !== "free" && (
-                      <GlossyButton
-                        variant={course.is_in_cart ? "secondary" : "primary"}
-                        onClick={() => void handleAddToCart(course)}
-                        className="px-3.5"
-                      >
-                        <ShoppingBag className="h-4 w-4" />
-                        <span>{course.is_in_cart ? "In Cart" : "Upgrade"}</span>
-                      </GlossyButton>
-                    )}
-                  </div>
-                </GlassCard>
-              ))}
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </section>
+          </section>
 
-        {/* Learners' Review Section */}
-        <section id="learners-review" className="space-y-6 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6">
-            <div>
-              <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
-                Learners&apos; Review
-              </h2>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
-                Feedback shared by learners studying Python, Data Science, and Physics on {academyTitle}.
-              </p>
+          {/* Learners' Review Section (flush directly beneath curriculum) */}
+          <section id="learners-review">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 sm:px-8">
+              <div>
+                <h2 className="text-2xl font-bold text-[var(--text-heading)] sm:text-3xl">
+                  Learners&apos; Review
+                </h2>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  Feedback shared by learners studying Python, Data Science, and Physics on {academyTitle}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
+              >
+                <Star className="h-4 w-4 fill-current text-white" />
+                <span>Write a Review</span>
+              </button>
             </div>
-            <GlossyButton variant="emerald" onClick={() => setReviewOpen(true)}>
-              <Star className="h-4 w-4 fill-current text-white" />
-              <span>Write a Review</span>
-            </GlossyButton>
-          </div>
 
-          {reviews.length > 0 ? (
-            <LearnerReviewsGrid reviews={reviews} variant="lms" />
-          ) : (
-            <GlassCard className="py-8 text-center text-sm text-[var(--text-muted)]">
-              Be the first learner to share your feedback on {academyTitle}!
-            </GlassCard>
-          )}
-        </section>
+            <div className="p-5 sm:p-8">
+              {reviews.length > 0 ? (
+                <LearnerReviewsGrid reviews={reviews} variant="lms" />
+              ) : (
+                <div className="py-8 text-center text-sm text-[var(--text-muted)]">
+                  Be the first learner to share your feedback on {academyTitle}!
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
       </main>
 
       {siteSettings?.footer_text && (
