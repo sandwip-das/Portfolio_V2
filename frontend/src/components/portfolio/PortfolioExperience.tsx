@@ -624,9 +624,9 @@ export function PortfolioExperience({
                 </div>
               </div>
 
-              {/* Right: Profile Image */}
+              {/* Right: Profile Image — shifted further left from right border without changing page padding */}
               <div className="relative order-1 mb-6 flex justify-center md:order-2 md:mb-0 md:justify-end">
-                <div className="group relative inline-block md:-translate-x-[20px]">
+                <div className="group relative inline-block md:-translate-x-[48px] lg:-translate-x-[50px]">
                   <div className="absolute inset-0 animate-pulse rounded-3xl bg-gradient-to-r from-orange-500 to-pink-500 opacity-30 blur-2xl" />
                   <div className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-r from-orange-500 via-[#FF8E53] to-pink-500 opacity-80 shadow-[0_0_30px_rgba(249,115,22,0.4)] transition duration-500 group-hover:scale-105" />
                   {settings?.hero_profile_image ? (
@@ -1000,7 +1000,7 @@ export function PortfolioExperience({
                               rel="noopener noreferrer"
                               title="Live Demo"
                               aria-label="Live Demo"
-                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-orange-500 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-white hover:text-orange-600"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-orange-500 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:border-orange-500 hover:bg-white hover:text-orange-600"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                               <span>Live Demo</span>
@@ -1013,7 +1013,7 @@ export function PortfolioExperience({
                               rel="noopener noreferrer"
                               title="GitHub Repository"
                               aria-label="GitHub Repository"
-                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-slate-800 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-white hover:text-slate-900"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-slate-800 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:border-slate-300 hover:bg-white hover:text-slate-900"
                             >
                               <GitHubMark className="h-3.5 w-3.5" />
                               <span>GitHub</span>
