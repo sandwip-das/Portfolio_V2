@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   BookOpen,
@@ -121,47 +121,51 @@ function SocialPlatformIcon({ platform, iconClass }: { platform: string; iconCla
 }
 
 function AnimatedContactArtwork() {
-  const [lottieReady, setLottieReady] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (customElements.get("lottie-player")) {
-      setLottieReady(true);
-      return;
-    }
-    const existing = document.querySelector<HTMLScriptElement>('script[src*="lottie-player"]');
-    const onLoad = () => setLottieReady(true);
-    if (existing) {
-      existing.addEventListener("load", onLoad);
-      return () => existing.removeEventListener("load", onLoad);
-    }
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js";
-    script.async = true;
-    script.onload = onLoad;
-    document.head.appendChild(script);
+    let destroyed = false;
+    let anim: { destroy: () => void } | null = null;
+
+    const mountLottie = async () => {
+      if (!containerRef.current) return;
+      try {
+        const [{ default: lottie }, resp] = await Promise.all([
+          import("lottie-web"),
+          fetch("/animations/contact-lottie.json"),
+        ]);
+        if (destroyed || !containerRef.current || !resp.ok) return;
+        const animationData = await resp.json();
+        if (destroyed || !containerRef.current) return;
+        containerRef.current.innerHTML = "";
+        anim = lottie.loadAnimation({
+          container: containerRef.current,
+          renderer: "svg",
+          loop: true,
+          autoplay: true,
+          animationData,
+        });
+      } catch {
+        // Keep clean container if animation failed to initialize
+      }
+    };
+
+    void mountLottie();
+    return () => {
+      destroyed = true;
+      anim?.destroy();
+    };
   }, []);
 
   return (
-    <div className="flex min-h-[210px] w-full flex-1 items-center justify-center overflow-hidden py-2">
-      {lottieReady ? (
-        React.createElement("lottie-player", {
-          src: "https://assets9.lottiefiles.com/packages/lf20_u25cckyh.json",
-          background: "transparent",
-          speed: "1",
-          loop: true,
-          autoplay: true,
-          class: "transition-all duration-500",
-          style: {
-            width: "100%",
-            maxWidth: "380px",
-            height: "240px",
-            filter: "drop-shadow(0 0 12px rgba(225, 29, 72, 0.3)) saturate(1.5) hue-rotate(320deg)",
-          },
-        })
-      ) : (
-        <div className="h-[220px] w-full max-w-[340px] animate-pulse rounded-2xl bg-rose-500/10" />
-      )}
+    <div className="flex min-h-[220px] w-full flex-1 items-center justify-center overflow-hidden py-2">
+      <div
+        ref={containerRef}
+        className="h-[240px] w-full max-w-[380px] transition-all duration-500"
+        style={{
+          filter: "drop-shadow(0 0 12px rgba(225, 29, 72, 0.3)) saturate(1.5) hue-rotate(320deg)",
+        }}
+      />
     </div>
   );
 }
