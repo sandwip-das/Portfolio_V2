@@ -17,15 +17,14 @@ import {
   Menu,
   MessageSquare,
   Play,
-  Quote,
   Search,
   Send,
   Sparkles,
-  Star,
   ThumbsUp,
   X,
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
+import { LearnerReviewsGrid } from "@/components/ui/LearnerReviewsGrid";
 import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
 import { apiRequest, formatApiError } from "@/lib/clientApi";
 import { resolveBlogTitle, resolveLMSTitle } from "@/lib/branding";
@@ -122,80 +121,47 @@ function SocialPlatformIcon({ platform, iconClass }: { platform: string; iconCla
 }
 
 function AnimatedContactArtwork() {
+  const [lottieReady, setLottieReady] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (customElements.get("lottie-player")) {
+      setLottieReady(true);
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[src*="lottie-player"]');
+    const onLoad = () => setLottieReady(true);
+    if (existing) {
+      existing.addEventListener("load", onLoad);
+      return () => existing.removeEventListener("load", onLoad);
+    }
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js";
+    script.async = true;
+    script.onload = onLoad;
+    document.head.appendChild(script);
+  }, []);
+
   return (
-    <div className="relative flex min-h-[220px] w-full items-center justify-center py-4 select-none">
-      <div className="absolute h-48 w-48 rounded-full bg-rose-500/15 blur-3xl animate-pulse" />
-      <div className="animate-float-slow relative flex items-center justify-center drop-shadow-[0_0_20px_rgba(225,29,72,0.35)]">
-        <svg
-          viewBox="0 0 260 200"
-          className="h-48 w-64"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          {/* Dashed signal flight path */}
-          <path
-            d="M36 144 C 72 62, 168 38, 224 54"
-            stroke="url(#contactArc)"
-            strokeWidth="2.5"
-            strokeDasharray="6 6"
-            strokeLinecap="round"
-          />
-          {/* Floating glass envelope */}
-          <rect
-            x="42"
-            y="64"
-            width="136"
-            height="92"
-            rx="16"
-            fill="rgba(30,41,59,0.88)"
-            stroke="rgba(244,63,94,0.65)"
-            strokeWidth="2"
-          />
-          <path
-            d="M46 72 L110 116 L174 72"
-            stroke="url(#envelopeFlap)"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M48 148 L88 112 M172 148 L132 112"
-            stroke="rgba(255,255,255,0.2)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          {/* Paper plane accent */}
-          <g transform="translate(182 28) rotate(12)">
-            <path
-              d="M2 22 L44 4 L28 40 L20 26 Z"
-              fill="url(#planeGrad)"
-              stroke="#fda4af"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <path d="M20 26 L44 4" stroke="#fff1f2" strokeWidth="1.4" />
-          </g>
-          {/* Accent sparkles */}
-          <circle cx="34" cy="54" r="4" fill="#fb7185" opacity="0.85" />
-          <circle cx="212" cy="142" r="5" fill="#f97316" opacity="0.75" />
-          <circle cx="196" cy="112" r="2.5" fill="#38bdf8" opacity="0.8" />
-          <defs>
-            <linearGradient id="contactArc" x1="36" y1="144" x2="224" y2="54" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#f97316" stopOpacity="0.2" />
-              <stop offset="1" stopColor="#e11d48" />
-            </linearGradient>
-            <linearGradient id="envelopeFlap" x1="46" y1="72" x2="174" y2="116" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#f97316" />
-              <stop offset="1" stopColor="#e11d48" />
-            </linearGradient>
-            <linearGradient id="planeGrad" x1="2" y1="22" x2="44" y2="4" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#e11d48" />
-              <stop offset="1" stopColor="#f97316" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
+    <div className="flex min-h-[210px] w-full flex-1 items-center justify-center overflow-hidden py-2">
+      {lottieReady ? (
+        React.createElement("lottie-player", {
+          src: "https://assets9.lottiefiles.com/packages/lf20_u25cckyh.json",
+          background: "transparent",
+          speed: "1",
+          loop: true,
+          autoplay: true,
+          class: "transition-all duration-500",
+          style: {
+            width: "100%",
+            maxWidth: "380px",
+            height: "240px",
+            filter: "drop-shadow(0 0 12px rgba(225, 29, 72, 0.3)) saturate(1.5) hue-rotate(320deg)",
+          },
+        })
+      ) : (
+        <div className="h-[220px] w-full max-w-[340px] animate-pulse rounded-2xl bg-rose-500/10" />
+      )}
     </div>
   );
 }
@@ -559,10 +525,10 @@ export function PortfolioExperience({
       )}
 
       <main>
-        {/* 1. HOME / HERO SECTION — Matching sandwipdas.com layout, fonts, and "Welcome to My World" */}
+        {/* 1. HOME / HERO SECTION — Current background + previous Hero layout & fonts */}
         <section
           id="home"
-          className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-gradient-to-r from-[#1a1a2e] via-[#2e1a3d] to-[#4a3526] py-10 sm:py-14"
+          className="portfolio-section-band relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden py-10 sm:py-14"
         >
           {settings?.hero_bg_image && (
             <img
@@ -679,28 +645,30 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 2. ABOUT ME — Two Balanced Cards: Left = Academic Background, Right = Mission & Vision */}
+        {/* 2. ABOUT ME — Headings outside cards (matching Technical Expertise), 2-column grid */}
         <section id="about" className="portfolio-dark-band py-9 sm:py-10">
-          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
+          <div className="mx-auto w-full max-w-[1680px] space-y-5 px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={settings?.about_title || "About Me"}
               subtitle={settings?.about_who_am_i || "Academic journey, engineering foundation, and research focus."}
             />
 
-            <div className="grid items-stretch gap-5 lg:grid-cols-2">
-              {/* Left Div: Academic Background */}
-              <div className="portfolio-glass-card flex flex-col rounded-xl p-4 sm:p-5">
-                <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+              {/* Left Column: Academic Background — Heading outside cards */}
+              <div className="space-y-3">
+                <h3 className="text-base font-semibold text-white sm:text-lg">
                   Academic <span className="text-orange-400">Background</span>
                 </h3>
-                <div className="flex-1 space-y-2.5">
+                <div className="space-y-2.5">
                   {(bootstrap?.academic_backgrounds.length ?? 0) === 0 ? (
-                    <p className="text-sm italic text-slate-300">No academic background added yet.</p>
+                    <div className="portfolio-glass-card rounded-xl p-4 text-sm italic text-slate-300">
+                      No academic background added yet.
+                    </div>
                   ) : (
                     bootstrap!.academic_backgrounds.map((acad) => (
                       <div
                         key={acad.id}
-                        className="rounded-xl border border-white/12 border-l-4 border-l-orange-500 bg-[#090b10]/80 p-3.5"
+                        className="portfolio-glass-card rounded-xl border-l-4 border-l-orange-500 p-3.5"
                       >
                         <div className="flex items-start gap-3">
                           {acad.institution_logo ? (
@@ -741,12 +709,12 @@ export function PortfolioExperience({
                 </div>
               </div>
 
-              {/* Right Div: Mission & Vision */}
-              <div className="portfolio-glass-card flex flex-col rounded-xl p-4 sm:p-5">
-                <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+              {/* Right Column: Mission & Vision — Heading outside card */}
+              <div className="space-y-3">
+                <h3 className="text-base font-semibold text-white sm:text-lg">
                   Mission &amp; <span className="text-pink-400">Vision</span>
                 </h3>
-                <div className="flex flex-1 flex-col justify-center rounded-xl border border-white/12 bg-[#090b10]/80 p-4 sm:p-5">
+                <div className="portfolio-glass-card rounded-xl p-4 sm:p-5">
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200 sm:text-base">
                     {settings?.about_description || "Passionate educator, researcher, and full-stack software engineer."}
                   </p>
@@ -1415,61 +1383,16 @@ export function PortfolioExperience({
           </div>
         </section>
 
-        {/* 10. LEARNERS' REVIEW — Same centered SectionTitle & subtitle style */}
+        {/* 10. LEARNERS' REVIEW — Fixed 3 cards per row, comment on top, profile at bottom, dynamic card height */}
         {reviews.length > 0 && (
           <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-9 sm:py-10">
-            <div className="mx-auto w-full max-w-[1680px] space-y-4 px-[47px] sm:px-[63px] lg:px-[79px]">
+            <div className="mx-auto w-full max-w-[1680px] space-y-5 px-[47px] sm:px-[63px] lg:px-[79px]">
               <SectionTitle
                 title={learnersReviewTitle}
                 subtitle="Feedback from learners studying Python, Data Science, and Computational Physics."
               />
 
-              <SliderCarousel
-                autoPlayMs={4500}
-                itemClassName="w-[78%] max-w-[280px] shrink-0 snap-start sm:w-[265px] lg:w-[275px]"
-              >
-                {reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="group relative flex min-h-[350px] flex-col items-center justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-teal-500/15 to-emerald-500/5 p-5 text-center backdrop-blur-xl transition duration-500 hover:-translate-y-1 hover:border-teal-400/45 sm:min-h-[370px]"
-                  >
-                    <div className="flex flex-col items-center">
-                      {rev.avatar_image ? (
-                        <img
-                          src={rev.avatar_image}
-                          alt={rev.reviewer_name}
-                          className="mb-2.5 h-14 w-14 rounded-full border-2 border-white/20 object-cover shadow-lg"
-                        />
-                      ) : (
-                        <div className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-gradient-to-br from-teal-400 to-emerald-600 text-xl font-bold text-white shadow-lg">
-                          {rev.reviewer_name.slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-
-                      <h4 className="text-base font-bold text-white group-hover:text-teal-300">{rev.reviewer_name}</h4>
-                      <p className="mt-0.5 text-xs font-medium text-teal-300">
-                        {[rev.profession, rev.location].filter(Boolean).join(" | ")}
-                      </p>
-
-                      <div className="my-2.5 flex items-center gap-1 text-yellow-400">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "text-slate-600"}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="relative flex flex-1 flex-col justify-center border-t border-white/10 pt-3">
-                      <Quote className="mx-auto mb-1.5 h-4 w-4 text-teal-300/50" />
-                      <p className="line-clamp-6 text-xs italic leading-relaxed text-slate-200 sm:text-sm">
-                        &ldquo;{rev.comment}&rdquo;
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </SliderCarousel>
+              <LearnerReviewsGrid reviews={reviews} variant="portfolio" />
             </div>
           </section>
         )}

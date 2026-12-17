@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Heart,
   Layers,
-  Quote,
   Search,
   ShoppingBag,
   Sparkles,
@@ -20,6 +19,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
+import { LearnerReviewsGrid } from "@/components/ui/LearnerReviewsGrid";
 import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { resolveLMSTitle } from "@/lib/branding";
@@ -559,51 +559,7 @@ export function LMSCatalogClient({
           </div>
 
           {reviews.length > 0 ? (
-            <SliderCarousel
-              autoPlayMs={4800}
-              itemClassName="w-[78%] max-w-[280px] shrink-0 snap-start sm:w-[265px] lg:w-[275px]"
-            >
-              {reviews.map((rev) => (
-                <GlassCard
-                  key={rev.id}
-                  className="flex min-h-[350px] flex-col items-center justify-between p-5 text-center sm:min-h-[370px]"
-                >
-                  <div className="flex flex-col items-center space-y-2.5">
-                    {rev.avatar_image ? (
-                      <img
-                        src={rev.avatar_image}
-                        alt={rev.reviewer_name}
-                        className="h-14 w-14 rounded-full border-2 border-[var(--border-subtle)] object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-lg font-bold text-white">
-                        {rev.reviewer_name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-bold text-[var(--text-heading)]">{rev.reviewer_name}</p>
-                      <p className="truncate text-xs text-[var(--text-muted)]">
-                        {[rev.profession, rev.location].filter(Boolean).join(" • ") || "Verified Learner"}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-center gap-1 text-amber-500">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`h-3.5 w-3.5 ${i < rev.rating ? "fill-current" : "opacity-30"}`} />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-1 flex-col justify-center border-t border-[var(--border-subtle)] pt-3">
-                    <Quote className="mx-auto mb-1.5 h-4 w-4 text-[var(--accent-emerald)] opacity-60" />
-                    <p className="line-clamp-6 text-xs italic leading-relaxed text-[var(--text-prose)] sm:text-sm">
-                      &ldquo;{rev.comment}&rdquo;
-                    </p>
-                  </div>
-                </GlassCard>
-              ))}
-            </SliderCarousel>
+            <LearnerReviewsGrid reviews={reviews} variant="lms" />
           ) : (
             <GlassCard className="py-8 text-center text-sm text-[var(--text-muted)]">
               Be the first learner to share your feedback on {academyTitle}!
