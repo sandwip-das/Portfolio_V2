@@ -105,7 +105,7 @@ export default function LMSCartCheckoutPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="w-full space-y-2.5 px-0 py-2.5">
+      <main className="mx-auto w-full max-w-[1680px] space-y-6 px-[47px] py-6 sm:px-[63px] lg:px-[79px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-heading)]">
             <ShoppingBag className="h-6 w-6 text-orange-400" /> Course Cart & Promo Checkout
