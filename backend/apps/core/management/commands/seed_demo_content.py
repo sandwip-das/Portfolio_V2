@@ -148,6 +148,8 @@ class Command(BaseCommand):
             defaults={
                 'title': '1D & 2D Quantum Bound State Solver',
                 'description': 'Interactive finite-difference and spectral Hamiltonian solver built with NumPy, SciPy, and Matplotlib.',
+                'live_link': 'https://www.sandwipdas.com',
+                'repo_link': 'https://github.com/sandwip-das',
                 'is_featured': True,
                 'display_order': 1,
             },

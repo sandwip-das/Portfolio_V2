@@ -626,7 +626,7 @@ export function PortfolioExperience({
 
               {/* Right: Profile Image */}
               <div className="relative order-1 mb-6 flex justify-center md:order-2 md:mb-0 md:justify-end">
-                <div className="group relative inline-block">
+                <div className="group relative inline-block md:-translate-x-[20px]">
                   <div className="absolute inset-0 animate-pulse rounded-3xl bg-gradient-to-r from-orange-500 to-pink-500 opacity-30 blur-2xl" />
                   <div className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-r from-orange-500 via-[#FF8E53] to-pink-500 opacity-80 shadow-[0_0_30px_rgba(249,115,22,0.4)] transition duration-500 group-hover:scale-105" />
                   {settings?.hero_profile_image ? (
@@ -992,7 +992,7 @@ export function PortfolioExperience({
                         </div>
                       )}
                       {(liveUrl || repoUrl) && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100">
+                        <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100 focus-within:opacity-100">
                           {liveUrl && (
                             <a
                               href={liveUrl}
