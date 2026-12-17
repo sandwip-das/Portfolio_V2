@@ -44,6 +44,8 @@ from apps.common.throttles import AuthRateThrottle
 
 from .models import (
     ContactMessage,
+    CoreSiteSettings,
+    ProjectTechnology,
     Review,
     ServiceBooking,
     SiteVisitorTrack,
@@ -272,6 +274,14 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
     if hasattr(instance, 'updated_by'):
         instance.updated_by = user
 
+    if model._meta.app_label == 'core' and model._meta.model_name == 'project':
+        if is_create and not getattr(instance, 'settings_id', None):
+            instance.settings = CoreSiteSettings.get_solo()
+        for link_attr in ('live_link', 'repo_link'):
+            raw_link = str(getattr(instance, link_attr, '') or '').strip()
+            if raw_link and not raw_link.startswith(('http://', 'https://')):
+                setattr(instance, link_attr, f'https://{raw_link}')
+
     if model._meta.app_label == 'blog' and model._meta.model_name == 'blogpost':
         if is_create and not getattr(instance, 'author_id', None):
             instance.author = user
@@ -310,6 +320,20 @@ def _save_object_from_payload(model, model_admin, instance, data: dict, files, u
             for tid in ids:
                 if tid not in existing_tag_ids:
                     BlogPostTag.objects.create(post=instance, tag_id=tid)
+        elif (
+            m2m.name == 'technologies'
+            and m2m.name in data
+            and model._meta.app_label == 'core'
+            and model._meta.model_name == 'project'
+        ):
+            ids = [int(i) for i in (data.get('technologies') or []) if str(i).isdigit()]
+            ProjectTechnology.objects.filter(project=instance).exclude(technology_id__in=ids).delete()
+            existing_tech_ids = set(
+                ProjectTechnology.objects.filter(project=instance).values_list('technology_id', flat=True)
+            )
+            for tid in ids:
+                if tid not in existing_tech_ids:
+                    ProjectTechnology.objects.create(project=instance, technology_id=tid)
 
     # Save nested inline updates if provided
     inlines_payload = data.get('_inlines')

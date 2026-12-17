@@ -675,3 +675,33 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
         verify_after = admin_client.get(f'{self.admin_prefix}auth/verify/')
         self.assertEqual(verify_after.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_project_live_demo_and_github_repo_links_in_crm_and_bootstrap(self):
+        from .models import Technology
+
+        tech = Technology.objects.create(name='Next.js')
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.superuser)
+
+        create_proj = admin_client.post(
+            f'{self.admin_prefix}models/core/project/',
+            {
+                'title': 'Solar Spectrum Analyzer',
+                'description': 'Interactive Python spectroscopy viewer.',
+                'live_link': 'demo.sandwipdas.com/solar',
+                'repo_link': 'https://github.com/sandwip-das/solar-analyzer',
+                'technologies': [tech.pk],
+                'is_featured': True,
+            },
+            format='json',
+        )
+        self.assertEqual(create_proj.status_code, status.HTTP_201_CREATED)
+        proj_data = create_proj.json()
+        self.assertEqual(proj_data['live_link'], 'https://demo.sandwipdas.com/solar')
+        self.assertEqual(proj_data['repo_link'], 'https://github.com/sandwip-das/solar-analyzer')
+        self.assertEqual(len(proj_data['technologies']), 1)
+
+        bootstrap = self.client.get('/api/v1/core/bootstrap/').json()
+        match = next(p for p in bootstrap['projects'] if p['id'] == proj_data['id'])
+        self.assertEqual(match['live_link'], 'https://demo.sandwipdas.com/solar')
+        self.assertEqual(match['repo_link'], 'https://github.com/sandwip-das/solar-analyzer')

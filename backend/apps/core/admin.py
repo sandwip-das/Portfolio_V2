@@ -215,7 +215,7 @@ class ProjectImageInline(admin.TabularInline):
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ('title', 'slug', 'is_featured', 'display_order', 'created_at')
+    list_display = ('title', 'slug', 'live_link', 'repo_link', 'is_featured', 'display_order', 'created_at')
     list_filter = ('is_featured',)
     list_editable = ('is_featured', 'display_order')
     prepopulated_fields = {'slug': ('title',)}

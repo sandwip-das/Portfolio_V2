@@ -20,9 +20,9 @@ export function LearnerReviewsGrid({
         const cardBody = (
           <>
             {/* Top: Comment */}
-            <div className="w-full space-y-2 text-left">
+            <div className="w-full space-y-1.5 text-left">
               <Quote
-                className={`h-5 w-5 ${
+                className={`h-3 w-3 ${
                   isPortfolio ? "text-teal-300/60" : "text-[var(--accent-emerald)] opacity-70"
                 }`}
               />

@@ -311,6 +311,10 @@ class Technology(models.Model):
         ordering = ['name']
 
     def save(self, *args, **kwargs):
+        for attr in ('live_link', 'repo_link'):
+            raw = (getattr(self, attr, '') or '').strip()
+            if raw and not raw.startswith(('http://', 'https://')):
+                setattr(self, attr, f'https://{raw}')
         if not self.slug:
             self.slug = slugify(self.name)
         super().save(*args, **kwargs)
@@ -434,8 +438,20 @@ class Project(models.Model):
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     description = models.TextField()
     cover_image = models.ImageField(upload_to='portfolio/projects/', blank=True, null=True)
-    live_link = models.URLField(max_length=300, blank=True, default='')
-    repo_link = models.URLField(max_length=300, blank=True, default='')
+    live_link = models.URLField(
+        'Live Demo Link',
+        max_length=300,
+        blank=True,
+        default='',
+        help_text='Hosted live project URL (opens when Live Demo button is clicked).',
+    )
+    repo_link = models.URLField(
+        'GitHub Repository Link',
+        max_length=300,
+        blank=True,
+        default='',
+        help_text='GitHub repository URL (opens when GitHub button is clicked).',
+    )
     technologies = models.ManyToManyField(
         Technology,
         through='ProjectTechnology',
@@ -455,6 +471,10 @@ class Project(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        for attr in ('live_link', 'repo_link'):
+            raw = (getattr(self, attr, '') or '').strip()
+            if raw and not raw.startswith(('http://', 'https://')):
+                setattr(self, attr, f'https://{raw}')
         if not self.slug:
             base = slugify(self.title) or 'project'
             slug = base

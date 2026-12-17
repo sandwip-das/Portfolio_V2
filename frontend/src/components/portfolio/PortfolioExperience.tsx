@@ -964,7 +964,17 @@ export function PortfolioExperience({
               />
 
               <SliderCarousel>
-                {bootstrap!.projects.map((proj) => (
+                {bootstrap!.projects.map((proj) => {
+                  const clean = (url: string) => {
+      const trimmed = url.trim();
+      if (!trimmed) return "";
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    };
+
+    const liveUrl = clean(proj.live_link || "");
+    const repoUrl = clean(proj.repo_link || "");
+
+    return (
                   <div
                     key={proj.id}
                     className="portfolio-glass-card group flex h-full flex-col overflow-hidden rounded-xl"
@@ -981,38 +991,36 @@ export function PortfolioExperience({
                           <Code2 className="h-10 w-10" />
                         </div>
                       )}
-                      <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100">
-                        {proj.live_link && (
-                          <a
-                            href={proj.live_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="View Live"
-                            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-orange-500 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-orange-600"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        )}
-                        {proj.repo_link && (
-                          <a
-                            href={proj.repo_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="View Code"
-                            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-slate-800 text-white shadow-lg transition hover:scale-110 hover:bg-white hover:text-slate-900"
-                          >
-                            <GitHubMark className="h-4 w-4" />
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setActiveGallery(proj)}
-                          title="Open Gallery"
-                          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-pink-600 text-white shadow-lg transition hover:scale-110"
-                        >
-                          <Sparkles className="h-4 w-4" />
-                        </button>
-                      </div>
+                      {(liveUrl || repoUrl) && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-black/70 opacity-0 backdrop-blur-sm transition duration-300 group-hover:opacity-100">
+                          {liveUrl && (
+                            <a
+                              href={liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Live Demo"
+                              aria-label="Live Demo"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-orange-500 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-white hover:text-orange-600"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              <span>Live Demo</span>
+                            </a>
+                          )}
+                          {repoUrl && (
+                            <a
+                              href={repoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="GitHub Repository"
+                              aria-label="GitHub Repository"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-slate-800 px-3.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-white hover:text-slate-900"
+                            >
+                              <GitHubMark className="h-3.5 w-3.5" />
+                              <span>GitHub</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-1 flex-col p-4">
@@ -1023,47 +1031,52 @@ export function PortfolioExperience({
                         {proj.description}
                       </p>
                       <div className="mt-2.5 flex flex-wrap gap-2 sm:hidden">
-                        {proj.live_link && (
+                        {liveUrl && (
                           <a
-                            href={proj.live_link}
+                            href={liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-white"
                           >
-                            <ExternalLink className="h-3 w-3" /> Live
+                            <ExternalLink className="h-3 w-3" /> Live Demo
                           </a>
                         )}
-                        {proj.repo_link && (
+                        {repoUrl && (
                           <a
-                            href={proj.repo_link}
+                            href={repoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white"
                           >
-                            <GitHubMark className="h-3 w-3" /> Code
+                            <GitHubMark className="h-3 w-3" /> GitHub
                           </a>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setActiveGallery(proj)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-pink-600 px-2.5 py-1 text-[11px] font-bold text-white"
-                        >
-                          <Sparkles className="h-3 w-3" /> Gallery
-                        </button>
                       </div>
-                      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/15 pt-2.5">
-                        {proj.technologies.map((t) => (
-                          <span
-                            key={t.id}
-                            className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300"
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {proj.technologies.map((t) => (
+                            <span
+                              key={t.id}
+                              className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300"
+                            >
+                              {t.name}
+                            </span>
+                          ))}
+                        </div>
+                        {proj.gallery_images.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveGallery(proj)}
+                            className="inline-flex items-center gap-1 rounded-md border border-pink-500/35 bg-pink-500/15 px-2 py-0.5 text-[11px] font-semibold text-pink-300 hover:bg-pink-500/25"
                           >
-                            {t.name}
-                          </span>
-                        ))}
+                            <Sparkles className="h-3 w-3" /> Gallery
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
-                ))}
+    );
+  })}
               </SliderCarousel>
             </div>
           </section>
