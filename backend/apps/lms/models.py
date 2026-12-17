@@ -277,6 +277,7 @@ class Lesson(models.Model):
 
     module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name='lessons')
     title = models.CharField(max_length=200)
+    subtitle = models.CharField(max_length=260, blank=True, default='')
     slug = models.SlugField(max_length=220, blank=True)
     display_order = models.PositiveIntegerField(default=0)
     access_level = models.CharField(max_length=12, choices=AccessLevel.choices, default=AccessLevel.FREE)
@@ -310,6 +311,7 @@ class Lesson(models.Model):
                 slug = f'{base}-{counter}'
                 counter += 1
             self.slug = slug
+        self.subtitle = sanitize_plain_text(self.subtitle)
         self.text_content = sanitize_html(self.text_content)
         super().save(*args, **kwargs)
 
@@ -342,14 +344,25 @@ class LessonImage(PositionedImageModel):
 
 
 class LessonCodeExample(models.Model):
-    """Runnable Python snippet inside a topic with Try It Yourself launch."""
+    """CMS-controlled block inside a topic rendered as single flat div: text, static code, or runnable playground."""
+
+    class BlockType(models.TextChoices):
+        PLAYGROUND = 'playground', 'Runnable Code Playground'
+        CODE = 'code', 'Static Code Snippet'
+        TEXT = 'text', 'Explanatory Text Block'
 
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='code_examples')
     language = models.ForeignKey(ProgrammingLanguage, on_delete=models.PROTECT, related_name='code_examples')
     libraries = models.ManyToManyField(PythonLibrary, through='ExampleLibrary', related_name='code_examples', blank=True)
+    block_type = models.CharField(
+        max_length=16,
+        choices=BlockType.choices,
+        default=BlockType.PLAYGROUND,
+        help_text='Backend decides whether this block renders as text, static code snippet, or interactive playground.',
+    )
     title = models.CharField(max_length=160)
     description = models.TextField(blank=True, default='')
-    starter_code = models.TextField()
+    starter_code = models.TextField(blank=True, default='')
     expected_output = models.TextField(blank=True, default='')
     supports_plot_output = models.BooleanField(default=False)
     is_runnable = models.BooleanField(default=True)

@@ -92,12 +92,14 @@ interface LessonDetailPayload {
   id: number;
   module?: number;
   title: string;
+  subtitle?: string;
   text_content: string;
   youtube_video_url: string;
   attachment_file?: string | null;
   positioned_images: PositionedImageDTO[];
   code_examples: Array<{
     id: number;
+    block_type?: "playground" | "code" | "text";
     title: string;
     description: string;
     starter_code: string;
@@ -243,7 +245,7 @@ export function LMSCourseWorkspaceClient({
 
   if (!course) {
     return (
-      <main className="w-full px-2 py-12 text-center sm:px-3">
+      <main className="w-full px-0 py-12 text-center">
         <GlassCard className="space-y-4">
           <p className="text-lg font-bold text-[var(--text-heading)]">Course not found.</p>
           <Link href="/lms">
@@ -535,327 +537,81 @@ export function LMSCourseWorkspaceClient({
         </div>
       )}
 
-      {/* W3Schools-style minimal outer padding, ZERO gap between Left Sidebar and Right Content column, tiny vertical gap & border radius between content divs */}
-      <div className="w-full px-2 py-2 sm:px-3">
-        <div className="flex flex-col gap-0 lg:flex-row">
-          <aside className="hidden w-[225px] shrink-0 rounded-l-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:block xl:w-[240px]">
-            <div className="sticky top-[96px] max-h-[calc(100vh-100px)] overflow-y-auto">{sidebarContent}</div>
-          </aside>
+      {/* W3Schools-style ZERO outer horizontal padding, ZERO gap between Left Sidebar and Right Content, flat single-level content cards */}
+      <div className="flex min-h-[calc(100vh-96px)] w-full flex-col gap-0 px-0 lg:flex-row">
+        <aside className="hidden w-[225px] shrink-0 border-y border-r border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:block xl:w-[240px]">
+          <div className="sticky top-[96px] max-h-[calc(100vh-100px)] overflow-y-auto">{sidebarContent}</div>
+        </aside>
 
-          <main className="min-w-0 flex-1 space-y-2.5">
-            {issuedCertCode && (
-              <div
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border px-5 py-3.5 sm:px-7"
-                style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
-              >
-                <div className="flex items-center gap-2 text-sm font-bold text-[var(--accent-emerald)]">
-                  <Award className="h-5 w-5" />
-                  <span>Course Completed! Certificate Code: {issuedCertCode}</span>
-                </div>
-                <Link href={`/lms/verify/${issuedCertCode}`}>
-                  <GlossyButton variant="emerald" className="min-h-[34px] rounded-[5px] px-3 py-1 text-xs">
-                    View &amp; Print Certificate
-                  </GlossyButton>
-                </Link>
+        <main className="min-w-0 flex-1 space-y-2.5 p-0">
+          {issuedCertCode && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-none border px-4 py-3.5 sm:px-6"
+              style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
+            >
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--accent-emerald)]">
+                <Award className="h-5 w-5" />
+                <span>Course Completed! Certificate Code: {issuedCertCode}</span>
               </div>
-            )}
+              <Link href={`/lms/verify/${issuedCertCode}`}>
+                <GlossyButton variant="emerald" className="min-h-[34px] rounded-[5px] px-3 py-1 text-xs">
+                  View &amp; Print Certificate
+                </GlossyButton>
+              </Link>
+            </div>
+          )}
 
-            {activeAssessmentId !== null && lmsUser ? (
-              <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:p-7">
-                <AssessmentRunnerPanel
-                  assessmentId={activeAssessmentId}
-                  onAddToCart={handleAddToCart}
-                  onSubmitted={() => void refreshCourseOutline()}
-                />
-              </div>
-            ) : lockedLessonPricing ? (
-              <div className="space-y-4 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-center sm:p-12">
-                <Lock className="mx-auto h-10 w-10 text-indigo-400" />
-                <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Course Topic Locked</h2>
-                <p className="mx-auto max-w-lg text-sm text-[var(--text-muted)]">
-                  This section is part of the Paid Tier ({lockedLessonPricing.currency} {lockedLessonPricing.final_fee}).{" "}
-                  {lmsUser
-                    ? "Add this course to your Cart to apply Promo Codes or redeem your Access Code."
-                    : "Sign in with your LMS Learner account to purchase and unlock paid topics, tests, and certificates."}
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  {lmsUser ? (
-                    <>
-                      <GlossyButton onClick={() => void handleAddToCart()}>
-                        <ShoppingBag className="h-4 w-4" /> Add to Cart &amp; Checkout
-                      </GlossyButton>
-                      <GlossyButton variant="secondary" onClick={() => void handleToggleWishlist()}>
-                        <Heart className="h-4 w-4 text-pink-500" /> Save to Wishlist
-                      </GlossyButton>
-                    </>
-                  ) : (
-                    <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>
-                      Sign In / Register to Unlock
+          {activeAssessmentId !== null && lmsUser ? (
+            <div className="rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-6">
+              <AssessmentRunnerPanel
+                assessmentId={activeAssessmentId}
+                onAddToCart={handleAddToCart}
+                onSubmitted={() => void refreshCourseOutline()}
+              />
+            </div>
+          ) : lockedLessonPricing ? (
+            <div className="space-y-4 rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-center sm:p-12">
+              <Lock className="mx-auto h-10 w-10 text-indigo-400" />
+              <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Course Topic Locked</h2>
+              <p className="mx-auto max-w-lg text-sm text-[var(--text-muted)]">
+                This section is part of the Paid Tier ({lockedLessonPricing.currency} {lockedLessonPricing.final_fee}).{" "}
+                {lmsUser
+                  ? "Add this course to your Cart to apply Promo Codes or redeem your Access Code."
+                  : "Sign in with your LMS Learner account to purchase and unlock paid topics, tests, and certificates."}
+              </p>
+              <div className="flex flex-wrap justify-center gap-3">
+                {lmsUser ? (
+                  <>
+                    <GlossyButton onClick={() => void handleAddToCart()}>
+                      <ShoppingBag className="h-4 w-4" /> Add to Cart &amp; Checkout
                     </GlossyButton>
-                  )}
-                </div>
+                    <GlossyButton variant="secondary" onClick={() => void handleToggleWishlist()}>
+                      <Heart className="h-4 w-4 text-pink-500" /> Save to Wishlist
+                    </GlossyButton>
+                  </>
+                ) : (
+                  <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>
+                    Sign In / Register to Unlock
+                  </GlossyButton>
+                )}
               </div>
-            ) : lessonData ? (
-              <div className="space-y-2.5">
-                {/* Block 1: W3Schools Top Title + Previous / Next Card */}
-                <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-5 sm:px-7">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
-                    {course.title}
+            </div>
+          ) : lessonData ? (
+            <>
+              {/* Title + Subtitle + Top Previous / Next Navigation (1 single container) */}
+              <header className="rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-4 sm:px-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
+                  {course.title}
+                </p>
+                <h1 className="mt-1 text-3xl font-normal tracking-tight text-[var(--text-heading)] sm:text-[38px]">
+                  {lessonData.title}
+                </h1>
+                {lessonData.subtitle && (
+                  <p className="mt-1.5 text-sm font-medium text-[var(--text-muted)] sm:text-base">
+                    {lessonData.subtitle}
                   </p>
-                  <h1 className="mt-1 text-3xl font-normal tracking-tight text-[var(--text-heading)] sm:text-[38px]">
-                    {lessonData.title}
-                  </h1>
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={!prevLesson}
-                      onClick={() => prevLesson && void loadLesson(prevLesson.id)}
-                      className="inline-flex items-center gap-1 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862] disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span>Previous</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!nextLesson}
-                      onClick={() => nextLesson && void loadLesson(nextLesson.id)}
-                      className="inline-flex items-center gap-1 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862] disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Block 2: W3Schools-style mint callout box */}
-                {!lmsUser && (
-                  <div
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border px-5 py-3.5 text-sm sm:px-7"
-                    style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
-                  >
-                    <span className="font-medium text-[var(--text-heading)]">
-                      Reading Free Lesson (Guest Mode) — Sign in to save progress, solve quizzes &amp; unlock tests.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => dispatch(setAuthModalOpen(true))}
-                      className="rounded-[5px] bg-[#04AA6D] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#059862]"
-                    >
-                      Sign In / Register
-                    </button>
-                  </div>
                 )}
-
-                {/* Block 3: Main Lesson Content, Video & Learning Examples Card */}
-                <div className="space-y-5 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-5 sm:px-7">
-                  {embedUrl && (
-                    <div className="aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
-                      <iframe
-                        src={embedUrl}
-                        title={lessonData.title}
-                        className="h-full w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </div>
-                  )}
-
-                  <RichMediaRenderer
-                    html={lessonData.text_content}
-                    images={lessonData.positioned_images}
-                    codeExamples={lessonData.code_examples}
-                    onTryExample={(code) => setPlaygroundCode(code)}
-                    enableMath={siteSettings?.enable_latex_math ?? true}
-                  />
-                </div>
-
-                {/* Block 4: Exercises & Module Practice Problems */}
-                {(lessonData.exercises.length > 0 ||
-                  (lmsUser &&
-                    (course.module_exercises || []).some(
-                      (ex) => !ex.module || !lessonData?.module || ex.module === lessonData.module
-                    ))) && (
-                  <div className="space-y-2.5">
-                    {lessonData.exercises.map((ex) => (
-                      <div
-                        key={ex.id}
-                        className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:px-7"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-base font-bold text-[var(--text-heading)]">Exercise: {ex.title}</h3>
-                          {solvedExerciseIds.has(ex.id) && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
-                              <CheckCircle2 className="h-3 w-3" /> Solved
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
-                        {!lmsUser ? (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-subtle)] px-4 py-3 text-xs">
-                            <span className="text-[var(--text-muted)]">
-                              Sign in with your LMS account to submit exercises and save your solutions.
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => dispatch(setAuthModalOpen(true))}
-                              className="rounded-[5px] bg-[#04AA6D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#059862]"
-                            >
-                              Sign In
-                            </button>
-                          </div>
-                        ) : ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_in_blank") ? (
-                          <div className="space-y-2.5">
-                            <GlossyTextarea
-                              rows={4}
-                              spellCheck={false}
-                              className="rounded-md font-mono text-xs"
-                              placeholder="Write your Python fix or code..."
-                              value={exerciseAnswers[ex.id] || ""}
-                              onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void handleExerciseSubmit(ex.id)}
-                              className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
-                            >
-                              Run &amp; Submit Answer &raquo;
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap items-end gap-2">
-                            <div className="min-w-[200px] flex-1">
-                              <GlossyInput
-                                placeholder="Type your answer..."
-                                value={exerciseAnswers[ex.id] || ""}
-                                onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleExerciseSubmit(ex.id)}
-                              className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
-                            >
-                              Submit Answer &raquo;
-                            </button>
-                          </div>
-                        )}
-                        {exerciseFeedback[ex.id] && (
-                          <div className="space-y-2">
-                            <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
-                              {exerciseFeedback[ex.id].msg}
-                            </p>
-                            {exerciseFeedback[ex.id].stdout && (
-                              <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
-                                {exerciseFeedback[ex.id].stdout}
-                              </pre>
-                            )}
-                            {exerciseFeedback[ex.id].plots?.map((src, i) => (
-                              <img key={i} src={src} alt={`Exercise plot ${i + 1}`} className="max-h-56 rounded bg-white p-1" />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-
-                    {lmsUser &&
-                      (course.module_exercises || [])
-                        .filter((ex) => !ex.module || !lessonData?.module || ex.module === lessonData.module)
-                        .map((ex) => (
-                          <div
-                            key={`mod_ex_${ex.id}`}
-                            className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:px-7"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h3 className="text-base font-bold text-[var(--text-heading)]">Practice Problem: {ex.title}</h3>
-                              {solvedExerciseIds.has(ex.id) && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
-                                  <CheckCircle2 className="h-3 w-3" /> Solved
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
-                            <GlossyTextarea
-                              rows={4}
-                              spellCheck={false}
-                              className="rounded-md font-mono text-xs"
-                              placeholder="Write your Python solution or answer..."
-                              value={exerciseAnswers[ex.id] ?? ex.code_template ?? ""}
-                              onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void handleExerciseSubmit(ex.id)}
-                              className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
-                            >
-                              Run &amp; Submit Practice &raquo;
-                            </button>
-                            {exerciseFeedback[ex.id] && (
-                              <div className="space-y-2">
-                                <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
-                                  {exerciseFeedback[ex.id].msg}
-                                </p>
-                                {exerciseFeedback[ex.id].stdout && (
-                                  <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
-                                    {exerciseFeedback[ex.id].stdout}
-                                  </pre>
-                                )}
-                                {exerciseFeedback[ex.id].plots?.map((src, i) => (
-                                  <img key={i} src={src} alt={`Practice plot ${i + 1}`} className="max-h-56 rounded bg-white p-1" />
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                  </div>
-                )}
-
-                {/* Block 5: Bookmarks & Notes Card */}
-                {lmsUser && (
-                  <div className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-4 sm:px-7">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
-                        <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark &amp; Study Notes
-                      </h3>
-                      {lessonData.attachment_file && (
-                        <a
-                          href={lessonData.attachment_file}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-emerald-400 hover:underline"
-                        >
-                          Download Lesson Notes / Notebook
-                        </a>
-                      )}
-                    </div>
-                    <GlossyTextarea
-                      rows={2}
-                      placeholder="Write personal formula notes or reminders for this topic..."
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <GlossyButton
-                        variant="secondary"
-                        onClick={() => void handleSaveBookmarkNote()}
-                        className="min-h-[36px] rounded-[5px] px-3 py-1 text-xs"
-                      >
-                        Save Bookmark &amp; Note
-                      </GlossyButton>
-                      {lessonData.is_bookmarked && (
-                        <GlossyButton
-                          variant="ghost"
-                          onClick={() => void handleRemoveBookmark()}
-                          className="min-h-[36px] rounded-[5px] px-3 py-1 text-xs text-rose-400"
-                        >
-                          Remove Bookmark
-                        </GlossyButton>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Block 6: Bottom Previous / Complete / Next Card */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-4 sm:px-7">
+                <nav className="mt-4 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     disabled={!prevLesson}
@@ -865,19 +621,6 @@ export function LMSCourseWorkspaceClient({
                     <ChevronLeft className="h-4 w-4" />
                     <span>Previous</span>
                   </button>
-
-                  {lmsUser && (
-                    <button
-                      type="button"
-                      disabled={completedIds.has(lessonData.id)}
-                      onClick={() => void handleMarkComplete()}
-                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#04AA6D] px-4 py-2 text-sm font-semibold text-[#04AA6D] transition hover:bg-[#04AA6D] hover:text-white disabled:opacity-60"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>{completedIds.has(lessonData.id) ? "Completed" : "Mark Topic Completed"}</span>
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     disabled={!nextLesson}
@@ -887,19 +630,272 @@ export function LMSCourseWorkspaceClient({
                     <span>Next</span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
+                </nav>
+              </header>
+
+              {/* Guest Callout Banner (1 single div) */}
+              {!lmsUser && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-none border px-4 py-3 text-sm sm:px-6"
+                  style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
+                >
+                  <span className="font-medium text-[var(--text-heading)]">
+                    Reading Free Lesson (Guest Mode) — Sign in to save progress, solve quizzes &amp; unlock tests.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => dispatch(setAuthModalOpen(true))}
+                    className="rounded-[5px] bg-[#04AA6D] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#059862]"
+                  >
+                    Sign In / Register
+                  </button>
                 </div>
-              </div>
-            ) : (
-              <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-sm text-[var(--text-muted)]">
-                Select a topic from the left navigation pane.
-              </div>
-            )}
-          </main>
-        </div>
+              )}
+
+              {/* Embedded Video Lecture (1 single div if present) */}
+              {embedUrl && (
+                <div className="aspect-video overflow-hidden rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-black">
+                  <iframe
+                    src={embedUrl}
+                    title={lessonData.title}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+
+              {/* Flat Single-Div Content Blocks: Prose Text, Diagrams, and Backend-Controlled Text / Code / Playground Blocks */}
+              <RichMediaRenderer
+                html={lessonData.text_content}
+                images={lessonData.positioned_images}
+                codeExamples={lessonData.code_examples}
+                onTryExample={(code) => setPlaygroundCode(code)}
+                enableMath={siteSettings?.enable_latex_math ?? true}
+                flatBlocks
+              />
+
+              {/* Each Exercise rendered directly as ONE single flat div */}
+              {lessonData.exercises.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="space-y-3 rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-4 sm:px-6"
+                >
+                  <h3 className="flex flex-wrap items-center justify-between gap-2 text-base font-bold text-[var(--text-heading)]">
+                    <span>Exercise: {ex.title}</span>
+                    {solvedExerciseIds.has(ex.id) && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" /> Solved
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
+                  {!lmsUser ? (
+                    <p className="flex flex-wrap items-center justify-between gap-2 rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+                      <span>Sign in with your LMS account to submit exercises and save your solutions.</span>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(setAuthModalOpen(true))}
+                        className="rounded-[5px] bg-[#04AA6D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#059862]"
+                      >
+                        Sign In
+                      </button>
+                    </p>
+                  ) : ex.code_template || (ex.exercise_type && ex.exercise_type !== "fill_in_blank") ? (
+                    <>
+                      <GlossyTextarea
+                        rows={4}
+                        spellCheck={false}
+                        className="rounded-md font-mono text-xs"
+                        placeholder="Write your Python fix or code..."
+                        value={exerciseAnswers[ex.id] || ""}
+                        onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleExerciseSubmit(ex.id)}
+                        className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
+                      >
+                        Run &amp; Submit Answer &raquo;
+                      </button>
+                    </>
+                  ) : (
+                    <p className="flex flex-wrap items-end gap-2">
+                      <span className="min-w-[200px] flex-1">
+                        <GlossyInput
+                          placeholder="Type your answer..."
+                          value={exerciseAnswers[ex.id] || ""}
+                          onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
+                        />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleExerciseSubmit(ex.id)}
+                        className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
+                      >
+                        Submit Answer &raquo;
+                      </button>
+                    </p>
+                  )}
+                  {exerciseFeedback[ex.id] && (
+                    <>
+                      <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
+                        {exerciseFeedback[ex.id].msg}
+                      </p>
+                      {exerciseFeedback[ex.id].stdout && (
+                        <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
+                          {exerciseFeedback[ex.id].stdout}
+                        </pre>
+                      )}
+                      {exerciseFeedback[ex.id].plots?.map((src, i) => (
+                        <img key={i} src={src} alt={`Exercise plot ${i + 1}`} className="max-h-56 rounded bg-white p-1" />
+                      ))}
+                    </>
+                  )}
+                </div>
+              ))}
+
+              {/* Each Module Practice Problem rendered directly as ONE single flat div */}
+              {lmsUser &&
+                (course.module_exercises || [])
+                  .filter((ex) => !ex.module || !lessonData?.module || ex.module === lessonData.module)
+                  .map((ex) => (
+                    <div
+                      key={`mod_ex_${ex.id}`}
+                      className="space-y-3 rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-4 sm:px-6"
+                    >
+                      <h3 className="flex flex-wrap items-center justify-between gap-2 text-base font-bold text-[var(--text-heading)]">
+                        <span>Practice Problem: {ex.title}</span>
+                        {solvedExerciseIds.has(ex.id) && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                            <CheckCircle2 className="h-3 w-3" /> Solved
+                          </span>
+                        )}
+                      </h3>
+                      <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
+                      <GlossyTextarea
+                        rows={4}
+                        spellCheck={false}
+                        className="rounded-md font-mono text-xs"
+                        placeholder="Write your Python solution or answer..."
+                        value={exerciseAnswers[ex.id] ?? ex.code_template ?? ""}
+                        onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleExerciseSubmit(ex.id)}
+                        className="rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862]"
+                      >
+                        Run &amp; Submit Practice &raquo;
+                      </button>
+                      {exerciseFeedback[ex.id] && (
+                        <>
+                          <p className={`text-xs font-semibold ${exerciseFeedback[ex.id].ok ? "text-emerald-400" : "text-orange-400"}`}>
+                            {exerciseFeedback[ex.id].msg}
+                          </p>
+                          {exerciseFeedback[ex.id].stdout && (
+                            <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
+                              {exerciseFeedback[ex.id].stdout}
+                            </pre>
+                          )}
+                          {exerciseFeedback[ex.id].plots?.map((src, i) => (
+                            <img key={i} src={src} alt={`Practice plot ${i + 1}`} className="max-h-56 rounded bg-white p-1" />
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  ))}
+
+              {/* Bookmarks & Notes (1 single flat section) */}
+              {lmsUser && (
+                <section className="space-y-3 rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-4 sm:px-6">
+                  <header className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
+                      <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark &amp; Study Notes
+                    </h3>
+                    {lessonData.attachment_file && (
+                      <a
+                        href={lessonData.attachment_file}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-emerald-400 hover:underline"
+                      >
+                        Download Lesson Notes / Notebook
+                      </a>
+                    )}
+                  </header>
+                  <GlossyTextarea
+                    rows={2}
+                    placeholder="Write personal formula notes or reminders for this topic..."
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                  />
+                  <footer className="flex flex-wrap gap-2">
+                    <GlossyButton
+                      variant="secondary"
+                      onClick={() => void handleSaveBookmarkNote()}
+                      className="min-h-[36px] rounded-[5px] px-3 py-1 text-xs"
+                    >
+                      Save Bookmark &amp; Note
+                    </GlossyButton>
+                    {lessonData.is_bookmarked && (
+                      <GlossyButton
+                        variant="ghost"
+                        onClick={() => void handleRemoveBookmark()}
+                        className="min-h-[36px] rounded-[5px] px-3 py-1 text-xs text-rose-400"
+                      >
+                        Remove Bookmark
+                      </GlossyButton>
+                    )}
+                  </footer>
+                </section>
+              )}
+
+              {/* Bottom Previous / Complete / Next Bar */}
+              <nav className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-4 sm:px-6">
+                <button
+                  type="button"
+                  disabled={!prevLesson}
+                  onClick={() => prevLesson && void loadLesson(prevLesson.id)}
+                  className="inline-flex items-center gap-1 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862] disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>Previous</span>
+                </button>
+
+                {lmsUser && (
+                  <button
+                    type="button"
+                    disabled={completedIds.has(lessonData.id)}
+                    onClick={() => void handleMarkComplete()}
+                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#04AA6D] px-4 py-2 text-sm font-semibold text-[#04AA6D] transition hover:bg-[#04AA6D] hover:text-white disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>{completedIds.has(lessonData.id) ? "Completed" : "Mark Topic Completed"}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={!nextLesson}
+                  onClick={() => nextLesson && void loadLesson(nextLesson.id)}
+                  className="inline-flex items-center gap-1 rounded-[5px] bg-[#04AA6D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059862] disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            </>
+          ) : (
+            <div className="rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-sm text-[var(--text-muted)]">
+              Select a topic from the left navigation pane.
+            </div>
+          )}
+        </main>
       </div>
 
       {/* Mobile Bottom Dock */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-2 backdrop-blur-xl sm:px-3 lg:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-0 py-2 backdrop-blur-xl lg:hidden">
         <GlossyButton variant="secondary" disabled={!prevLesson} onClick={() => prevLesson && void loadLesson(prevLesson.id)} className="px-3 text-xs">
           Prev
         </GlossyButton>

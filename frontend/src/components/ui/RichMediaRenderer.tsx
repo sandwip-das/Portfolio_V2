@@ -7,6 +7,7 @@ import type { PositionedImageDTO } from "@/lib/types";
 
 export interface InlineCodeExampleDTO {
   id: number;
+  block_type?: "playground" | "code" | "text";
   title: string;
   description?: string;
   starter_code: string;
@@ -222,24 +223,33 @@ function renderChunkSegments(
 function LessonExampleCard({
   example,
   onTryIt,
+  flat = false,
 }: {
   example: InlineCodeExampleDTO;
   onTryIt?: (code: string) => void;
+  flat?: boolean;
 }) {
+  const mode = example.block_type || (example.is_runnable === false ? "code" : "playground");
   return (
-    <div className="my-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5">
-      <h3 className="mb-2 text-lg font-semibold text-[var(--text-heading)]">
-        {example.title || "Example"}
+    <div
+      className={`${
+        flat
+          ? "rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:px-6 sm:py-5"
+          : "my-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5"
+      }`}
+    >
+      <h3 className="mb-1.5 text-lg font-semibold text-[var(--text-heading)]">
+        {example.title || (mode === "text" ? "Note" : "Example")}
       </h3>
       {example.description && (
-        <p className="mb-3 text-sm leading-relaxed text-[var(--text-prose)]">{example.description}</p>
+        <p className="mb-2.5 text-sm leading-relaxed text-[var(--text-prose)]">{example.description}</p>
       )}
-      <div className="my-3 rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-3.5 py-3">
-        <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
+      {mode !== "text" && example.starter_code && (
+        <pre className="my-2.5 overflow-x-auto rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-3.5 py-3 font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
           <code>{example.starter_code}</code>
         </pre>
-      </div>
-      {example.is_runnable !== false && onTryIt && (
+      )}
+      {mode === "playground" && example.is_runnable !== false && onTryIt && (
         <button
           type="button"
           onClick={() => onTryIt(example.starter_code)}
@@ -262,6 +272,7 @@ export function RichMediaRenderer({
   enableDropCap = false,
   lineHeightClass = "",
   paragraphSpacing = "",
+  flatBlocks = false,
 }: {
   html: string;
   images?: PositionedImageDTO[];
@@ -271,6 +282,7 @@ export function RichMediaRenderer({
   enableDropCap?: boolean;
   lineHeightClass?: string;
   paragraphSpacing?: string;
+  flatBlocks?: boolean;
 }) {
   const paragraphs = useMemo(() => {
     const raw = html.split(/(?<=<\/p>|<\/h2>|<\/h3>|<\/pre>)|\n\s*\n/).map((s) => s.trim()).filter(Boolean);
@@ -300,6 +312,78 @@ export function RichMediaRenderer({
   }, [codeExamples]);
 
   const trailingExamples = examplesBySlot.get(0) || [];
+
+  if (flatBlocks) {
+    // Group contiguous prose paragraphs with zero interleaved image/example slots into single flat prose containers
+    const segments: Array<
+      | { kind: "prose"; html: string; first: boolean; key: string }
+      | { kind: "images"; images: PositionedImageDTO[]; key: string }
+      | { kind: "example"; example: InlineCodeExampleDTO; key: string }
+    > = [];
+    let buffer: string[] = [];
+    let isFirstProse = true;
+
+    const flushBuffer = (suffix: string | number) => {
+      if (buffer.length > 0) {
+        segments.push({
+          kind: "prose",
+          html: buffer.join("\n"),
+          first: isFirstProse,
+          key: `prose_${suffix}`,
+        });
+        buffer = [];
+        isFirstProse = false;
+      }
+    };
+
+    paragraphs.forEach((chunk, idx) => {
+      const paraIndex = idx + 1;
+      buffer.push(injectHeadingAnchors(chunk, idx * 10));
+      const slotImages = imagesBySlot.get(paraIndex) || [];
+      const slotExamples = examplesBySlot.get(paraIndex) || [];
+      if (slotImages.length > 0 || slotExamples.length > 0) {
+        flushBuffer(paraIndex);
+        if (slotImages.length > 0) {
+          segments.push({ kind: "images", images: slotImages, key: `imgs_${paraIndex}` });
+        }
+        slotExamples.forEach((ex) => {
+          segments.push({ kind: "example", example: ex, key: `ex_${ex.id}` });
+        });
+      }
+    });
+    flushBuffer("tail");
+    trailingExamples.forEach((ex) => {
+      segments.push({ kind: "example", example: ex, key: `ex_end_${ex.id}` });
+    });
+
+    return (
+      <>
+        {segments.map((seg) => {
+          if (seg.kind === "images") {
+            return (
+              <div
+                key={seg.key}
+                className="rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-3 sm:px-6"
+              >
+                <ImageGroupBlock images={seg.images} />
+              </div>
+            );
+          }
+          if (seg.kind === "example") {
+            return <LessonExampleCard key={seg.key} example={seg.example} onTryIt={onTryExample} flat />;
+          }
+          const processed = enableMath ? renderMathInHtml(seg.html) : seg.html;
+          return (
+            <div
+              key={seg.key}
+              className={`prose-reading clearfix rounded-lg lg:rounded-l-none border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-5 sm:px-6 ${lineHeightClass}`}
+              dangerouslySetInnerHTML={{ __html: processed }}
+            />
+          );
+        })}
+      </>
+    );
+  }
 
   return (
     <div className={`prose-reading clearfix ${lineHeightClass}`}>

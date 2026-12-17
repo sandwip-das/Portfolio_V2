@@ -81,7 +81,7 @@ export default function LMSMyProgressPage() {
   return (
     <div className="min-h-screen">
       <LMSHeader siteSettings={siteSettings} />
-      <main className="w-full space-y-2.5 px-2 py-2.5 sm:px-3">
+      <main className="w-full space-y-2.5 px-0 py-2.5">
         {errMsg && (
           <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">{errMsg}</GlassCard>
         )}

@@ -176,6 +176,7 @@ class LessonCodeExampleSerializer(serializers.ModelSerializer):
         model = LessonCodeExample
         fields = [
             'id',
+            'block_type',
             'title',
             'description',
             'starter_code',
@@ -208,6 +209,7 @@ class LessonDetailSerializer(serializers.ModelSerializer):
             'id',
             'module',
             'title',
+            'subtitle',
             'slug',
             'access_level',
             'effective_access',

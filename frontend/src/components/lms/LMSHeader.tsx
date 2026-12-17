@@ -204,7 +204,7 @@ export function LMSHeader({
           </div>
         )}
 
-        <div className="flex w-full items-center justify-between gap-2 px-2 py-2.5 sm:px-3">
+        <div className="flex w-full items-center justify-between gap-2 px-0 py-2.5">
           <div ref={menuContainerRef} className="relative flex items-center gap-2 sm:gap-3">
             <Link
               href="/lms"
@@ -482,7 +482,7 @@ export function LMSHeader({
         </div>
 
         {mobileMenuOpen && (
-          <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-3 sm:px-3 lg:hidden">
+          <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-0 py-3 lg:hidden">
             <form
               onSubmit={(e) => {
                 setMobileMenuOpen(false);
@@ -558,7 +558,7 @@ export function LMSHeader({
         )}
 
         {(resolvedSettings?.show_tech_topbar ?? true) && (
-          <div className="border-t border-white/10 bg-[#282A35] px-2 sm:px-3">
+          <div className="border-t border-white/10 bg-[#282A35] px-0">
             <div className="flex w-full items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide">
               {subjectTabs.length > 0
                 ? subjectTabs.map((c) => {

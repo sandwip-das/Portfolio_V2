@@ -239,7 +239,7 @@ export function LMSCatalogClient({
         </div>
       )}
 
-      <main className="w-full space-y-2.5 px-2 py-2.5 sm:px-3">
+      <main className="w-full space-y-2.5 px-0 py-0">
         {/* Two-Column W3Schools-Style Hero + Example Panel (tiny gap + subtle border radius) */}
         <section className="grid gap-2.5 lg:grid-cols-12">
           <div className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:p-7 lg:col-span-7">
@@ -616,8 +616,8 @@ export function LMSCatalogClient({
       </main>
 
       {siteSettings?.footer_text && (
-        <footer className="border-t border-[var(--border-subtle)] py-4 text-center text-xs text-[var(--text-muted)]">
-          <div className="w-full px-2 sm:px-3">{siteSettings.footer_text}</div>
+        <footer className="border-t border-[var(--border-subtle)] px-0 py-4 text-center text-xs text-[var(--text-muted)]">
+          <div className="w-full px-0">{siteSettings.footer_text}</div>
         </footer>
       )}
 

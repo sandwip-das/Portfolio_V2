@@ -126,7 +126,7 @@ Rather than scattering attention across C, C++, or Java initially, the LMS focus
 
 ### 8.2 Structured Course Navigation and Authoring
 
-Each course organizes into Modules and sub-menu Topics displayed in a persistent Course Navigation Pane. Clicking any topic loads its content in the Main Content Pane, combining structured headlines and paragraphs, KaTeX/LaTeX mathematical equations, positioned diagrams (LessonImage), YouTube-hosted video lectures added via link from the admin panel, downloadable notes or notebooks, and runnable Python examples.
+Each course organizes into Modules and sub-menu Topics displayed in a persistent zero-gap Course Navigation Pane. Clicking any topic loads its content inside flat single-container blocks in the Main Content Pane—combining CMS-managed Titles and Subtitles, single-container rich text prose with KaTeX/LaTeX equations, positioned diagrams or code-screenshot images (LessonImage), YouTube-hosted video lectures, downloadable notes or notebooks, and CMS-typed content blocks (`text` explanation, static `code` snippet, or runnable `playground` with Try It Yourself launch).
 
 ### 8.3 Hybrid Python Scientific Playground
 

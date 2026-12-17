@@ -364,9 +364,9 @@ Indexes: Composite index on (course_id, display_order), index on (course_id, acc
 
 ### lms_lesson
 
-Sub-menu topics inside a module displayed in the left Course Navigation Pane. Supports structured prose, headlines, LaTeX math, YouTube-hosted video lecture links, and downloadable notes.
+Sub-menu topics inside a module displayed in the left Course Navigation Pane. Supports structured CMS titles, optional subtitles, single-container rich text prose, LaTeX math, YouTube-hosted video lecture links, and downloadable notes.
 
-Fields: id (PK), module_id (FK to lms_module), title, slug, display_order, access_level (free or paid), text_content, youtube_video_url, video_duration_seconds, attachment_file, xp_reward, estimated_minutes, is_published, created_at, updated_at
+Fields: id (PK), module_id (FK to lms_module), title, subtitle, slug, display_order, access_level (free or paid), text_content, youtube_video_url, video_duration_seconds, attachment_file, xp_reward, estimated_minutes, is_published, created_at, updated_at
 
 Indexes: Unique composite index on (module_id, slug), composite index on (module_id, is_published, display_order), index on access_level.
 
@@ -380,9 +380,9 @@ Indexes: Composite index on (lesson_id, insert_after_paragraph, display_order).
 
 ### lms_lesson_code_example
 
-Runnable Python code snippets displayed inside topics with Try It Yourself launch buttons.
+CMS-controlled single-container lesson blocks deciding per item whether it renders as an explanatory text block, static code snippet, or runnable Python playground with Try It Yourself launch.
 
-Fields: id (PK), lesson_id (FK to lms_lesson), language_id (FK to lms_programming_language), title, description, starter_code, expected_output, supports_plot_output, is_runnable, display_order, created_at, updated_at
+Fields: id (PK), lesson_id (FK to lms_lesson), language_id (FK to lms_programming_language), block_type (playground, code, or text), title, description, starter_code, expected_output, supports_plot_output, is_runnable, insert_after_paragraph, display_order, created_at, updated_at
 
 Indexes: Composite index on (lesson_id, display_order).
 
