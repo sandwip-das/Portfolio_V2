@@ -227,14 +227,14 @@ function LessonExampleCard({
   onTryIt?: (code: string) => void;
 }) {
   return (
-    <div className="my-5 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5">
+    <div className="my-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 sm:p-5">
       <h3 className="mb-2 text-lg font-semibold text-[var(--text-heading)]">
         {example.title || "Example"}
       </h3>
       {example.description && (
         <p className="mb-3 text-sm leading-relaxed text-[var(--text-prose)]">{example.description}</p>
       )}
-      <div className="my-3 border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-3.5 py-3">
+      <div className="my-3 rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-3.5 py-3">
         <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[var(--text-prose)] sm:text-sm">
           <code>{example.starter_code}</code>
         </pre>

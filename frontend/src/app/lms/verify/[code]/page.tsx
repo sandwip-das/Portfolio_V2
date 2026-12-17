@@ -44,7 +44,7 @@ export default async function CertificateVerifyPage({
   const cert = await safeServerGet<CertificateData>(`/api/v1/lms/verify/${encodeURIComponent(code)}/`);
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-[47px] py-8 sm:px-[63px] lg:px-[79px]">
+    <main className="w-full space-y-3 px-2 py-4 sm:px-3">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href="/lms">
           <GlossyButton variant="secondary" className="min-h-[38px] px-3 py-1.5 text-xs">

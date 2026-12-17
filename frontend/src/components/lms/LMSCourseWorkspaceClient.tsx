@@ -243,7 +243,7 @@ export function LMSCourseWorkspaceClient({
 
   if (!course) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-[47px] py-16 text-center sm:px-[63px] lg:px-[79px]">
+      <main className="w-full px-2 py-12 text-center sm:px-3">
         <GlassCard className="space-y-4">
           <p className="text-lg font-bold text-[var(--text-heading)]">Course not found.</p>
           <Link href="/lms">
@@ -535,17 +535,17 @@ export function LMSCourseWorkspaceClient({
         </div>
       )}
 
-      {/* Flush W3Schools-style container: preserves outer left/right page padding with ZERO gap between sidebar & content */}
-      <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
-        <div className="flex flex-col border-x border-b border-[var(--border-subtle)] bg-[var(--surface-card)] lg:flex-row">
-          <aside className="hidden w-full shrink-0 border-r border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:block lg:w-[250px] xl:w-[270px]">
-            <div className="sticky top-[104px] max-h-[calc(100vh-104px)] overflow-y-auto">{sidebarContent}</div>
+      {/* W3Schools-style minimal outer padding, ZERO gap between Left Sidebar and Right Content column, tiny vertical gap & border radius between content divs */}
+      <div className="w-full px-2 py-2 sm:px-3">
+        <div className="flex flex-col gap-0 lg:flex-row">
+          <aside className="hidden w-[225px] shrink-0 rounded-l-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:block xl:w-[240px]">
+            <div className="sticky top-[96px] max-h-[calc(100vh-100px)] overflow-y-auto">{sidebarContent}</div>
           </aside>
 
-          <main className="min-w-0 flex-1 bg-[var(--surface-card)]">
+          <main className="min-w-0 flex-1 space-y-2.5">
             {issuedCertCode && (
               <div
-                className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5 sm:px-8 lg:px-10"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border px-5 py-3.5 sm:px-7"
                 style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
               >
                 <div className="flex items-center gap-2 text-sm font-bold text-[var(--accent-emerald)]">
@@ -561,7 +561,7 @@ export function LMSCourseWorkspaceClient({
             )}
 
             {activeAssessmentId !== null && lmsUser ? (
-              <div className="p-5 sm:p-8 lg:px-10">
+              <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:p-7">
                 <AssessmentRunnerPanel
                   assessmentId={activeAssessmentId}
                   onAddToCart={handleAddToCart}
@@ -569,7 +569,7 @@ export function LMSCourseWorkspaceClient({
                 />
               </div>
             ) : lockedLessonPricing ? (
-              <div className="space-y-4 p-8 text-center sm:p-12">
+              <div className="space-y-4 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-center sm:p-12">
                 <Lock className="mx-auto h-10 w-10 text-indigo-400" />
                 <h2 className="text-xl font-bold text-[var(--text-heading)]">Paid Course Topic Locked</h2>
                 <p className="mx-auto max-w-lg text-sm text-[var(--text-muted)]">
@@ -596,16 +596,16 @@ export function LMSCourseWorkspaceClient({
                 </div>
               </div>
             ) : lessonData ? (
-              <div>
-                {/* W3Schools Top Title + Previous / Next Strip */}
-                <div className="border-b border-[var(--border-subtle)] px-5 py-6 sm:px-8 lg:px-10">
+              <div className="space-y-2.5">
+                {/* Block 1: W3Schools Top Title + Previous / Next Card */}
+                <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-5 sm:px-7">
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
                     {course.title}
                   </p>
                   <h1 className="mt-1 text-3xl font-normal tracking-tight text-[var(--text-heading)] sm:text-[38px]">
                     {lessonData.title}
                   </h1>
-                  <div className="mt-5 flex items-center justify-between gap-2">
+                  <div className="mt-4 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       disabled={!prevLesson}
@@ -627,10 +627,10 @@ export function LMSCourseWorkspaceClient({
                   </div>
                 </div>
 
-                {/* W3Schools-style flush mint callout strip when reading in Guest Mode */}
+                {/* Block 2: W3Schools-style mint callout box */}
                 {!lmsUser && (
                   <div
-                    className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5 text-sm sm:px-8 lg:px-10"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border px-5 py-3.5 text-sm sm:px-7"
                     style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
                   >
                     <span className="font-medium text-[var(--text-heading)]">
@@ -646,10 +646,10 @@ export function LMSCourseWorkspaceClient({
                   </div>
                 )}
 
-                {/* Lesson Content + Examples */}
-                <div className="space-y-6 px-5 py-6 sm:px-8 lg:px-10">
+                {/* Block 3: Main Lesson Content, Video & Learning Examples Card */}
+                <div className="space-y-5 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-5 sm:px-7">
                   {embedUrl && (
-                    <div className="aspect-video overflow-hidden rounded-[5px] border border-[var(--border-subtle)]">
+                    <div className="aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
                       <iframe
                         src={embedUrl}
                         title={lessonData.title}
@@ -669,29 +669,29 @@ export function LMSCourseWorkspaceClient({
                   />
                 </div>
 
-                {/* Lesson Exercises & Module Practice Problems */}
+                {/* Block 4: Exercises & Module Practice Problems */}
                 {(lessonData.exercises.length > 0 ||
                   (lmsUser &&
                     (course.module_exercises || []).some(
                       (ex) => !ex.module || !lessonData?.module || ex.module === lessonData.module
                     ))) && (
-                  <div className="space-y-5 border-t border-[var(--border-subtle)] px-5 py-6 sm:px-8 lg:px-10">
+                  <div className="space-y-2.5">
                     {lessonData.exercises.map((ex) => (
                       <div
                         key={ex.id}
-                        className="space-y-3 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5"
+                        className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:px-7"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-base font-bold text-[var(--text-heading)]">Exercise: {ex.title}</h3>
                           {solvedExerciseIds.has(ex.id) && (
-                            <span className="inline-flex items-center gap-1 rounded-[5px] bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
                               <CheckCircle2 className="h-3 w-3" /> Solved
                             </span>
                           )}
                         </div>
                         <p className="text-sm text-[var(--text-prose)]">{ex.prompt}</p>
                         {!lmsUser ? (
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-l-[#04AA6D] bg-[var(--surface-card)] px-4 py-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-l-4 border-l-[#04AA6D] bg-[var(--surface-subtle)] px-4 py-3 text-xs">
                             <span className="text-[var(--text-muted)]">
                               Sign in with your LMS account to submit exercises and save your solutions.
                             </span>
@@ -708,7 +708,7 @@ export function LMSCourseWorkspaceClient({
                             <GlossyTextarea
                               rows={4}
                               spellCheck={false}
-                              className="rounded-[5px] font-mono text-xs"
+                              className="rounded-md font-mono text-xs"
                               placeholder="Write your Python fix or code..."
                               value={exerciseAnswers[ex.id] || ""}
                               onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
@@ -745,7 +745,7 @@ export function LMSCourseWorkspaceClient({
                               {exerciseFeedback[ex.id].msg}
                             </p>
                             {exerciseFeedback[ex.id].stdout && (
-                              <pre className="overflow-x-auto whitespace-pre-wrap rounded-[5px] bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
+                              <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
                                 {exerciseFeedback[ex.id].stdout}
                               </pre>
                             )}
@@ -763,12 +763,12 @@ export function LMSCourseWorkspaceClient({
                         .map((ex) => (
                           <div
                             key={`mod_ex_${ex.id}`}
-                            className="space-y-3 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5"
+                            className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:px-7"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <h3 className="text-base font-bold text-[var(--text-heading)]">Practice Problem: {ex.title}</h3>
                               {solvedExerciseIds.has(ex.id) && (
-                                <span className="inline-flex items-center gap-1 rounded-[5px] bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
                                   <CheckCircle2 className="h-3 w-3" /> Solved
                                 </span>
                               )}
@@ -777,7 +777,7 @@ export function LMSCourseWorkspaceClient({
                             <GlossyTextarea
                               rows={4}
                               spellCheck={false}
-                              className="rounded-[5px] font-mono text-xs"
+                              className="rounded-md font-mono text-xs"
                               placeholder="Write your Python solution or answer..."
                               value={exerciseAnswers[ex.id] ?? ex.code_template ?? ""}
                               onChange={(e) => setExerciseAnswers({ ...exerciseAnswers, [ex.id]: e.target.value })}
@@ -795,7 +795,7 @@ export function LMSCourseWorkspaceClient({
                                   {exerciseFeedback[ex.id].msg}
                                 </p>
                                 {exerciseFeedback[ex.id].stdout && (
-                                  <pre className="overflow-x-auto whitespace-pre-wrap rounded-[5px] bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
+                                  <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[#0d1117] p-2.5 font-mono text-xs text-emerald-300">
                                     {exerciseFeedback[ex.id].stdout}
                                   </pre>
                                 )}
@@ -809,9 +809,9 @@ export function LMSCourseWorkspaceClient({
                   </div>
                 )}
 
-                {/* Bookmarks, Notes & Bottom Previous / Complete / Next Bar */}
+                {/* Block 5: Bookmarks & Notes Card */}
                 {lmsUser && (
-                  <div className="space-y-4 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)]/40 px-5 py-5 sm:px-8 lg:px-10">
+                  <div className="space-y-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-4 sm:px-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-heading)]">
                         <Bookmark className="h-4 w-4 text-orange-400" /> Lesson Bookmark &amp; Study Notes
@@ -854,7 +854,8 @@ export function LMSCourseWorkspaceClient({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-5 py-6 sm:px-8 lg:px-10">
+                {/* Block 6: Bottom Previous / Complete / Next Card */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-4 sm:px-7">
                   <button
                     type="button"
                     disabled={!prevLesson}
@@ -889,14 +890,16 @@ export function LMSCourseWorkspaceClient({
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-sm text-[var(--text-muted)]">Select a topic from the left navigation pane.</div>
+              <div className="rounded-lg lg:rounded-l-[4px] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 text-sm text-[var(--text-muted)]">
+                Select a topic from the left navigation pane.
+              </div>
             )}
           </main>
         </div>
       </div>
 
       {/* Mobile Bottom Dock */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-[47px] py-2 backdrop-blur-xl sm:px-[63px] lg:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-2 backdrop-blur-xl sm:px-3 lg:hidden">
         <GlossyButton variant="secondary" disabled={!prevLesson} onClick={() => prevLesson && void loadLesson(prevLesson.id)} className="px-3 text-xs">
           Prev
         </GlossyButton>
