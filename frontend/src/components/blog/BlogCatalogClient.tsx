@@ -232,7 +232,7 @@ export function BlogCatalogClient({
     <div className="min-h-screen">
       {/* Top Editorial Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[32px] py-3 sm:px-[36px]">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 px-[47px] py-3 sm:px-[63px] lg:px-[79px]">
           <Link href="/blog" onClick={resetAllFilters} className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-600 text-white shadow-md shadow-orange-500/20">
               <BookOpen className="h-4 w-4" />
@@ -289,7 +289,7 @@ export function BlogCatalogClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-7 px-[32px] py-6 sm:px-[36px]">
+      <main className="mx-auto w-full max-w-[1680px] space-y-7 px-[47px] py-6 sm:px-[63px] lg:px-[79px]">
         {feedback && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-400">
             {feedback}
@@ -621,7 +621,7 @@ export function BlogCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">{siteSettings.footer_text}</div>
         </footer>
       )}
 

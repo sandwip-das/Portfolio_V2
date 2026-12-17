@@ -165,7 +165,7 @@ export default function UserProfilePage() {
 
   if (!checked) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-[32px] sm:px-[36px]">
+      <main className="mx-auto flex min-h-screen w-full max-w-lg items-center justify-center px-[47px] sm:px-[63px] lg:px-[79px]">
         <GlassCard className="w-full text-center text-sm text-[var(--text-muted)]">Loading your profile...</GlassCard>
       </main>
     );
@@ -173,7 +173,7 @@ export default function UserProfilePage() {
 
   if (!user) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-[32px] sm:px-[36px]">
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-[47px] sm:px-[63px] lg:px-[79px]">
         <GlassCard className="w-full space-y-4 text-center">
           <h1 className="text-xl font-bold text-[var(--text-heading)]">Sign In Required</h1>
           <p className="text-sm text-[var(--text-prose)]">Authenticate with your email account to edit your personal profile.</p>
@@ -184,7 +184,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-5 px-[32px] py-5 sm:px-[36px]">
+    <main className="mx-auto w-full max-w-[1680px] space-y-5 px-[47px] py-5 sm:px-[63px] lg:px-[79px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[var(--text-heading)]">Personal Profile &amp; Activity</h1>
         <div className="flex flex-wrap gap-2">

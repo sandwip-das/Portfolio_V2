@@ -114,7 +114,7 @@ class CoreSiteSettings(SingletonModel):
     logo = models.ImageField(upload_to='site/core/', blank=True, null=True)
     favicon = models.ImageField(upload_to='site/core/', blank=True, null=True)
 
-    hero_greeting = models.CharField(max_length=80, default='Hello, I am')
+    hero_greeting = models.CharField(max_length=80, default='Welcome to My World')
     hero_name = models.CharField(max_length=120, default='Your Name')
     hero_tagline = models.CharField(
         max_length=255,

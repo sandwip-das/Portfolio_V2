@@ -298,7 +298,7 @@ export function BlogReaderClient({
 
   if (!article) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-[32px] py-16 text-center sm:px-[36px]">
+      <main className="mx-auto w-full max-w-4xl px-[47px] py-16 text-center sm:px-[63px] lg:px-[79px]">
         <GlassCard className="space-y-4">
           <h1 className="text-xl font-bold text-[var(--text-heading)]">Article Not Found</h1>
           <Link href="/blog">
@@ -490,7 +490,7 @@ export function BlogReaderClient({
       </div>
 
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-[32px] py-3 sm:px-[36px]">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-2 px-[47px] py-3 sm:px-[63px] lg:px-[79px]">
           <div className="flex items-center gap-3">
             <Link
               href="/blog"
@@ -546,7 +546,7 @@ export function BlogReaderClient({
         </div>
       )}
 
-      <div className={`mx-auto mt-6 grid w-full gap-6 px-[32px] sm:px-[36px] ${showToc ? "max-w-[1440px] lg:grid-cols-12" : widthClass}`}>
+      <div className={`mx-auto mt-6 grid w-full gap-6 px-[47px] sm:px-[63px] lg:px-[79px] ${showToc ? "max-w-[1680px] lg:grid-cols-12" : widthClass}`}>
         <article className={showToc ? "lg:col-span-9" : ""}>
           {article.category && (
             <Link
@@ -829,7 +829,7 @@ export function BlogReaderClient({
 
       {siteSettings?.footer_text && (
         <footer className="mt-12 border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)] print:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">{siteSettings.footer_text}</div>
         </footer>
       )}
 

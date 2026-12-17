@@ -462,7 +462,7 @@ export function PortfolioExperience({
 
       {/* Original-style Top Navbar: Logo/Name Left, Menus Right-Aligned, Zero Sign-In Button */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0f172a]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-[32px] sm:h-16 sm:px-[36px]">
+        <div className="mx-auto flex h-14 w-full max-w-[1680px] items-center justify-between gap-4 px-[47px] sm:h-16 sm:px-[63px] lg:px-[79px]">
           <a
             href="/"
             onClick={(e) => {
@@ -523,7 +523,7 @@ export function PortfolioExperience({
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-[#0f172a]/95 px-4 py-3 lg:hidden">
+          <div className="border-t border-white/10 bg-[#0f172a]/95 px-[47px] py-3 sm:px-[63px] lg:hidden">
             <div className="grid grid-cols-2 gap-2">
               {menus.map((item) => {
                 const mobileHref =
@@ -559,8 +559,11 @@ export function PortfolioExperience({
       )}
 
       <main>
-        {/* 1. HOME / HERO SECTION */}
-        <section id="home" className="portfolio-section-band relative overflow-hidden py-8 sm:py-10">
+        {/* 1. HOME / HERO SECTION — Matching sandwipdas.com layout, fonts, and "Welcome to My World" */}
+        <section
+          id="home"
+          className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-gradient-to-r from-[#1a1a2e] via-[#2e1a3d] to-[#4a3526] py-10 sm:py-14"
+        >
           {settings?.hero_bg_image && (
             <img
               src={settings.hero_bg_image}
@@ -569,126 +572,135 @@ export function PortfolioExperience({
               className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 blur-[1px]"
             />
           )}
-          <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-orange-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-pink-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute left-0 top-0 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500/20 opacity-50 blur-3xl" />
+          <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-pink-500/20 opacity-50 blur-3xl" />
 
-          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] items-center gap-6 px-[32px] sm:px-[36px] md:grid-cols-12">
-            {/* Left Intro Column */}
-            <div className="order-2 space-y-4 md:order-1 md:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-orange-300 shadow-sm">
-                <Sparkles className="h-3.5 w-3.5 text-orange-400" />
-                <span>{settings?.hero_greeting || "Welcome to My World"}</span>
-              </div>
+          <div className="relative z-10 mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
+            <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+              {/* Left: Text */}
+              <div className="order-2 space-y-5 text-center md:order-1 md:text-left">
+                <p className="mb-2 text-base font-bold tracking-[3px] text-orange-500">
+                  {settings?.hero_greeting && settings.hero_greeting !== "Hello, I am"
+                    ? settings.hero_greeting
+                    : "Welcome to My World"}
+                </p>
 
-              <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-                Hi, I&apos;m <span className="gradient-text">{settings?.hero_name || "Sandwip"}</span>
-              </h1>
+                <h1 className="text-3xl font-bold leading-tight text-white md:text-5xl">
+                  <span className="block">Hi, I&apos;m</span>
+                  <span className="gradient-text">{settings?.hero_name || "Sandwip"}</span>
+                </h1>
 
-              {/* Bordered Glass Typewriter Bar from _home.html */}
-              <div className="inline-flex min-h-[42px] max-w-full flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-base font-medium text-white backdrop-blur-md sm:text-lg">
-                <span className="text-white">I have expertise in</span>
-                <span className="gradient-text font-bold">{typedText}</span>
-                <span className="inline-block h-5 w-0.5 animate-pulse bg-orange-400" />
-              </div>
-
-              {/* Hero Description in Bordered Glass Card */}
-              {settings?.hero_description && (
-                <div className="max-w-2xl rounded-xl border border-white/15 bg-white/5 p-3.5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
-                  {settings.hero_description}
+                {/* Dynamic Skills Typewriter Box */}
+                <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-lg font-bold text-gray-200 shadow-lg backdrop-blur-md transition duration-300 hover:bg-white/10 sm:text-xl md:justify-start md:text-2xl">
+                  <span>I have expertise in</span>
+                  <span className="gradient-text">{typedText}</span>
+                  <span className="inline-block h-5 w-0.5 animate-pulse bg-orange-400" />
                 </div>
-              )}
 
-              {/* Circular Social Links Row */}
-              {(bootstrap?.social_links?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-                  {bootstrap!.social_links.map((s) => (
-                    <a
-                      key={s.id}
-                      href={s.profile_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={s.platform_name}
-                      aria-label={s.platform_name}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/5 text-white transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-lg hover:shadow-orange-500/30"
-                    >
-                      <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
-                    </a>
-                  ))}
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <a href="#contact">
-                  <GlossyButton className="rounded-full px-7 py-3">
-                    <span>{settings?.hero_primary_cta_text || "Hire Me"}</span>
-                  </GlossyButton>
-                </a>
-                {settings?.resume_file && (
-                  <a href={settings.resume_file} target="_blank" rel="noopener noreferrer">
-                    <GlossyButton variant="secondary" className="rounded-full px-6 py-3">
-                      <span>{settings?.hero_secondary_cta_text || "My Resume"}</span>
-                    </GlossyButton>
-                  </a>
-                )}
-                <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
-                  <GlossyButton variant="secondary" className="rounded-full px-5 py-3">
-                    <BookOpen className="h-4 w-4 text-pink-400" />
-                    <span>{resolveBlogTitle(settings?.blog_preview_title)}</span>
-                  </GlossyButton>
-                </a>
-                <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
-                  <GlossyButton variant="emerald" className="rounded-full px-5 py-3">
-                    <GraduationCap className="h-4 w-4" />
-                    <span>{resolveLMSTitle(settings?.lms_preview_title)}</span>
-                  </GlossyButton>
-                </a>
-              </div>
-            </div>
-
-            {/* Right Framed Profile Portrait — strongly right-aligned */}
-            <div className="order-1 flex justify-center md:order-2 md:col-span-5 md:justify-end md:pl-10 lg:pl-16">
-              <div className="group relative ml-auto inline-block md:mr-0">
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-orange-500 to-pink-500 opacity-30 blur-2xl animate-pulse" />
-                <div className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-r from-orange-500 via-[#FF8E53] to-pink-500 opacity-85 shadow-[0_0_32px_rgba(249,115,22,0.42)] transition duration-500 group-hover:scale-[1.03]" />
-                {settings?.hero_profile_image ? (
-                  <img
-                    src={settings.hero_profile_image}
-                    alt={settings.hero_name || "Profile"}
-                    className="relative z-10 block aspect-[4/5] w-[78vw] max-w-[380px] rounded-3xl border border-white/15 bg-slate-900/40 object-cover transition duration-500 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="relative z-10 flex aspect-[4/5] w-[78vw] max-w-[380px] flex-col items-center justify-center rounded-3xl border border-white/20 bg-slate-900/90 text-slate-400 transition duration-500 group-hover:scale-[1.03]">
-                    <Code2 className="h-20 w-20 text-orange-400" />
-                    <span className="mt-3 text-sm font-semibold text-slate-300">
-                      {settings?.brand_name || "Portfolio"}
-                    </span>
+                {/* Interactive Description Card */}
+                {settings?.hero_description && (
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-5 text-left shadow-lg backdrop-blur-md transition duration-300 hover:bg-white/10 sm:p-6">
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-gray-200 sm:text-base">
+                      {settings.hero_description}
+                    </p>
                   </div>
                 )}
+
+                {/* Circular Social Links Row */}
+                {(bootstrap?.social_links?.length ?? 0) > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1 md:justify-start">
+                    {bootstrap!.social_links.map((s) => (
+                      <a
+                        key={s.id}
+                        href={s.profile_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={s.platform_name}
+                        aria-label={s.platform_name}
+                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-all duration-300 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 hover:text-white hover:shadow-lg hover:shadow-orange-500/30 sm:h-12 sm:w-12"
+                      >
+                        <SocialPlatformIcon platform={s.platform_name} iconClass={s.icon_class} />
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                {/* Action Buttons (preserving Blog & LMS actions alongside Hire Me & My Resume) */}
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2 md:justify-start">
+                  <a href="#contact">
+                    <GlossyButton className="rounded-full px-7 py-3">
+                      <span>{settings?.hero_primary_cta_text || "Hire Me"}</span>
+                    </GlossyButton>
+                  </a>
+                  {settings?.resume_file && (
+                    <a href={settings.resume_file} target="_blank" rel="noopener noreferrer">
+                      <GlossyButton variant="secondary" className="rounded-full px-6 py-3">
+                        <span>{settings?.hero_secondary_cta_text || "My Resume"}</span>
+                      </GlossyButton>
+                    </a>
+                  )}
+                  <a href={blogUrl("")} target="_blank" rel="noopener noreferrer">
+                    <GlossyButton variant="secondary" className="rounded-full px-5 py-3">
+                      <BookOpen className="h-4 w-4 text-pink-400" />
+                      <span>{resolveBlogTitle(settings?.blog_preview_title)}</span>
+                    </GlossyButton>
+                  </a>
+                  <a href={lmsUrl("")} target="_blank" rel="noopener noreferrer">
+                    <GlossyButton variant="emerald" className="rounded-full px-5 py-3">
+                      <GraduationCap className="h-4 w-4" />
+                      <span>{resolveLMSTitle(settings?.lms_preview_title)}</span>
+                    </GlossyButton>
+                  </a>
+                </div>
+              </div>
+
+              {/* Right: Profile Image */}
+              <div className="relative order-1 mb-6 flex justify-center md:order-2 md:mb-0 md:justify-end">
+                <div className="group relative inline-block">
+                  <div className="absolute inset-0 animate-pulse rounded-3xl bg-gradient-to-r from-orange-500 to-pink-500 opacity-30 blur-2xl" />
+                  <div className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-r from-orange-500 via-[#FF8E53] to-pink-500 opacity-80 shadow-[0_0_30px_rgba(249,115,22,0.4)] transition duration-500 group-hover:scale-105" />
+                  {settings?.hero_profile_image ? (
+                    <img
+                      src={settings.hero_profile_image}
+                      alt={settings.hero_name || "Profile"}
+                      className="relative z-10 block aspect-[4/5] w-full max-w-[85vw] rounded-3xl border border-white/10 bg-gray-900/30 object-cover backdrop-blur-sm transition duration-500 group-hover:scale-105 sm:max-w-[380px] md:max-w-[440px] lg:max-w-[480px]"
+                    />
+                  ) : (
+                    <div className="relative z-10 flex aspect-[4/5] w-full max-w-[85vw] flex-col items-center justify-center rounded-3xl border border-white/20 bg-gray-900/90 text-slate-400 transition duration-500 group-hover:scale-105 sm:max-w-[380px] md:max-w-[440px]">
+                      <Code2 className="h-20 w-20 text-orange-400" />
+                      <span className="mt-3 text-sm font-semibold text-slate-300">
+                        {settings?.brand_name || "Portfolio"}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. ABOUT ME — 2-column compact layout */}
-        <section id="about" className="portfolio-dark-band py-8 sm:py-9">
-          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
+        {/* 2. ABOUT ME — Two Balanced Cards: Left = Academic Background, Right = Mission & Vision */}
+        <section id="about" className="portfolio-dark-band py-9 sm:py-10">
+          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={settings?.about_title || "About Me"}
               subtitle={settings?.about_who_am_i || "Academic journey, engineering foundation, and research focus."}
             />
 
-            <div className="grid gap-4 lg:grid-cols-12">
-              <div className="space-y-2.5 lg:col-span-6">
-                <h3 className="text-base font-semibold text-white sm:text-lg">
-                  {settings?.about_who_am_i || "Who am I?"}
+            <div className="grid items-stretch gap-5 lg:grid-cols-2">
+              {/* Left Div: Academic Background */}
+              <div className="portfolio-glass-card flex flex-col rounded-xl p-4 sm:p-5">
+                <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+                  Academic <span className="text-orange-400">Background</span>
                 </h3>
-                {(bootstrap?.academic_backgrounds.length ?? 0) > 0 && (
-                  <div className="space-y-2.5">
-                    {bootstrap!.academic_backgrounds.map((acad) => (
+                <div className="flex-1 space-y-2.5">
+                  {(bootstrap?.academic_backgrounds.length ?? 0) === 0 ? (
+                    <p className="text-sm italic text-slate-300">No academic background added yet.</p>
+                  ) : (
+                    bootstrap!.academic_backgrounds.map((acad) => (
                       <div
                         key={acad.id}
-                        className="portfolio-glass-card rounded-xl border-l-4 border-l-orange-500 p-3.5"
+                        className="rounded-xl border border-white/12 border-l-4 border-l-orange-500 bg-[#090b10]/80 p-3.5"
                       >
                         <div className="flex items-start gap-3">
                           {acad.institution_logo ? (
@@ -724,16 +736,17 @@ export function PortfolioExperience({
                           </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    ))
+                  )}
+                </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="portfolio-glass-card flex h-full flex-col justify-center rounded-xl p-4 sm:p-5">
-                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-400">
-                    Background &amp; Mission
-                  </h4>
+              {/* Right Div: Mission & Vision */}
+              <div className="portfolio-glass-card flex flex-col rounded-xl p-4 sm:p-5">
+                <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+                  Mission &amp; <span className="text-pink-400">Vision</span>
+                </h3>
+                <div className="flex flex-1 flex-col justify-center rounded-xl border border-white/12 bg-[#090b10]/80 p-4 sm:p-5">
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200 sm:text-base">
                     {settings?.about_description || "Passionate educator, researcher, and full-stack software engineer."}
                   </p>
@@ -745,8 +758,8 @@ export function PortfolioExperience({
 
         {/* 3. MY EXPERIENCE */}
         {(bootstrap?.experiences.length ?? 0) > 0 && (
-          <section id="experience" className="portfolio-section-band py-8 sm:py-9">
-            <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
+          <section id="experience" className="portfolio-section-band py-9 sm:py-10">
+            <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
               <SectionTitle
                 title={settings?.experience_section_title || "My Experience"}
                 subtitle="Professional software roles, research engagements, and technical leadership."
@@ -780,9 +793,9 @@ export function PortfolioExperience({
           </section>
         )}
 
-        {/* 4. MY EXPERTISE */}
-        <section id="expertise" className="portfolio-dark-band relative py-8 sm:py-9">
-          <div className="mx-auto w-full max-w-[1440px] space-y-4 px-[32px] sm:px-[36px]">
+        {/* 4. MY EXPERTISE — Flat headings outside cards (matching Technical Skills) */}
+        <section id="expertise" className="portfolio-dark-band relative py-9 sm:py-10">
+          <div className="mx-auto w-full max-w-[1680px] space-y-6 px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={settings?.technical_skills_title || "My Expertise"}
               subtitle={
@@ -792,20 +805,22 @@ export function PortfolioExperience({
             />
 
             {((bootstrap?.trainings.length ?? 0) > 0 || (bootstrap?.certifications.length ?? 0) > 0) && (
-              <div className="grid gap-3.5 lg:grid-cols-2">
-                {/* Professional Trainings */}
-                <div className="portfolio-glass-card rounded-xl p-4">
-                  <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+              <div className="grid gap-5 lg:grid-cols-2">
+                {/* Professional Trainings — Heading outside, cards directly listed */}
+                <div className="space-y-3">
+                  <h3 className="text-base font-semibold text-white sm:text-lg">
                     Professional <span className="text-orange-400">Trainings</span>
                   </h3>
                   <div className="space-y-2.5">
                     {(bootstrap?.trainings ?? []).length === 0 ? (
-                      <p className="text-sm italic text-slate-300">No professional trainings listed yet.</p>
+                      <div className="portfolio-glass-card rounded-xl p-4 text-sm italic text-slate-300">
+                        No professional trainings listed yet.
+                      </div>
                     ) : (
                       bootstrap!.trainings.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#090b10]/80 p-3 sm:flex-row sm:items-center"
+                          className="portfolio-glass-card flex flex-col gap-3 rounded-xl p-3.5 sm:flex-row sm:items-center"
                         >
                           {item.badge_image ? (
                             <img
@@ -843,19 +858,21 @@ export function PortfolioExperience({
                   </div>
                 </div>
 
-                {/* Global Certifications */}
-                <div className="portfolio-glass-card rounded-xl p-4">
-                  <h3 className="mb-3 text-lg font-bold text-white sm:text-xl">
+                {/* Global Certifications — Heading outside, cards directly listed */}
+                <div className="space-y-3">
+                  <h3 className="text-base font-semibold text-white sm:text-lg">
                     Global <span className="text-pink-400">Certifications</span>
                   </h3>
                   <div className="space-y-2.5">
                     {(bootstrap?.certifications ?? []).length === 0 ? (
-                      <p className="text-sm italic text-slate-300">No global certifications listed yet.</p>
+                      <div className="portfolio-glass-card rounded-xl p-4 text-sm italic text-slate-300">
+                        No global certifications listed yet.
+                      </div>
                     ) : (
                       bootstrap!.certifications.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#090b10]/80 p-3 sm:flex-row sm:items-center"
+                          className="portfolio-glass-card flex flex-col gap-3 rounded-xl p-3.5 sm:flex-row sm:items-center"
                         >
                           {item.badge_image ? (
                             <img
@@ -896,13 +913,11 @@ export function PortfolioExperience({
             )}
 
             {/* Row 2: Technical Skills Categories + Skill Cards */}
-            <div className="grid gap-4 lg:grid-cols-12">
-              <div className="space-y-2.5 lg:col-span-6">
-                <div>
-                  <h3 className="text-base font-semibold text-white sm:text-lg">
-                    Technical <span className="text-orange-400">Skills</span>
-                  </h3>
-                </div>
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-3 lg:col-span-6">
+                <h3 className="text-base font-semibold text-white sm:text-lg">
+                  Technical <span className="text-orange-400">Skills</span>
+                </h3>
 
                 <div className="portfolio-glass-card space-y-3 rounded-xl p-4">
                   {(bootstrap?.skill_categories ?? []).map((cat, idx) => (
@@ -927,39 +942,41 @@ export function PortfolioExperience({
                 </div>
               </div>
 
-              <div className="portfolio-glass-card rounded-xl p-4 lg:col-span-6">
-                <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-white">
-                  Core Stack &amp; Tooling
+              <div className="space-y-3 lg:col-span-6">
+                <h3 className="text-base font-semibold text-white sm:text-lg">
+                  Core Stack &amp; <span className="text-pink-400">Tooling</span>
                 </h3>
-                {featuredSkills.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-slate-200">
-                    Featured skill cards configured in admin appear here.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-                    {featuredSkills.map((fs) => {
-                      const tint = fs.technology?.dominant_color || "#f97316";
-                      return (
-                        <div
-                          key={`feat_${fs.id}`}
-                          className="group flex aspect-[4/3] flex-col items-center justify-center rounded-xl border p-2.5 text-center transition duration-300 hover:-translate-y-1"
-                          style={{
-                            borderColor: `${tint}55`,
-                            background: `linear-gradient(145deg, ${tint}24, rgba(9,11,16,0.88))`,
-                          }}
-                        >
+                <div className="portfolio-glass-card rounded-xl p-4">
+                  {featuredSkills.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-slate-200">
+                      Featured skill cards configured in admin appear here.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+                      {featuredSkills.map((fs) => {
+                        const tint = fs.technology?.dominant_color || "#f97316";
+                        return (
                           <div
-                            className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold text-white"
-                            style={{ backgroundColor: `${tint}35`, border: `1px solid ${tint}75` }}
+                            key={`feat_${fs.id}`}
+                            className="group flex aspect-[4/3] flex-col items-center justify-center rounded-xl border p-2.5 text-center transition duration-300 hover:-translate-y-1"
+                            style={{
+                              borderColor: `${tint}55`,
+                              background: `linear-gradient(145deg, ${tint}24, rgba(9,11,16,0.88))`,
+                            }}
                           >
-                            {fs.name.slice(0, 2).toUpperCase()}
+                            <div
+                              className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold text-white"
+                              style={{ backgroundColor: `${tint}35`, border: `1px solid ${tint}75` }}
+                            >
+                              {fs.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <span className="text-xs font-bold text-white">{fs.name}</span>
                           </div>
-                          <span className="text-xs font-bold text-white">{fs.name}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -967,8 +984,8 @@ export function PortfolioExperience({
 
         {/* 5. FEATURED PROJECTS */}
         {(bootstrap?.projects.length ?? 0) > 0 && (
-          <section id="projects" className="portfolio-section-band py-8 sm:py-9">
-            <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
+          <section id="projects" className="portfolio-section-band py-9 sm:py-10">
+            <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
               <SectionTitle
                 title={settings?.projects_section_title || "Featured Projects"}
                 subtitle={settings?.projects_description || "Selected software architectures, research tools, and web platforms."}
@@ -1082,8 +1099,8 @@ export function PortfolioExperience({
 
         {/* 6. MY SERVICES */}
         {(bootstrap?.services.length ?? 0) > 0 && (
-          <section id="services" className="portfolio-dark-band py-8 sm:py-9">
-            <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
+          <section id="services" className="portfolio-dark-band py-9 sm:py-10">
+            <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
               <SectionTitle
                 title={settings?.services_section_title || "My Services"}
                 subtitle={settings?.services_description || "Technical consulting, system design, and computational Python advisory."}
@@ -1130,8 +1147,8 @@ export function PortfolioExperience({
         )}
 
         {/* 7. MY BLOG PREVIEW */}
-        <section id="blog-preview" className="portfolio-section-band py-8 sm:py-9">
-          <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
+        <section id="blog-preview" className="portfolio-section-band py-9 sm:py-10">
+          <div className="mx-auto w-full max-w-[1680px] space-y-3.5 px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={resolveBlogTitle(settings?.blog_preview_title)}
               subtitle={settings?.blog_preview_description || "Engineering essays, mathematical walkthroughs, and applied research notes."}
@@ -1248,8 +1265,8 @@ export function PortfolioExperience({
         </section>
 
         {/* 8. LEARN WITH SANDWIP — Same centered SectionTitle & subtitle style */}
-        <section id="lms-preview" className="portfolio-dark-band py-8 sm:py-9">
-          <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
+        <section id="lms-preview" className="portfolio-dark-band py-9 sm:py-10">
+          <div className="mx-auto w-full max-w-[1680px] space-y-3.5 px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={resolveLMSTitle(settings?.lms_preview_title)}
               subtitle={
@@ -1317,8 +1334,8 @@ export function PortfolioExperience({
         </section>
 
         {/* 9. LET'S CONTACT! */}
-        <section id="contact" className="portfolio-section-band py-8 sm:py-9">
-          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">
+        <section id="contact" className="portfolio-section-band py-9 sm:py-10">
+          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">
             <SectionTitle
               title={settings?.contact_heading || "Let's Contact!"}
               subtitle={settings?.contact_sub_heading || "Reach out for collaborations, consulting, or technical inquiries."}
@@ -1338,12 +1355,6 @@ export function PortfolioExperience({
                 </div>
 
                 <AnimatedContactArtwork />
-
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-rose-200">
-                    <Send className="h-3.5 w-3.5" /> Direct Inbox Response
-                  </span>
-                </div>
               </div>
 
               {/* Right Div: "Contact With Me" Form */}
@@ -1406,21 +1417,12 @@ export function PortfolioExperience({
 
         {/* 10. LEARNERS' REVIEW — Same centered SectionTitle & subtitle style */}
         {reviews.length > 0 && (
-          <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-8 sm:py-9">
-            <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-[32px] sm:px-[36px]">
+          <section id="reviews" className="portfolio-dark-band border-t border-white/10 py-9 sm:py-10">
+            <div className="mx-auto w-full max-w-[1680px] space-y-4 px-[47px] sm:px-[63px] lg:px-[79px]">
               <SectionTitle
                 title={learnersReviewTitle}
                 subtitle="Feedback from learners studying Python, Data Science, and Computational Physics."
               />
-
-              <div className="flex justify-center">
-                <a href={lmsUrl("#learners-review")} target="_blank" rel="noopener noreferrer">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-500/15 px-3.5 py-1 text-xs font-semibold text-teal-200 transition hover:bg-teal-500/25">
-                    <GraduationCap className="h-4 w-4" />
-                    <span>Verified LMS Learner Feedback</span>
-                  </span>
-                </a>
-              </div>
 
               <SliderCarousel
                 autoPlayMs={4500}
@@ -1475,7 +1477,7 @@ export function PortfolioExperience({
 
       {/* Footer matching _footer.html */}
       <footer className="border-t border-white/10 bg-[#090b10] py-4">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-[32px] text-xs font-semibold text-white sm:px-[36px]">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-4 px-[47px] text-xs font-semibold text-white sm:px-[63px] lg:px-[79px]">
           <span>
             &copy; {new Date().getFullYear()} {settings?.footer_copyright || settings?.brand_name || "Portfolio V2"}
           </span>

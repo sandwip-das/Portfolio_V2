@@ -240,7 +240,7 @@ export function LMSCatalogClient({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-8 px-[32px] py-6 sm:px-[36px]">
+      <main className="mx-auto w-full max-w-[1680px] space-y-8 px-[47px] py-6 sm:px-[63px] lg:px-[79px]">
         {/* Industry-Grade Split Academy Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-2xl backdrop-blur-xl sm:p-9">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -614,7 +614,7 @@ export function LMSCatalogClient({
 
       {siteSettings?.footer_text && (
         <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1440px] px-[32px] sm:px-[36px]">{siteSettings.footer_text}</div>
+          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">{siteSettings.footer_text}</div>
         </footer>
       )}
 

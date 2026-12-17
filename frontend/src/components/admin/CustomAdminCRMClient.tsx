@@ -815,7 +815,7 @@ export function CustomAdminCRMClient({
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-prose)]">
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-[32px] py-2.5 sm:px-[36px]">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-2.5 px-[47px] py-2.5 sm:px-[63px] lg:px-[79px]">
           <button
             type="button"
             onClick={resetToDashboard}
@@ -905,7 +905,7 @@ export function CustomAdminCRMClient({
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-2.5 px-[32px] py-3 sm:px-[36px] lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1680px] gap-2.5 px-[47px] py-3 sm:px-[63px] lg:px-[79px] lg:grid-cols-12">
         <aside className="space-y-3 lg:col-span-3">
           <GlassCard className="space-y-2.5 p-3.5">
             {selectedApp ? (
