@@ -8,6 +8,7 @@ import {
   BookOpen,
   Briefcase,
   Camera,
+  ChevronDown,
   Eye,
   Heart,
   Lock,
@@ -57,16 +58,21 @@ export function BlogReaderProfileButton({
       type="button"
       onClick={onClick}
       title="Open Reader Profile & Bookmarks"
-      className="blog-hover inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pl-1 pr-3 text-xs font-semibold text-[var(--text-heading)] transition"
+      className="blog-hover inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 pr-2.5 text-xs font-semibold text-[var(--text-heading)] transition"
     >
       {avatarUrl ? (
-        <img src={avatarUrl} alt={name} className="h-7 w-7 rounded-full object-cover" />
+        <img
+          src={avatarUrl}
+          alt={name}
+          className="h-8 w-9 rounded-full object-cover ring-2 ring-[var(--blog-soft-border)]"
+        />
       ) : (
-        <span className="blog-active flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white">
+        <span className="blog-active flex h-8 w-9 items-center justify-center rounded-full text-[11px] font-bold text-white">
           {initials}
         </span>
       )}
-      <span className="max-w-[120px] truncate">{name}</span>
+      <span className="max-w-[110px] truncate">{name}</span>
+      <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-heading)]" />
     </button>
   );
 }

@@ -640,7 +640,7 @@ export function LMSCourseWorkspaceClient({
                   style={{ backgroundColor: "var(--w3-mint-bg)", borderColor: "var(--w3-mint-border)" }}
                 >
                   <span className="font-medium text-[var(--text-heading)]">
-                    Reading Free Lesson (Guest Mode) — Sign in to save progress, solve quizzes &amp; unlock tests.
+                    Free Lesson Access (Guest Mode) — Create or sign in to an account to run code exercises, take quizzes or tests, and track course history.
                   </span>
                   <button
                     type="button"
@@ -670,7 +670,13 @@ export function LMSCourseWorkspaceClient({
                 html={lessonData.text_content}
                 images={lessonData.positioned_images}
                 codeExamples={lessonData.code_examples}
-                onTryExample={(code) => setPlaygroundCode(code)}
+                onTryExample={(code) => {
+                  if (!lmsUser) {
+                    dispatch(setAuthModalOpen(true));
+                    return;
+                  }
+                  setPlaygroundCode(code);
+                }}
                 enableMath={siteSettings?.enable_latex_math ?? true}
                 flatBlocks
               />
@@ -914,10 +920,10 @@ export function LMSCourseWorkspaceClient({
       <BottomSheetModal
         open={playgroundCode !== null}
         onClose={() => setPlaygroundCode(null)}
-        title="Try It Yourself — Python Scientific Playground"
+        title="Try It Yourself — Course Code Runner"
         maxWidth="max-w-6xl"
       >
-        {playgroundCode !== null && <PythonPlayground initialCode={playgroundCode} />}
+        {lmsUser && playgroundCode !== null && <PythonPlayground initialCode={playgroundCode} />}
       </BottomSheetModal>
     </div>
   );

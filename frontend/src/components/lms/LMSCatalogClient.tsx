@@ -12,7 +12,6 @@ import {
   Cpu,
   GraduationCap,
   Heart,
-  Play,
   Search,
   ShoppingBag,
   Sparkles,
@@ -255,7 +254,7 @@ export function LMSCatalogClient({
             <div className="mx-auto max-w-4xl space-y-6 text-center">
               <div className="flex items-center justify-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--text-muted)]">
                 <span className="h-px w-8 bg-[var(--lms-crimson)] sm:w-12" />
-                <span>{academyTitle} • Open Tutorials &amp; Certified Pathways</span>
+                <span>Python • AI &amp; Agentic Systems • Computational Physics • Aviation Research</span>
                 <span className="h-px w-8 bg-[var(--lms-crimson)] sm:w-12" />
               </div>
 
@@ -266,7 +265,7 @@ export function LMSCatalogClient({
 
               <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-lg">
                 {siteSettings?.hero_subtitle ||
-                  "Learn structured Python tutorials freely without registration, experiment directly inside live scientific sandboxes, and advance into evaluated certification tracks."}
+                  "Structured courses across Python, Machine Learning, Deep & Agentic AI, Semiconductor & Modern Physics, Nanotechnology, Computational Physics, and Aviation Ground Operations Research."}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -278,19 +277,28 @@ export function LMSCatalogClient({
                   <ArrowRight className="h-4 w-4" />
                 </a>
 
-                <Link
-                  href="/lms/playground"
-                  className="inline-flex items-center gap-2.5 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
-                >
-                  <span className="flex h-5 w-5 items-center justify-center bg-[var(--lms-crimson)] text-white">
-                    <Play className="h-3 w-3 fill-current" />
-                  </span>
-                  <span>Open Python Sandbox</span>
-                </Link>
+                {lmsUser ? (
+                  <Link
+                    href="/lms/my-progress"
+                    className="inline-flex items-center gap-2.5 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
+                  >
+                    <BookOpenCheck className="h-4 w-4 text-[var(--lms-primary)]" />
+                    <span>My Progress &amp; Certificates</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => dispatch(setAuthModalOpen(true))}
+                    className="inline-flex items-center gap-2.5 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
+                  >
+                    <BookOpenCheck className="h-4 w-4 text-[var(--lms-sky)]" />
+                    <span>Sign In for Quizzes &amp; Tracking</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Centered Framed Curriculum & Live Sandbox Showcase */}
+            {/* Centered Framed Curriculum & Research Module Preview */}
             <div className="relative mx-auto max-w-5xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl">
               <span className="pointer-events-none absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-[var(--lms-primary)]" />
               <span className="pointer-events-none absolute -right-1 -top-1 h-4 w-4 border-r-2 border-t-2 border-[var(--lms-primary)]" />
@@ -302,10 +310,10 @@ export function LMSCatalogClient({
                   <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                     <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-primary)]">
                       <Terminal className="h-4 w-4" />
-                      <span>{landingCourses[0]?.category?.name || "Featured Open Track"}</span>
+                      <span>{landingCourses[0]?.category?.name || "Applied Research Track"}</span>
                     </span>
                     <span className="border border-[var(--lms-primary)]/40 bg-[var(--lms-primary)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--lms-primary)]">
-                      {landingCourses.length > 0 ? "Free Preview Active" : "Ready"}
+                      {landingCourses.length > 0 ? "Free Lessons Open" : "Curriculum Ready"}
                     </span>
                   </div>
 
@@ -322,47 +330,35 @@ export function LMSCatalogClient({
                           href={`/lms/courses/${landingCourses[0].slug}`}
                           className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-primary)] hover:underline"
                         >
-                          <span>Start Reading Lessons</span>
+                          <span>Open Course Syllabus</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
-                        {!lmsUser && (
-                          <button
-                            type="button"
-                            onClick={() => dispatch(setAuthModalOpen(true))}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                          >
-                            <BookOpenCheck className="h-3.5 w-3.5 text-[var(--lms-sky)]" />
-                            <span>Sign In for Progress</span>
-                          </button>
-                        )}
                       </div>
                     </div>
                   ) : (
                     <p className="text-sm text-[var(--text-muted)]">
-                      Open courses published from Portfolio CRM will appear automatically in this interactive showcase.
+                      Structured modules covering Python, AI, Semiconductor &amp; Modern Physics, and Aviation Ground Operations Research appear here once published.
                     </p>
                   )}
                 </div>
 
-                {/* Live Python Code Preview Panel */}
+                {/* Research Module Code Preview Panel (No Direct Standalone Playground Link) */}
                 <div className="border border-[var(--border-subtle)] bg-[var(--input-bg)] p-4 font-mono text-xs lg:col-span-6">
                   <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-[11px] text-[var(--text-muted)]">
-                    <span>simulation_preview.py</span>
-                    <span className="text-[var(--lms-sky)]">Python 3 • NumPy</span>
+                    <span>bandgap_and_operations.py</span>
+                    <span className="text-[var(--lms-sky)]">In-Lesson Module</span>
                   </div>
                   <pre className="overflow-x-auto leading-relaxed text-[var(--text-prose)]">
-                    <code>{`import numpy as np
-
-# Numerical harmonic wave check
-x = np.linspace(0, 2 * np.pi, 100)
-energy = np.mean(np.sin(x) ** 2)
-print(f"Mean normalized energy: {energy:.4f}")`}</code>
+                    <code>{`# Semiconductor Band-Gap Calculation (300K)
+temp_k = 300.0
+intrinsic_gap = 1.12 - (4.73e-4 * temp_k**2) / (temp_k + 636)
+print(f"Silicon Eg at 300K: {intrinsic_gap:.4f} eV")`}</code>
                   </pre>
                   <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
-                    <span className="text-[var(--lms-primary)]">Output: Mean normalized energy: 0.4950</span>
-                    <Link href="/lms/playground" className="font-bold text-[var(--text-heading)] hover:text-[var(--lms-primary)]">
-                      Try Live →
-                    </Link>
+                    <span className="text-[var(--lms-primary)]">Practice interactive modules inside courses after sign-in</span>
+                    <a href="#catalog" className="font-bold text-[var(--text-heading)] hover:text-[var(--lms-primary)]">
+                      Explore →
+                    </a>
                   </div>
                 </div>
               </div>
@@ -372,7 +368,7 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
                 <div className="p-4 text-center">
                   <p className="font-mono text-2xl font-extrabold text-[var(--lms-primary)]">{freeCount}</p>
                   <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                    Open Tracks
+                    Open Courses
                   </p>
                 </div>
                 <div className="p-4 text-center">
@@ -382,15 +378,15 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
                   </p>
                 </div>
                 <div className="p-4 text-center">
-                  <p className="font-mono text-2xl font-extrabold text-[var(--lms-crimson)]">Python 3</p>
+                  <p className="font-mono text-2xl font-extrabold text-[var(--lms-crimson)]">AI &amp; Physics</p>
                   <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                    Hybrid Sandbox
+                    Core Focus
                   </p>
                 </div>
                 <div className="p-4 text-center">
-                  <p className="font-mono text-2xl font-extrabold text-[var(--text-heading)]">Free</p>
+                  <p className="font-mono text-2xl font-extrabold text-[var(--text-heading)]">Free Read</p>
                   <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                    Guest Access
+                    Open Curriculum
                   </p>
                 </div>
               </div>
@@ -575,24 +571,24 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
             <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
               <div className="space-y-2">
                 <p className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
-                  <Sparkles className="h-3.5 w-3.5" /> STUDY_ARCHITECTURE_
+                  <Sparkles className="h-3.5 w-3.5" /> LEARNING_WORKFLOW_
                 </p>
                 <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
-                  Structured Learning Pathways
+                  Structured Study &amp; Research Pathways
                 </h2>
                 <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-                  Every course combines readable tutorials, embedded Python sandboxes, and optional verified assessments in a single progressive workspace.
+                  Read foundational lessons openly at your own pace, then sign in to practice course code, attempt quizzes and exams, and maintain your study history.
                 </p>
               </div>
 
               <div className="space-y-2.5 pt-1">
-                <Link
-                  href="/lms/playground"
+                <a
+                  href="#catalog"
                   className="flex w-full items-center justify-between border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
                 >
-                  <span>Python Scientific Playground</span>
+                  <span>Browse Course Curriculum</span>
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </a>
                 {lmsUser ? (
                   <Link
                     href="/lms/my-progress"
@@ -607,7 +603,7 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
                     onClick={() => dispatch(setAuthModalOpen(true))}
                     className="flex w-full items-center justify-between border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-left font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-sky)] hover:text-[var(--lms-sky)]"
                   >
-                    <span>Sign In for Progress Tracking</span>
+                    <span>Sign In for Tests &amp; History</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 )}
@@ -618,26 +614,26 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
               {[
                 {
                   num: "01",
-                  title: "Structured Sidebar Curriculum",
-                  desc: "Navigate chapters sequentially without account walls—complete with LaTeX formulas, annotated diagrams, and Next/Prev progression.",
+                  title: "Open Reading for Free Modules",
+                  desc: "Read free courses across Python, AI, Modern Physics, and Aviation Research without signing in—complete with structured chapter navigation.",
                   href: "#catalog",
                 },
                 {
                   num: "02",
-                  title: "In-Lesson Interactive Code Playgrounds",
-                  desc: "Launch 'Try it Yourself' sandboxes directly inside lessons where code applies, testing scripts and plots step-by-step.",
-                  href: "/lms/playground",
-                },
-                {
-                  num: "03",
-                  title: "Single Syllabus Free-to-Paid Access",
-                  desc: "Practice concepts freely across open chapters and unlock gated modules, coding assessments, and mock exams when ready.",
+                  title: "Curriculum-Embedded Code Practice",
+                  desc: "Interactive code practice opens directly inside relevant course modules exclusively after signing in with your learner account.",
                   href: "#catalog",
                 },
                 {
+                  num: "03",
+                  title: "Account-Gated Quizzes, Exams & Continuity",
+                  desc: "Course continuation history, daily learning streaks, interactive quizzes, and module exams are enabled once you create an account.",
+                  href: "/lms/my-progress",
+                },
+                {
                   num: "04",
-                  title: "Percentage-Verified Digital Credentials",
-                  desc: "Complete required topics and instructor-reviewed final assessments to earn publicly verifiable certificates.",
+                  title: "Evaluated Research & Domain Credentials",
+                  desc: "Complete required topics and graded assessments across specialized courses to earn verifiable completion certificates.",
                   href: "/lms/my-progress",
                 },
               ].map((step) => (
@@ -666,71 +662,71 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
           </div>
         </section>
 
-        {/* Section 4: Asymmetric Platform Capabilities Grid (LWS-Style Bento Edge Cards) */}
+        {/* Section 4: Applied Research & Domain Tracks (Bento Edge Cards) */}
         <section className="mx-auto w-full max-w-[1280px] space-y-8 px-4 pb-14 sm:px-6">
           <div className="space-y-2 text-center">
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
-              — LEARNING_INFRASTRUCTURE_
+              — CORE_DISCIPLINES_
             </p>
             <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
-              Engineered for Practical Mastery
+              Research &amp; Engineering Focus Areas
             </h2>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* Tall Left Featured Card */}
+            {/* Tall Left Featured Domain Card */}
             <div className="flex flex-col justify-between border border-[var(--border-subtle)] border-b-4 border-b-[var(--lms-crimson)] bg-[var(--surface-card)] p-6 sm:p-8 lg:col-span-6">
               <div className="space-y-4">
                 <span className="inline-block border border-[var(--lms-crimson)]/40 bg-[var(--lms-crimson)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--lms-crimson)]">
-                  Hybrid Execution Runtime
+                  Physics &amp; Computation
                 </span>
                 <h3 className="text-2xl font-extrabold text-[var(--text-heading)]">
-                  Scientific Python Stack &amp; Inline Visual Plots
+                  Semiconductor, Nanotechnology &amp; Computational Physics
                 </h3>
                 <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-                  Run lightweight numerical scripts instantly in-browser while heavy statistical, linear-algebra, and physics simulations execute safely inside isolated server containers.
+                  Explore carrier transport, solid-state electronics, nanoscale structures, quantum fundamentals, and modern physics modeling driven by Python computational methods.
                 </p>
               </div>
 
               <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[var(--border-subtle)] pt-5 text-center font-mono">
                 <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
-                  <p className="text-lg font-extrabold text-[var(--lms-crimson)]">Pyodide</p>
-                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Fast Browser</p>
+                  <p className="text-sm font-extrabold text-[var(--lms-crimson)]">Semiconductor</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Device Physics</p>
                 </div>
                 <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
-                  <p className="text-lg font-extrabold text-[var(--lms-primary)]">Docker</p>
-                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Isolated Lab</p>
+                  <p className="text-sm font-extrabold text-[var(--lms-primary)]">Nanotech</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Quantum Scale</p>
                 </div>
                 <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
-                  <p className="text-lg font-extrabold text-[var(--lms-sky)]">KaTeX</p>
-                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Math Render</p>
+                  <p className="text-sm font-extrabold text-[var(--lms-sky)]">Modern Physics</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Simulation</p>
                 </div>
               </div>
             </div>
 
-            {/* Right Stack of 3 Edge-Accent Horizontal Cards */}
+            {/* Right Stack of 3 Edge-Accent Domain Cards */}
             <div className="flex flex-col justify-between gap-4 lg:col-span-6">
               {[
                 {
-                  badge: "PRACTICE QUIZZES",
-                  title: "Explained Topic Exercises",
-                  desc: "Immediate feedback on every option with concise explanations whenever an answer needs review.",
+                  badge: "PYTHON & MACHINE LEARNING",
+                  title: "Machine Learning & Deep Learning",
+                  desc: "Master Python scientific modeling, predictive algorithms, neural architectures, and quantitative data analysis pipelines.",
                   borderAccent: "border-l-[var(--lms-primary)]",
                   badgeColor: "text-[var(--lms-primary)]",
                   icon: CheckCircle2,
                 },
                 {
-                  badge: "EVALUATIONS",
-                  title: "Instructor Paper & Code Review",
-                  desc: "Submit written analytical derivations and programming solutions reviewed cleanly via the central grading console.",
+                  badge: "INTELLIGENT SYSTEMS",
+                  title: "Artificial Intelligence & Agentic AI",
+                  desc: "Design reasoning agents, tool-augmented AI workflows, and automated research assistants grounded in real engineering problems.",
                   borderAccent: "border-l-[var(--lms-sky)]",
                   badgeColor: "text-[var(--lms-sky)]",
                   icon: Cpu,
                 },
                 {
-                  badge: "CREDENTIALS",
-                  title: "Trackable Course Certificates",
-                  desc: "Monitor completion percentage, retake attempts, and share verified links via /lms/verify/[code].",
+                  badge: "OPERATIONS RESEARCH",
+                  title: "Aviation Ground Operations Research",
+                  desc: "Apply optimization, turnaround modeling, ramp resource allocation, and operational analytics to real aviation workflows.",
                   borderAccent: "border-l-[var(--lms-indigo)]",
                   badgeColor: "text-[var(--lms-indigo)]",
                   icon: Award,
@@ -766,7 +762,7 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
                   Learners&apos; Review
                 </h2>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
-                  Verified reflections from students exploring Python, Data Science, and Physics on {academyTitle}.
+                  Verified reflections from learners across Python, Machine Learning, Deep &amp; Agentic AI, Physics, and Aviation Research on {academyTitle}.
                 </p>
               </div>
               <button
@@ -800,24 +796,19 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
             </div>
             <p className="max-w-xs leading-relaxed text-[var(--text-muted)]">
               {siteSettings?.footer_text ||
-                "Structured Python programming, quantitative computing, and applied physics tutorials with interactive sandboxes and verified assessments."}
+                "Applied learning across Python, Machine Learning, Deep & Agentic AI, Semiconductor & Modern Physics, Nanotechnology, Computational Physics, and Aviation Ground Operations."}
             </p>
           </div>
 
           <div className="space-y-2">
             <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-heading)]">
-              QUICK_LINKS_
+              CURRICULUM_LINKS_
             </p>
             <ul className="space-y-1.5 font-mono text-xs">
               <li>
                 <a href="#catalog" className="hover:text-[var(--lms-primary)]">
                   Open Curriculum
                 </a>
-              </li>
-              <li>
-                <Link href="/lms/playground" className="hover:text-[var(--lms-primary)]">
-                  Python Playground
-                </Link>
               </li>
               <li>
                 <Link href="/lms/my-progress" className="hover:text-[var(--lms-primary)]">
@@ -834,20 +825,23 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
 
           <div className="space-y-2">
             <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-heading)]">
-              LEARNING_SYSTEM_
+              RESEARCH_DOMAINS_
             </p>
             <div className="flex flex-wrap gap-2 font-mono text-[11px]">
               <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-primary)]">
-                Python 3
+                Python &amp; ML
               </span>
               <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-sky)]">
-                NumPy &amp; SciPy
+                Deep &amp; Agentic AI
+              </span>
+              <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-crimson)]">
+                Semiconductor &amp; Nano
               </span>
               <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-indigo)]">
-                Verified Exams
+                Computational Physics
               </span>
               <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--text-heading)]">
-                Open Tutorials
+                Aviation Ground Ops
               </span>
             </div>
           </div>
@@ -901,7 +895,7 @@ print(f"Mean normalized energy: {energy:.4f}")`}</code>
             rows={3}
             value={reviewForm.comment}
             onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-            placeholder="Share how the courses, Python playground, or assessments helped you..."
+            placeholder="Share how the courses, interactive lessons, or assessments helped you..."
             required
           />
           <GlossyButton type="submit" variant="emerald" disabled={submittingReview} className="w-full">
