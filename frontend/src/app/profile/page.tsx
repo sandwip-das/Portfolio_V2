@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Calendar, Camera, Eye, EyeOff, KeyRound, Star, User as UserIcon } from "lucide-react";
+import { Calendar, Camera, KeyRound, Star, User as UserIcon } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { apiRequest, formatApiError } from "@/lib/clientApi";
@@ -54,9 +54,6 @@ export default function UserProfilePage() {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showOldPw, setShowOldPw] = useState(false);
-  const [showNewPw, setShowNewPw] = useState(false);
-  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [activity, setActivity] = useState<MyActivityPayload | null>(null);
 
   useEffect(() => {
@@ -139,9 +136,6 @@ export default function UserProfilePage() {
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setShowOldPw(false);
-      setShowNewPw(false);
-      setShowConfirmPw(false);
       setMessage(res.data.detail || "Password updated successfully.");
     } else {
       setErrorMsg(formatApiError(res.data, "Current password wrong or new password invalid."));
@@ -297,63 +291,9 @@ export default function UserProfilePage() {
             <KeyRound className="h-4 w-4 text-[var(--accent-orange)]" /> Change Password
           </h2>
           <form onSubmit={handleChangePassword} className="space-y-2.5">
-            <div className="relative">
-              <GlossyInput
-                label="Current / Existing Password"
-                type={showOldPw ? "text" : "password"}
-                placeholder="Enter existing password"
-                value={oldPassword}
-                onChange={(e) => setOldPassword(e.target.value)}
-                required
-                className="pr-9"
-              />
-              <button
-                type="button"
-                aria-label={showOldPw ? "Hide current password" : "Show current password"}
-                onClick={() => setShowOldPw((v) => !v)}
-                className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              >
-                {showOldPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <div className="relative">
-              <GlossyInput
-                label="New Password"
-                type={showNewPw ? "text" : "password"}
-                placeholder="Enter new password (min 8 chars)"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                className="pr-9"
-              />
-              <button
-                type="button"
-                aria-label={showNewPw ? "Hide new password" : "Show new password"}
-                onClick={() => setShowNewPw((v) => !v)}
-                className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              >
-                {showNewPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <div className="relative">
-              <GlossyInput
-                label="Confirm New Password"
-                type={showConfirmPw ? "text" : "password"}
-                placeholder="Re-enter new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="pr-9"
-              />
-              <button
-                type="button"
-                aria-label={showConfirmPw ? "Hide confirm password" : "Show confirm password"}
-                onClick={() => setShowConfirmPw((v) => !v)}
-                className="absolute right-2.5 bottom-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              >
-                {showConfirmPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            <GlossyInput label="Current Password" type="password" placeholder="Enter existing password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
+            <GlossyInput label="New Password" type="password" placeholder="Enter new password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            <GlossyInput label="Confirm New Password" type="password" placeholder="Re-enter new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
             <GlossyButton type="submit" variant="secondary" className="w-full">
               Update Password
             </GlossyButton>

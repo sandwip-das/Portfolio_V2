@@ -4,6 +4,8 @@ Configured for decoupled DRF API serving, HttpOnly JWT subdomain auth,
 obscured admin isolation, and dual SQLite/PostgreSQL portability.
 """
 
+import hashlib
+import hmac
 import os
 import socket
 import sys
@@ -50,6 +52,17 @@ DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('SECRET_KEY environment variable must be set.')
+if not DEBUG and len(SECRET_KEY) < 32:
+    raise ImproperlyConfigured('SECRET_KEY must be at least 32 characters in production.')
+
+COOKIE_ENCRYPTION_KEY = os.environ.get('COOKIE_ENCRYPTION_KEY', '').strip()
+_RAW_JWT_KEY = os.environ.get('JWT_SIGNING_KEY', '').strip() or SECRET_KEY
+# RFC 7518 Section 3.2 recommends >= 64 bytes for HS512 signing keys
+JWT_SIGNING_KEY = (
+    _RAW_JWT_KEY
+    if len(_RAW_JWT_KEY.encode('utf-8')) >= 64
+    else hmac.new(_RAW_JWT_KEY.encode('utf-8'), b'pv2-jwt-hs512-signing-key', hashlib.sha512).hexdigest()
+)
 
 ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1,backend,testserver')
 
@@ -91,7 +104,7 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'apps.common.middleware.InputSecurityMiddleware',
+    'apps.common.security.InputHardeningMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -144,20 +157,10 @@ else:
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
-
-PASSWORD_HASHERS = [
-    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
-    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
-    'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
-    'django.contrib.auth.hashers.ScryptPasswordHasher',
-]
-
-DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
-FILE_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Dhaka'
@@ -241,8 +244,6 @@ CSRF_TRUSTED_ORIGINS = _env_list(
 )
 
 COOKIE_DOMAIN = os.environ.get('COOKIE_DOMAIN') or None
-SESSION_COOKIE_AGE = 86400
-SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_COOKIE_DOMAIN = COOKIE_DOMAIN
 CSRF_COOKIE_DOMAIN = COOKIE_DOMAIN
 SESSION_COOKIE_HTTPONLY = True
@@ -250,7 +251,6 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
-PASSWORD_RESET_TIMEOUT = 300
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
@@ -262,12 +262,13 @@ if not DEBUG:
 
 # JWT & DRF Configuration
 SIMPLE_JWT = {
+    'ALGORITHM': 'HS512',
+    'SIGNING_KEY': JWT_SIGNING_KEY,
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.environ.get('JWT_ACCESS_MINUTES', '30'))),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=int(os.environ.get('JWT_REFRESH_DAYS', '7'))),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
-    'SIGNING_KEY': SECRET_KEY,
     'AUTH_COOKIE': 'pv2_access',
     'AUTH_COOKIE_REFRESH': 'pv2_refresh',
 }

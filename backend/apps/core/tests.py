@@ -363,7 +363,12 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         mail.outbox.clear()
         reg = self.client.post(
             '/api/v1/auth/register/',
-            {'username': 'otp_user', 'email': 'otp_user@example.com', 'password': 'StrongPassword123!'},
+            {
+                'username': 'otp_user',
+                'email': 'otp_user@example.com',
+                'password': 'StrongPassword123!',
+                'confirm_password': 'StrongPassword123!',
+            },
             format='json',
         )
         token = reg.json()['verification_token']
@@ -615,7 +620,11 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(
             self.client.post(
                 '/api/v1/auth/change-password/',
-                {'old_password': 'StrongPassword123!', 'new_password': 'AnotherPassword123!'},
+                {
+                    'old_password': 'StrongPassword123!',
+                    'new_password': 'AnotherPassword123!',
+                    'confirm_password': 'AnotherPassword123!',
+                },
                 format='json',
             ).status_code,
             status.HTTP_403_FORBIDDEN,
@@ -712,75 +721,110 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(match['live_link'], 'https://demo.sandwipdas.com/solar')
         self.assertEqual(match['repo_link'], 'https://github.com/sandwip-das/solar-analyzer')
 
-    def test_three_field_password_change_token_revocation_and_input_security(self):
-        # Sign in as regular user on two separate devices/clients
-        client_a = APIClient()
-        client_b = APIClient()
-        for c in (client_a, client_b):
-            res = c.post(
-                '/api/v1/auth/login/',
-                {'identifier': self.regular_user.email, 'password': 'StrongPassword123!'},
+    def test_password_confirmation_enforced_and_cookies_encrypted_with_sqli_protection(self):
+        # 1. Password confirmation mismatch rejected across registration, reset, change, and admin set-password
+        bad_reg = self.client.post(
+            '/api/v1/auth/register/',
+            {
+                'username': 'mismatch_user',
+                'email': 'mismatch@example.com',
+                'password': 'StrongPassword123!',
+                'confirm_password': 'DifferentPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_reg.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=self.regular_user)
+        bad_change_mismatch = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'old_password': 'StrongPassword123!',
+                'new_password': 'BrandNewPassword789!',
+                'confirm_password': 'MismatchPassword789!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_change_mismatch.status_code, status.HTTP_400_BAD_REQUEST)
+
+        bad_change_reuse = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'old_password': 'StrongPassword123!',
+                'new_password': 'StrongPassword123!',
+                'confirm_password': 'StrongPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_change_reuse.status_code, status.HTTP_400_BAD_REQUEST)
+
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=self.superuser)
+        bad_admin_pw = admin_client.post(
+            f'{self.admin_prefix}users/{self.regular_user.pk}/set-password/',
+            {'new_password': 'AdminResetPass123!', 'confirm_password': 'WrongConfirm123!'},
+            format='json',
+        )
+        self.assertEqual(bad_admin_pw.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # 2. Cookies issued on login are authenticated-encrypted (pv2e1.*) rather than readable JWT base64
+        self.client.force_authenticate(user=None)
+        login_resp = self.client.post(
+            '/api/v1/auth/login/',
+            {'identifier': self.regular_user.email, 'password': 'StrongPassword123!', 'portal': 'lms'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        access_cookie = login_resp.cookies['pv2_access'].value
+        refresh_cookie = login_resp.cookies['pv2_refresh'].value
+        self.assertTrue(access_cookie.startswith('pv2e1.'))
+        self.assertTrue(refresh_cookie.startswith('pv2e1.'))
+        self.assertFalse(access_cookie.startswith('eyJ'))
+
+        # Tampering with encrypted cookie fails closed
+        tampered = access_cookie[:-2] + ('A' if access_cookie[-1] != 'A' else 'B')
+        self.client.cookies['pv2_access'] = tampered
+        self.assertEqual(self.client.get('/api/v1/auth/me/').status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # 3. 5-strike OTP brute-force lockout invalidates OTP on password reset
+        mail.outbox.clear()
+        self.client.cookies.clear()
+        self.client.post('/api/v1/auth/password-reset/request/', {'email': self.regular_user.email}, format='json')
+        real_otp = re.search(r'(\d{6})', mail.outbox[0].body).group(1)
+        for attempt in range(5):
+            wrong = self.client.post(
+                '/api/v1/auth/password-reset/confirm/',
+                {
+                    'email': self.regular_user.email,
+                    'otp': '999999' if real_otp != '999999' else '111111',
+                    'new_password': 'BruteForcePass123!',
+                    'confirm_password': 'BruteForcePass123!',
+                },
                 format='json',
             )
-            self.assertEqual(res.status_code, status.HTTP_200_OK)
-
-        # Wrong current password rejected
-        bad_old = client_a.post(
-            '/api/v1/auth/change-password/',
+            if attempt < 4:
+                self.assertEqual(wrong.status_code, status.HTTP_400_BAD_REQUEST)
+            else:
+                self.assertEqual(wrong.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        # Even the previously valid OTP is now invalidated
+        post_lockout = self.client.post(
+            '/api/v1/auth/password-reset/confirm/',
             {
-                'old_password': 'WrongPassword999!',
-                'new_password': 'NewStrongPassword456!',
-                'confirm_password': 'NewStrongPassword456!',
+                'email': self.regular_user.email,
+                'otp': real_otp,
+                'new_password': 'BruteForcePass123!',
+                'confirm_password': 'BruteForcePass123!',
             },
             format='json',
         )
-        self.assertEqual(bad_old.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(post_lockout.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # Mismatched confirmation password rejected
-        mismatch = client_a.post(
-            '/api/v1/auth/change-password/',
-            {
-                'old_password': 'StrongPassword123!',
-                'new_password': 'NewStrongPassword456!',
-                'confirm_password': 'DifferentPassword789!',
-            },
-            format='json',
+        # 4. InputHardeningMiddleware blocks SQLi query probes, path traversal, and NUL bytes
+        sqli_resp = self.client.get('/api/v1/blog/posts/?q=test UNION SELECT password FROM core_user')
+        self.assertEqual(sqli_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        nul_resp = self.client.post(
+            '/api/v1/core/contact/',
+            data='{"sender_name": "Evil\\u0000User"}',
+            content_type='application/json',
         )
-        self.assertEqual(mismatch.status_code, status.HTTP_400_BAD_REQUEST)
-
-        # Valid 3-field change succeeds and rotates active cookie while invalidating Client B's prior tokens
-        ok_change = client_a.post(
-            '/api/v1/auth/change-password/',
-            {
-                'old_password': 'StrongPassword123!',
-                'new_password': 'NewStrongPassword456!',
-                'confirm_password': 'NewStrongPassword456!',
-            },
-            format='json',
-        )
-        self.assertEqual(ok_change.status_code, status.HTTP_200_OK)
-        self.assertEqual(client_a.get('/api/v1/auth/me/').status_code, status.HTTP_200_OK)
-        # Client B's old access & refresh tokens are immediately rejected due to pwd_v & blacklist
-        self.assertEqual(client_b.get('/api/v1/auth/me/').status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(client_b.post('/api/v1/auth/refresh/').status_code, status.HTTP_401_UNAUTHORIZED)
-
-        # Null-byte injection blocked early in query string and JSON body
-        self.assertEqual(self.client.get('/api/v1/blog/posts/?q=test%00drop').status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            self.client.post(
-                '/api/v1/core/contact/',
-                {'name': 'Attacker\x00', 'email': 'a@b.com', 'subject': 'hi', 'message': 'msg'},
-                format='json',
-            ).status_code,
-            status.HTTP_400_BAD_REQUEST,
-        )
-
-        # SQL injection probes in search inputs are parameterized safely without crashing or leaking
-        sqli_resp = self.client.get("/api/v1/lms/courses/?q=' OR 1=1 --")
-        self.assertEqual(sqli_resp.status_code, status.HTTP_200_OK)
-
-        # CSV Export sanitizes formula injection prefixes (=, +, -, @)
-        from apps.common.sanitizers import sanitize_csv_cell
-
-        self.assertEqual(sanitize_csv_cell('=CMD|"/C calc"!A0'), "'=CMD|\"/C calc\"!A0")
-        self.assertEqual(sanitize_csv_cell('+SUM(1,2)'), "'+SUM(1,2)")
+        self.assertEqual(nul_resp.status_code, status.HTTP_400_BAD_REQUEST)

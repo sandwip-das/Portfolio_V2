@@ -103,6 +103,8 @@ export function AuthGateModal() {
     setErrorMsg("");
     setStatusMsg("");
     setShowPassword(false);
+    setShowConfirmPassword(false);
+    setConfirmPassword("");
     setMode(nextMode);
   };
 
@@ -363,7 +365,12 @@ export function AuthGateModal() {
     setBusy(true);
     const res = await apiRequest<{ detail?: string }>("/api/v1/auth/password-reset/confirm/", {
       method: "POST",
-      body: JSON.stringify({ email, otp, new_password: password, confirm_password: confirmPassword }),
+      body: JSON.stringify({
+        email,
+        otp,
+        new_password: password,
+        confirm_password: confirmPassword,
+      }),
     });
     setBusy(false);
     if (res.ok) {
@@ -591,7 +598,7 @@ export function AuthGateModal() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create password (min 8 chars)"
+                    placeholder="Create password (min 6 chars)"
                     required
                     className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
@@ -615,7 +622,7 @@ export function AuthGateModal() {
                   />
                   <button
                     type="button"
-                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowConfirmPassword((v) => !v)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >
@@ -707,7 +714,7 @@ export function AuthGateModal() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter new password (min 8 chars)"
+                    placeholder="Enter new password"
                     required
                     className="glossy-field min-h-[38px] w-full rounded-lg py-1.5 pl-3 pr-9 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80"
                   />
@@ -731,7 +738,7 @@ export function AuthGateModal() {
                   />
                   <button
                     type="button"
-                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowConfirmPassword((v) => !v)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   >

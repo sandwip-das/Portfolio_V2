@@ -3,7 +3,6 @@ Authentication endpoints using HttpOnly cross-subdomain JWT cookies,
 Gmail OTP verification, OTP password reset, OAuth token exchange, and IDOR-safe profile management.
 """
 
-import hmac
 import secrets
 from datetime import timedelta
 
@@ -11,7 +10,6 @@ import requests as http_requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -27,13 +25,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.common.authentication import (
     _enforce_csrf,
     clear_jwt_cookies,
-    compute_password_version,
+    decrypt_cookie_token,
     revoke_user_refresh_tokens,
     set_jwt_cookies,
 )
 from apps.common.email_utils import dispatch_email
 from apps.common.permissions import IsFullAccountUser, is_blog_only_token
-from apps.common.sanitizers import sanitize_plain_text
 from apps.common.throttles import AuthRateThrottle, OTPRateThrottle
 from apps.common.validators import validate_image_file
 
@@ -54,6 +51,7 @@ from .serializers import (
 
 User = get_user_model()
 OTP_TTL_MINUTES = 5
+OTP_MAX_FAILED_ATTEMPTS = 5
 
 
 def _generate_six_digit_otp() -> str:
@@ -223,16 +221,18 @@ class VerifyOTPView(APIView):
             return Response({'detail': 'Verification code has expired. Please register again.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if not check_password(otp, pending.otp_code_hash):
-            fail_key = f'otp_fail_reg:{token}'
-            failures = cache.get(fail_key, 0) + 1
-            if failures >= 5:
+            fail_key = f'reg_otp_fail:{token}'
+            failures = (cache.get(fail_key) or 0) + 1
+            if failures >= OTP_MAX_FAILED_ATTEMPTS:
                 pending.delete()
                 cache.delete(fail_key)
-                return Response({'detail': 'Too many invalid OTP attempts. Please register again.'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {'detail': 'Too many invalid verification attempts. Please register again.'},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
             cache.set(fail_key, failures, timeout=OTP_TTL_MINUTES * 60)
             return Response({'detail': 'Invalid verification code.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        cache.delete(f'otp_fail_reg:{token}')
+        cache.delete(f'reg_otp_fail:{token}')
 
         existing = User.objects.filter(email__iexact=pending.email).first()
         if existing and (existing.has_lms_access or existing.has_usable_password()):
@@ -356,9 +356,11 @@ class RefreshTokenView(APIView):
     def post(self, request):
         cookie_name = settings.SIMPLE_JWT.get('AUTH_COOKIE_REFRESH', 'pv2_refresh')
         cookie_refresh = request.COOKIES.get(cookie_name)
+        decrypted_cookie = None
         if cookie_refresh:
             _enforce_csrf(request)
-        raw_refresh = cookie_refresh or request.data.get('refresh')
+            decrypted_cookie = decrypt_cookie_token(cookie_refresh)
+        raw_refresh = decrypted_cookie or request.data.get('refresh')
         if not raw_refresh:
             return Response({'detail': 'Refresh token missing.'}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -369,9 +371,6 @@ class RefreshTokenView(APIView):
             user = User.objects.filter(pk=user_id, is_active=True).first()
             if not user:
                 return Response({'detail': 'User no longer active.'}, status=status.HTTP_401_UNAUTHORIZED)
-            token_pwd_v = old_refresh.get('pwd_v')
-            if token_pwd_v is not None and not hmac.compare_digest(str(token_pwd_v), compute_password_version(user)):
-                return Response({'detail': 'Session expired due to password change.'}, status=status.HTTP_401_UNAUTHORIZED)
             old_refresh.blacklist()
         except TokenError:
             response = Response({'detail': 'Invalid or expired refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
@@ -392,9 +391,11 @@ class LogoutView(APIView):
     def post(self, request):
         cookie_name = settings.SIMPLE_JWT.get('AUTH_COOKIE_REFRESH', 'pv2_refresh')
         cookie_refresh = request.COOKIES.get(cookie_name)
+        decrypted_cookie = None
         if cookie_refresh:
             _enforce_csrf(request)
-        raw_refresh = cookie_refresh or request.data.get('refresh')
+            decrypted_cookie = decrypt_cookie_token(cookie_refresh)
+        raw_refresh = decrypted_cookie or request.data.get('refresh')
         if raw_refresh:
             try:
                 token = RefreshToken(raw_refresh)
@@ -455,29 +456,26 @@ class PasswordResetConfirmView(APIView):
 
         cached_hash = cache.get(f'pwd_reset_otp:{email}')
         user = User.objects.filter(email__iexact=email, is_active=True).first()
+        fail_key = f'pwd_reset_otp_fail:{email}'
         if not cached_hash or not user or not check_password(otp, cached_hash):
-            fail_key = f'otp_fail_rst:{email}'
-            failures = cache.get(fail_key, 0) + 1
-            if failures >= 5:
-                cache.delete(f'pwd_reset_otp:{email}')
-                cache.delete(fail_key)
-                return Response({'detail': 'Too many failed OTP attempts. Please request a new code.'}, status=status.HTTP_400_BAD_REQUEST)
-            cache.set(fail_key, failures, timeout=OTP_TTL_MINUTES * 60)
+            if cached_hash:
+                failures = (cache.get(fail_key) or 0) + 1
+                if failures >= OTP_MAX_FAILED_ATTEMPTS:
+                    cache.delete(f'pwd_reset_otp:{email}')
+                    cache.delete(fail_key)
+                    return Response(
+                        {'detail': 'Too many invalid reset attempts. Please request a new reset code.'},
+                        status=status.HTTP_429_TOO_MANY_REQUESTS,
+                    )
+                cache.set(fail_key, failures, timeout=OTP_TTL_MINUTES * 60)
             return Response({'detail': 'Invalid or expired reset code.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            validate_password(new_password, user=user)
-        except DjangoValidationError as exc:
-            return Response({'new_password': exc.messages}, status=status.HTTP_400_BAD_REQUEST)
 
         user.set_password(new_password)
         user.save(update_fields=['password'])
         revoke_user_refresh_tokens(user)
         cache.delete(f'pwd_reset_otp:{email}')
-        cache.delete(f'otp_fail_rst:{email}')
-        response = Response({'detail': 'Password reset successful. Please sign in with your new password.'}, status=status.HTTP_200_OK)
-        clear_jwt_cookies(response)
-        return response
+        cache.delete(fail_key)
+        return Response({'detail': 'Password reset successful.'}, status=status.HTTP_200_OK)
 
 
 class OAuthExchangeView(APIView):
@@ -626,10 +624,10 @@ class CurrentUserProfileView(APIView):
         profile, _ = UserProfile.objects.get_or_create(user=request.user)
         user_updated = False
         if 'first_name' in request.data:
-            request.user.first_name = sanitize_plain_text(str(request.data['first_name']))[:150]
+            request.user.first_name = str(request.data['first_name'])[:150]
             user_updated = True
         if 'last_name' in request.data:
-            request.user.last_name = sanitize_plain_text(str(request.data['last_name']))[:150]
+            request.user.last_name = str(request.data['last_name'])[:150]
             user_updated = True
         if user_updated:
             request.user.save(update_fields=['first_name', 'last_name'])
@@ -661,17 +659,16 @@ class CurrentUserProfileView(APIView):
 
 
 class ChangePasswordView(APIView):
-    """Allows an authenticated user to change their own password with full confirmation and token rotation."""
+    """Allows an authenticated user to change their own password."""
 
     permission_classes = [IsFullAccountUser]
 
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        revoke_user_refresh_tokens(request.user)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save(update_fields=['password'])
-
+        revoke_user_refresh_tokens(request.user)
         response = Response({'detail': 'Password updated successfully.'}, status=status.HTTP_200_OK)
         set_jwt_cookies(response, request.user)
         get_token(request)

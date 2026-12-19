@@ -89,7 +89,9 @@ export async function apiRequest<T>(
 
   const execute = async (forceFreshCsrf = false) => {
     const headers = new Headers(customHeaders);
-    if (!headers.has("Content-Type") && !(rest.body instanceof FormData)) {
+    const sanitizedBody =
+      typeof rest.body === "string" ? rest.body.replace(/\0/g, "") : rest.body;
+    if (!headers.has("Content-Type") && !(sanitizedBody instanceof FormData)) {
       headers.set("Content-Type", "application/json");
     }
     if (isMutation) {
@@ -102,6 +104,7 @@ export async function apiRequest<T>(
       credentials: "include",
       headers,
       ...rest,
+      body: sanitizedBody,
     });
   };
 

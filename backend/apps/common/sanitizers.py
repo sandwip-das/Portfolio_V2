@@ -1,14 +1,12 @@
 """
-Server-side HTML, plain-text, and CSV sanitization helpers to block XSS,
-null-byte injection, control characters, and spreadsheet formula injection.
+Server-side HTML and plain-text sanitization helpers to block stored XSS payloads.
 """
 
 import re
 
 import bleach
 
-_CONTROL_CHAR_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
-_CSV_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+_UNSAFE_CONTROL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\u202a-\u202e\u2066-\u2069]')
 
 ALLOWED_HTML_TAGS = [
     'a', 'abbr', 'acronym', 'b', 'blockquote', 'br', 'code', 'div', 'em',
@@ -30,12 +28,12 @@ ALLOWED_PROTOCOLS = ['http', 'https', 'mailto']
 
 
 def sanitize_html(value: str | None) -> str:
-    """Clean rich HTML content while stripping scripts, event handlers, and control bytes."""
+    """Clean rich HTML content while stripping scripts and event handlers."""
     if not value:
         return ''
-    cleaned_ctrl = _CONTROL_CHAR_RE.sub('', str(value))
+    cleaned = _UNSAFE_CONTROL_RE.sub('', value)
     return bleach.clean(
-        cleaned_ctrl,
+        cleaned,
         tags=ALLOWED_HTML_TAGS,
         attributes=ALLOWED_HTML_ATTRIBUTES,
         protocols=ALLOWED_PROTOCOLS,
@@ -44,16 +42,8 @@ def sanitize_html(value: str | None) -> str:
 
 
 def sanitize_plain_text(value: str | None) -> str:
-    """Strip all HTML tags and unsafe control bytes from user-submitted plain text inputs."""
+    """Strip all HTML tags and control/bidi characters from user-submitted plain text."""
     if not value:
         return ''
-    cleaned_ctrl = _CONTROL_CHAR_RE.sub('', str(value))
-    return bleach.clean(cleaned_ctrl, tags=[], attributes={}, strip=True).strip()
-
-
-def sanitize_csv_cell(value) -> str:
-    """Neutralize leading formula characters before writing values to exported CSV files."""
-    text = _CONTROL_CHAR_RE.sub('', '' if value is None else str(value))
-    if text.startswith(_CSV_FORMULA_PREFIXES):
-        return f"'{text}"
-    return text
+    cleaned = _UNSAFE_CONTROL_RE.sub('', value)
+    return bleach.clean(cleaned, tags=[], attributes={}, strip=True).strip()

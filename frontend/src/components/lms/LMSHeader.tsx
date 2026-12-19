@@ -52,7 +52,6 @@ export function LMSHeader({
   searchValue?: string;
 }) {
   const pathname = usePathname() || "";
-  const isCourseWorkspace = pathname.startsWith("/lms/courses/");
   const router = useRouter();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
@@ -205,13 +204,7 @@ export function LMSHeader({
           </div>
         )}
 
-        <div
-          className={
-            isCourseWorkspace
-              ? "flex w-full items-center justify-between gap-2 px-0 py-2.5"
-              : "mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-[47px] py-3 sm:px-[63px] lg:px-[79px]"
-          }
-        >
+        <div className="flex w-full items-center justify-between gap-2 px-0 py-2.5">
           <div ref={menuContainerRef} className="relative flex items-center gap-2 sm:gap-3">
             <Link
               href="/lms"
@@ -489,11 +482,7 @@ export function LMSHeader({
         </div>
 
         {mobileMenuOpen && (
-          <div
-            className={`space-y-3 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] py-3 lg:hidden ${
-              isCourseWorkspace ? "px-0" : "px-[47px] sm:px-[63px]"
-            }`}
-          >
+          <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-0 py-3 lg:hidden">
             <form
               onSubmit={(e) => {
                 setMobileMenuOpen(false);
@@ -569,20 +558,8 @@ export function LMSHeader({
         )}
 
         {(resolvedSettings?.show_tech_topbar ?? true) && (
-          <div
-            className={
-              isCourseWorkspace
-                ? "border-t border-white/10 bg-[#282A35] px-0"
-                : "border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-[47px] py-1.5 sm:px-[63px] lg:px-[79px]"
-            }
-          >
-            <div
-              className={
-                isCourseWorkspace
-                  ? "flex w-full items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide"
-                  : "mx-auto flex w-full max-w-[1680px] gap-2 overflow-x-auto text-xs font-bold uppercase tracking-wider"
-              }
-            >
+          <div className="border-t border-white/10 bg-[#282A35] px-0">
+            <div className="flex w-full items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide">
               {subjectTabs.length > 0
                 ? subjectTabs.map((c) => {
                     const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
@@ -590,13 +567,11 @@ export function LMSHeader({
                       <Link
                         key={c.id}
                         href={`/lms/courses/${c.slug}`}
-                        className={
-                          isCourseWorkspace
-                            ? `shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
-                                isActive ? "bg-[#04AA6D] text-white" : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
-                              }`
-                            : "shrink-0 rounded-lg px-2.5 py-1 text-[var(--text-muted)] transition hover:bg-emerald-500/20 hover:text-emerald-400"
-                        }
+                        className={`shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
+                          isActive
+                            ? "bg-[#04AA6D] text-white"
+                            : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
+                        }`}
                       >
                         {c.short_nav_label}
                       </Link>
@@ -607,11 +582,7 @@ export function LMSHeader({
                       <Link
                         key={label}
                         href={`/lms?q=${encodeURIComponent(label)}`}
-                        className={
-                          isCourseWorkspace
-                            ? "shrink-0 px-3.5 py-2.5 whitespace-nowrap text-[#f1f1f1] transition hover:bg-black/40 hover:text-white"
-                            : "shrink-0 rounded-lg px-2.5 py-1 text-[var(--text-muted)] hover:text-emerald-400"
-                        }
+                        className="shrink-0 px-3.5 py-2.5 whitespace-nowrap text-[#f1f1f1] transition hover:bg-black/40 hover:text-white"
                       >
                         {label}
                       </Link>

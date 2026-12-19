@@ -109,10 +109,15 @@ class BlogReaderAuthSerializer(serializers.Serializer):
 class RegisterSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True, min_length=8)
-    confirm_password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, min_length=6)
+    confirm_password = serializers.CharField(write_only=True)
     full_name = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
     portal = serializers.ChoiceField(choices=['lms', 'blog'], required=False, default='lms')
+
+    def validate(self, attrs):
+        if attrs.get('password') != attrs.get('confirm_password'):
+            raise serializers.ValidationError({'confirm_password': 'Password and confirmation password do not match.'})
+        return attrs
 
     def validate_email(self, value):
         normalized = value.strip().lower()
@@ -137,12 +142,6 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_full_name(self, value):
         return sanitize_plain_text(value)
-
-    def validate(self, attrs):
-        confirm = attrs.get('confirm_password')
-        if confirm is not None and confirm != '' and confirm != attrs.get('password'):
-            raise serializers.ValidationError({'confirm_password': 'Password and confirmation password do not match.'})
-        return attrs
 
 
 class VerifyOTPSerializer(serializers.Serializer):
@@ -181,7 +180,7 @@ class PasswordResetRequestSerializer(serializers.Serializer):
 class PasswordResetConfirmSerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.RegexField(regex=r'^\d{6}$')
-    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password = serializers.CharField(write_only=True, min_length=6)
     confirm_password = serializers.CharField(write_only=True)
 
     def validate_new_password(self, value):
@@ -196,7 +195,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
-    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password = serializers.CharField(write_only=True, min_length=6)
     confirm_password = serializers.CharField(write_only=True)
 
     def validate_old_password(self, value):
@@ -212,7 +211,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs.get('new_password') != attrs.get('confirm_password'):
             raise serializers.ValidationError({'confirm_password': 'New password and confirmation password do not match.'})
-        if attrs.get('new_password') == attrs.get('old_password'):
+        if attrs.get('old_password') == attrs.get('new_password'):
             raise serializers.ValidationError({'new_password': 'New password must be different from your current password.'})
         return attrs
 
