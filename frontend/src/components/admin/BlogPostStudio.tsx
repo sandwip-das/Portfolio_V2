@@ -407,8 +407,8 @@ export function BlogPostStudio({
           <button
             type="button"
             onClick={() => setMobilePane("write")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              mobilePane === "write" ? "bg-orange-500 text-white" : "text-[var(--text-muted)]"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              mobilePane === "write" ? "bg-[oklch(52%_0.105_223.128)] text-white" : "text-[var(--text-muted)]"
             }`}
           >
             <PenLine className="h-3.5 w-3.5" /> Write Post
@@ -416,8 +416,8 @@ export function BlogPostStudio({
           <button
             type="button"
             onClick={() => setMobilePane("preview")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              mobilePane === "preview" ? "bg-pink-500 text-white" : "text-[var(--text-muted)]"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              mobilePane === "preview" ? "bg-[oklch(52%_0.105_223.128)] text-white" : "text-[var(--text-muted)]"
             }`}
           >
             <Eye className="h-3.5 w-3.5" /> Live Preview
@@ -552,8 +552,8 @@ export function BlogPostStudio({
                       onClick={() => handleToggleTag(tag.id)}
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                         active
-                          ? "bg-orange-500 text-white"
-                          : "border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-orange-400"
+                          ? "bg-[oklch(52%_0.105_223.128)] text-white"
+                          : "border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-[oklch(52%_0.105_223.128)]"
                       }`}
                     >
                       #{tag.label}

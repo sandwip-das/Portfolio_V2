@@ -814,18 +814,20 @@ export function CustomAdminCRMClient({
 
   if (!authenticated) {
     return (
-      <main className="relative mx-auto flex min-h-screen max-w-[390px] items-center justify-center bg-[var(--bg-canvas)] px-4">
+      <main className="crm-shell relative flex min-h-screen w-full items-center justify-center px-4">
         <div className="fixed right-4 top-4 z-30">
           <ThemeToggle scope="admin" />
         </div>
-        <GlassCard className="w-full space-y-3.5 p-5">
+        <GlassCard className="w-full max-w-[400px] space-y-4 p-6">
           <div className="text-center">
-            <ShieldCheck className="mx-auto h-9 w-9 text-[var(--accent-orange)]" />
-            <h1 className="mt-1.5 text-xl font-bold text-[var(--text-heading)]">Portfolio CRM</h1>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[oklch(52%_0.105_223.128)]/15 border border-[oklch(52%_0.105_223.128)]/40">
+              <ShieldCheck className="h-6 w-6 text-[var(--accent-cyan)]" />
+            </div>
+            <h1 className="mt-2.5 text-xl font-bold text-[var(--text-heading)]">Portfolio CRM</h1>
             <p className="text-xs text-[var(--text-muted)]">Restricted Central Administration Console</p>
           </div>
           {loginError && <p className="rounded-lg bg-rose-500/15 p-2.5 text-xs text-[var(--accent-rose)]">{loginError}</p>}
-          <form onSubmit={handleLogin} className="space-y-2.5">
+          <form onSubmit={handleLogin} className="space-y-3">
             <GlossyInput
               label="Superuser Email or Username"
               placeholder="Enter email or username"
@@ -841,7 +843,12 @@ export function CustomAdminCRMClient({
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <GlossyButton type="submit" className="w-full">Authenticate Console</GlossyButton>
+            <button
+              type="submit"
+              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl bg-[oklch(52%_0.105_223.128)] px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-110"
+            >
+              Authenticate Console
+            </button>
           </form>
         </GlassCard>
       </main>
@@ -858,43 +865,29 @@ export function CustomAdminCRMClient({
     .slice(0, 8);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-prose)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/95 backdrop-blur-xl">
+    <div className="crm-shell min-h-screen text-[var(--text-prose)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-2.5 px-[47px] py-2.5 sm:px-[63px] lg:px-[79px]">
           <button
             type="button"
             onClick={resetToDashboard}
-            className="flex items-center gap-2 text-left text-base font-bold text-[var(--text-heading)] transition hover:opacity-90"
+            className="flex items-center gap-2.5 text-left transition hover:opacity-90"
             title="Return to Portfolio CRM Overview"
           >
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--accent-orange)]" />
-            <span>Portfolio CRM</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[oklch(52%_0.105_223.128)] text-white shadow-sm">
+              <ShieldCheck className="h-4.5 w-4.5" />
+            </span>
+            <span className="font-script text-2xl font-bold text-[var(--text-heading)]">
+              Portfolio <span className="text-[var(--accent-cyan)]">CRM</span>
+            </span>
           </button>
 
           <nav aria-label="CRM App Modules" className="flex flex-wrap items-center gap-2">
             {(
               [
-                {
-                  key: "core" as const,
-                  label: "Core App",
-                  icon: Briefcase,
-                  activeCls: "border-orange-500 bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-sm",
-                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-orange-500/60",
-                },
-                {
-                  key: "blog" as const,
-                  label: "Blog App",
-                  icon: BookOpen,
-                  activeCls: "border-pink-500 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm",
-                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-pink-500/60",
-                },
-                {
-                  key: "lms" as const,
-                  label: "LMS App",
-                  icon: GraduationCap,
-                  activeCls: "border-emerald-600 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm",
-                  idleCls: "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)] hover:border-emerald-500/60",
-                },
+                { key: "core" as const, label: "Core App", icon: Briefcase },
+                { key: "blog" as const, label: "Blog App", icon: BookOpen },
+                { key: "lms" as const, label: "LMS App", icon: GraduationCap },
               ]
             ).map((item) => {
               const Icon = item.icon;
@@ -905,7 +898,9 @@ export function CustomAdminCRMClient({
                   type="button"
                   onClick={() => handleSelectApp(item.key)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition ${
-                    isActive ? item.activeCls : item.idleCls
+                    isActive
+                      ? "border-[oklch(52%_0.105_223.128)] bg-[oklch(52%_0.105_223.128)] text-white shadow-md"
+                      : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]/80 text-[var(--text-heading)] hover:border-[oklch(52%_0.105_223.128)]/60"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -916,17 +911,17 @@ export function CustomAdminCRMClient({
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-orange-500">
+            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] transition hover:border-[oklch(52%_0.105_223.128)]">
               Visit Portfolio <ExternalLink className="h-3 w-3" />
             </a>
-            <a href="/blog" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-pink-500">
+            <a href="/blog" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] transition hover:border-[oklch(52%_0.105_223.128)]">
               Visit Blog <ExternalLink className="h-3 w-3" />
             </a>
-            <a href="/lms" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] hover:border-emerald-500">
+            <a href="/lms" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 font-medium text-[var(--text-heading)] transition hover:border-[oklch(52%_0.105_223.128)]">
               Visit LMS <ExternalLink className="h-3 w-3" />
             </a>
             {notifications && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/15 px-2.5 py-1.5 font-semibold text-[var(--accent-orange)]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[oklch(52%_0.105_223.128)]/40 bg-[oklch(52%_0.105_223.128)]/15 px-2.5 py-1.5 font-semibold text-[var(--accent-cyan)]">
                 <Bell className="h-3.5 w-3.5" />
                 Alerts: {notifications.total_unread}
               </span>
@@ -938,10 +933,10 @@ export function CustomAdminCRMClient({
                 setAdminPwError("");
                 setAdminPwModalOpen(true);
               }}
-              className="inline-flex h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-semibold text-[var(--text-heading)] transition hover:border-indigo-400"
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-semibold text-[var(--text-heading)] transition hover:border-[oklch(52%_0.105_223.128)]"
               title="Change My Admin Password"
             >
-              <KeyRound className="h-3.5 w-3.5 text-[var(--accent-indigo)]" />
+              <KeyRound className="h-3.5 w-3.5 text-[var(--accent-cyan)]" />
               <span className="hidden xl:inline">Password</span>
             </button>
             <button
@@ -957,26 +952,26 @@ export function CustomAdminCRMClient({
       </header>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-500/40 bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-emerald)] shadow-2xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-[oklch(52%_0.105_223.128)] bg-[oklch(52%_0.105_223.128)] px-4 py-2.5 text-xs font-semibold text-white shadow-2xl">
           {toast}
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1680px] gap-2.5 px-[47px] py-3 sm:px-[63px] lg:px-[79px] lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1680px] gap-3 px-[47px] py-4 sm:px-[63px] lg:px-[79px] lg:grid-cols-12">
         <aside className="space-y-3 lg:col-span-3">
           <GlassCard className="space-y-2.5 p-3.5">
             {selectedApp ? (
               <>
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-orange)]">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-cyan)]">
                     {getAppLabelText(selectedApp)} Sub-Menus
                   </h2>
                   <button
                     type="button"
                     onClick={() => handleSelectApp(selectedApp)}
-                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                       activeView === "dashboard"
-                        ? "bg-[var(--surface-subtle)] text-[var(--text-heading)]"
+                        ? "bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
                         : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                     }`}
                   >
@@ -994,8 +989,8 @@ export function CustomAdminCRMClient({
                         activeView === "model" &&
                         selectedModel?.model_name === m.model_name &&
                         selectedModel?.app_label === m.app_label
-                          ? "bg-orange-500 font-semibold text-white"
-                          : "text-[var(--text-prose)] hover:bg-[var(--surface-subtle)]"
+                          ? "bg-[oklch(52%_0.105_223.128)] font-semibold text-white shadow-sm"
+                          : "text-[var(--text-prose)] hover:bg-[oklch(52%_0.105_223.128)]/12"
                       }`}
                     >
                       <span className="truncate">{m.verbose_name_plural}</span>
@@ -1004,7 +999,7 @@ export function CustomAdminCRMClient({
                           activeView === "model" &&
                           selectedModel?.model_name === m.model_name &&
                           selectedModel?.app_label === m.app_label
-                            ? "bg-black/20 text-white"
+                            ? "bg-black/25 text-white"
                             : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                         }`}
                       >
@@ -1019,7 +1014,7 @@ export function CustomAdminCRMClient({
                       onClick={openGradingQueue}
                       className={`mt-1.5 flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                         activeView === "grading"
-                          ? "border-emerald-500 bg-emerald-600 text-white"
+                          ? "border-[oklch(52%_0.105_223.128)] bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
                           : "border-emerald-500/35 bg-emerald-500/10 text-[var(--accent-emerald)] hover:bg-emerald-500/20"
                       }`}
                     >
@@ -1030,7 +1025,7 @@ export function CustomAdminCRMClient({
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] ${
                           activeView === "grading"
-                            ? "bg-black/20 text-white"
+                            ? "bg-black/25 text-white"
                             : "bg-[var(--surface-card)] text-[var(--accent-emerald)]"
                         }`}
                       >
@@ -1043,7 +1038,7 @@ export function CustomAdminCRMClient({
             ) : (
               <div className="space-y-2.5">
                 <div>
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-orange)]">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-cyan)]">
                     Application Modules
                   </h2>
                   <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
@@ -1056,7 +1051,7 @@ export function CustomAdminCRMClient({
                       key={appKey}
                       type="button"
                       onClick={() => handleSelectApp(appKey)}
-                      className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-heading)] transition hover:border-orange-500/60"
+                      className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-heading)] transition hover:border-[oklch(52%_0.105_223.128)]/60 hover:bg-[oklch(52%_0.105_223.128)]/10"
                     >
                       <span>{getAppLabelText(appKey)}</span>
                       <span className="rounded bg-[var(--surface-card)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
@@ -1071,7 +1066,7 @@ export function CustomAdminCRMClient({
 
           <GlassCard className="space-y-2 p-3.5">
             <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--text-muted)]">
-              <History className="h-3.5 w-3.5" /> Recent Actions
+              <History className="h-3.5 w-3.5 text-[var(--accent-cyan)]" /> Recent Actions
             </h3>
             <div className="space-y-1.5 text-[11px]">
               {filteredRecentActions.length === 0 ? (
@@ -1079,7 +1074,7 @@ export function CustomAdminCRMClient({
               ) : (
                 filteredRecentActions.map((act) => (
                   <div key={act.id} className="border-b border-[var(--border-subtle)] pb-1.5 last:border-b-0">
-                    <span className="font-semibold text-[var(--accent-orange)]">{act.action_label}</span>{" "}
+                    <span className="font-semibold text-[var(--accent-cyan)]">{act.action_label}</span>{" "}
                     <span className="text-[var(--text-heading)]">{act.object_repr}</span>
                     <p className="text-[10px] text-[var(--text-muted)]">{act.model}</p>
                   </div>
@@ -1102,7 +1097,7 @@ export function CustomAdminCRMClient({
             <div className="space-y-3">
               <GlassCard className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
-                  <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-orange)]">
+                  <span className="rounded-full bg-[oklch(52%_0.105_223.128)]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-cyan)]">
                     Active Workspace
                   </span>
                   <h1 className="mt-1 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{getAppLabelText(selectedApp)}</h1>
@@ -1138,23 +1133,23 @@ export function CustomAdminCRMClient({
 
               {selectedApp === "core" && notifications && (
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-orange)]">
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
                       {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Bookings / Conflicts</p>
                     <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
                       {notifications.unread_bookings} / {notifications.booking_conflicts}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Contacts / Reviews</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">
                       {notifications.unread_contacts} / {notifications.unread_reviews}
@@ -1165,17 +1160,17 @@ export function CustomAdminCRMClient({
 
               {selectedApp === "blog" && notifications && (
                 <div className="grid gap-2.5 sm:grid-cols-3">
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Published Blog Posts</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-pink)]">{notifications.published_blog_posts ?? 0}</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">{notifications.published_blog_posts ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Blog Views Today / Total</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">
                       {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Total Blog Comments</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{notifications.total_blog_comments ?? 0}</p>
                   </GlassCard>
@@ -1184,19 +1179,19 @@ export function CustomAdminCRMClient({
 
               {selectedApp === "lms" && notifications && (
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Courses</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{getModelCount("lms", "course")}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Enrollments</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{getModelCount("lms", "enrollment")}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
                       {getModelCount("lms", "accesscode")} / {getModelCount("lms", "promocode")}
@@ -1215,13 +1210,13 @@ export function CustomAdminCRMClient({
                       key={`card-${m.app_label}.${m.model_name}`}
                       type="button"
                       onClick={() => void openChangelist(m)}
-                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left transition hover:border-orange-500/60"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left transition hover:border-[oklch(52%_0.105_223.128)] hover:bg-[oklch(52%_0.105_223.128)]/10"
                     >
                       <div>
                         <p className="text-sm font-semibold capitalize text-[var(--text-heading)]">{m.verbose_name_plural}</p>
                         <p className="text-[11px] text-[var(--text-muted)]">{m.is_singleton ? "Singleton Config" : "Collection"}</p>
                       </div>
-                      <span className="rounded-lg bg-[var(--surface-card)] px-2 py-0.5 text-xs font-bold text-[var(--accent-orange)]">
+                      <span className="rounded-lg bg-[var(--surface-card)] px-2 py-0.5 text-xs font-bold text-[var(--accent-cyan)]">
                         {m.count}
                       </span>
                     </button>
@@ -1232,13 +1227,15 @@ export function CustomAdminCRMClient({
               {selectedApp === "core" && (
                 <GlassCard className="space-y-2.5">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
-                    <Layers className="h-4 w-4 text-[var(--accent-orange)]" /> Quick Skill Batch Adder
+                    <Layers className="h-4 w-4 text-[var(--accent-cyan)]" /> Quick Skill Batch Adder
                   </h2>
                   <form onSubmit={handleSkillBatchAdd} className="grid gap-2.5 sm:grid-cols-3">
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
                     <div className="flex items-end">
-                      <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
+                      <button type="submit" className="min-h-[38px] w-full rounded-lg bg-[oklch(52%_0.105_223.128)] px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">
+                        Add Skills
+                      </button>
                     </div>
                   </form>
                 </GlassCard>
@@ -1250,7 +1247,7 @@ export function CustomAdminCRMClient({
                     <KeyRound className="h-4 w-4 text-[var(--accent-emerald)]" /> LMS Access Code Generator
                   </h2>
                   <form onSubmit={handleIssueAccessCode} className="grid gap-2.5 sm:grid-cols-3">
-                    <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
+                    <GlossyInput label="Raw Unlock Code" placeholder="ACCESS-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
                     <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
                     <div className="flex items-end">
                       <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
@@ -1263,23 +1260,23 @@ export function CustomAdminCRMClient({
             <div className="space-y-3">
               {notifications && (
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-orange)]">
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
                       {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Booking Conflicts</p>
                     <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
                       {notifications.booking_conflicts}
                     </p>
                   </GlassCard>
-                  <GlassCard className="p-3.5">
+                  <GlassCard className="p-3.5 hover:border-[oklch(52%_0.105_223.128)]/50">
                     <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
                   </GlassCard>
@@ -1288,16 +1285,16 @@ export function CustomAdminCRMClient({
 
               {/* Short Executive View Across All Three Apps */}
               <div className="grid gap-2.5 lg:grid-cols-3">
-                <GlassCard className="flex flex-col justify-between space-y-3 border-orange-500/30 p-4">
+                <GlassCard className="flex flex-col justify-between space-y-3 p-4 hover:border-[oklch(52%_0.105_223.128)]/55">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-orange)]">
-                        <Briefcase className="h-4 w-4" /> Core App Summary
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--text-heading)]">
+                        <Briefcase className="h-4 w-4 text-[var(--accent-cyan)]" /> Core App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("core")}
-                        className="rounded-lg border border-orange-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-orange)] hover:bg-orange-500/15"
+                        className="rounded-lg border border-[oklch(52%_0.105_223.128)]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-cyan)] transition hover:bg-[oklch(52%_0.105_223.128)] hover:text-white"
                       >
                         Manage
                       </button>
@@ -1317,7 +1314,7 @@ export function CustomAdminCRMClient({
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Reviews</p>
-                        <p className="text-base font-bold text-[var(--accent-orange)]">{notifications?.unread_reviews ?? 0}</p>
+                        <p className="text-base font-bold text-[var(--accent-cyan)]">{notifications?.unread_reviews ?? 0}</p>
                       </div>
                     </div>
                   </div>
@@ -1326,16 +1323,16 @@ export function CustomAdminCRMClient({
                   </GlossyButton>
                 </GlassCard>
 
-                <GlassCard className="flex flex-col justify-between space-y-3 border-pink-500/30 p-4">
+                <GlassCard className="flex flex-col justify-between space-y-3 p-4 hover:border-[oklch(52%_0.105_223.128)]/55">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-pink)]">
-                        <BookOpen className="h-4 w-4" /> Blog App Summary
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--text-heading)]">
+                        <BookOpen className="h-4 w-4 text-[var(--accent-cyan)]" /> Blog App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("blog")}
-                        className="rounded-lg border border-pink-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-pink)] hover:bg-pink-500/15"
+                        className="rounded-lg border border-[oklch(52%_0.105_223.128)]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-cyan)] transition hover:bg-[oklch(52%_0.105_223.128)] hover:text-white"
                       >
                         Manage
                       </button>
@@ -1347,7 +1344,7 @@ export function CustomAdminCRMClient({
                       </div>
                       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Views Today / Total</p>
-                        <p className="text-base font-bold text-[var(--accent-pink)]">
+                        <p className="mt-0.5 text-base font-bold text-[var(--accent-cyan)]">
                           {notifications?.blog_views_today ?? 0} / {notifications?.total_blog_views ?? 0}
                         </p>
                       </div>
@@ -1366,16 +1363,16 @@ export function CustomAdminCRMClient({
                   </GlossyButton>
                 </GlassCard>
 
-                <GlassCard className="flex flex-col justify-between space-y-3 border-emerald-500/30 p-4">
+                <GlassCard className="flex flex-col justify-between space-y-3 p-4 hover:border-[oklch(52%_0.105_223.128)]/55">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--accent-emerald)]">
-                        <GraduationCap className="h-4 w-4" /> LMS App Summary
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--text-heading)]">
+                        <GraduationCap className="h-4 w-4 text-[var(--accent-emerald)]" /> LMS App Summary
                       </span>
                       <button
                         type="button"
                         onClick={() => handleSelectApp("lms")}
-                        className="rounded-lg border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-emerald-500/15"
+                        className="rounded-lg border border-[oklch(52%_0.105_223.128)]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-cyan)] transition hover:bg-[oklch(52%_0.105_223.128)] hover:text-white"
                       >
                         Manage
                       </button>
@@ -1413,12 +1410,14 @@ export function CustomAdminCRMClient({
               <div className="grid gap-2.5 md:grid-cols-2">
                 <GlassCard className="space-y-2.5">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
-                    <Layers className="h-4 w-4 text-[var(--accent-orange)]" /> Quick Skill Batch Adder
+                    <Layers className="h-4 w-4 text-[var(--accent-cyan)]" /> Quick Skill Batch Adder
                   </h2>
                   <form onSubmit={handleSkillBatchAdd} className="space-y-2.5">
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
-                    <GlossyButton type="submit" className="w-full">Add Skills</GlossyButton>
+                    <button type="submit" className="min-h-[38px] w-full rounded-lg bg-[oklch(52%_0.105_223.128)] px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">
+                      Add Skills
+                    </button>
                   </form>
                 </GlassCard>
 
@@ -1427,7 +1426,7 @@ export function CustomAdminCRMClient({
                     <KeyRound className="h-4 w-4 text-[var(--accent-emerald)]" /> LMS Access Code Generator
                   </h2>
                   <form onSubmit={handleIssueAccessCode} className="space-y-2.5">
-                    <GlossyInput label="Raw Unlock Code" placeholder="QUANTUM-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
+                    <GlossyInput label="Raw Unlock Code" placeholder="ACCESS-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
                     <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
                     <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
                   </form>
@@ -1443,28 +1442,36 @@ export function CustomAdminCRMClient({
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {!selectedModel.is_singleton && (
-                    <GlossyButton onClick={() => void openEditor()} className="px-3 py-1.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => void openEditor()}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[oklch(52%_0.105_223.128)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110"
+                    >
                       <Plus className="h-3.5 w-3.5" /> Add {selectedModel.verbose_name}
-                    </GlossyButton>
+                    </button>
                   )}
                   {selectedModel.list_editable.length > 0 && (
-                    <GlossyButton
-                      variant={quickEditMode ? "emerald" : "secondary"}
+                    <button
+                      type="button"
                       onClick={() => (quickEditMode ? void handleQuickEditSave() : setQuickEditMode(true))}
-                      className="px-3 py-1.5 text-xs"
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                        quickEditMode
+                          ? "border-[oklch(52%_0.105_223.128)] bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-heading)] hover:border-[oklch(52%_0.105_223.128)]"
+                      }`}
                     >
                       {quickEditMode ? "Save Quick Edits" : "Quick Edit"}
-                    </GlossyButton>
+                    </button>
                   )}
                   <a
                     href={`${apiBase}/models/${selectedModel.app_label}/${selectedModel.model_name}/?export=csv`}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-500"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-[oklch(52%_0.105_223.128)]"
                   >
                     <Download className="h-3.5 w-3.5" /> CSV
                   </a>
                   <a
                     href={`${apiBase}/models/${selectedModel.app_label}/${selectedModel.model_name}/?export=json`}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-orange-500"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-heading)] hover:border-[oklch(52%_0.105_223.128)]"
                   >
                     <Download className="h-3.5 w-3.5" /> JSON
                   </a>
@@ -1640,7 +1647,14 @@ export function CustomAdminCRMClient({
                       const pk = Number(r.id);
                       const checked = selectedIds.includes(pk);
                       return (
-                        <tr key={pk} className="hover:bg-[var(--surface-subtle)]/70">
+                        <tr
+                          key={pk}
+                          className={`transition ${
+                            checked
+                              ? "bg-[oklch(52%_0.105_223.128)]/18"
+                              : "hover:bg-[var(--surface-subtle)]/70"
+                          }`}
+                        >
                           <td className="p-2.5">
                             <input
                               type="checkbox"
@@ -1739,7 +1753,7 @@ export function CustomAdminCRMClient({
                             <button
                               type="button"
                               onClick={() => void openEditor(pk)}
-                              className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 font-medium text-[var(--accent-orange)] hover:border-orange-500"
+                              className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 font-medium text-[var(--accent-cyan)] transition hover:border-[oklch(52%_0.105_223.128)] hover:bg-[oklch(52%_0.105_223.128)] hover:text-white"
                             >
                               Change
                             </button>
@@ -1805,7 +1819,11 @@ export function CustomAdminCRMClient({
                 <button
                   type="button"
                   onClick={() => setEditorTab("form")}
-                  className={`rounded-lg px-3 py-1.5 ${editorTab === "form" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"}`}
+                  className={`rounded-lg px-3 py-1.5 transition ${
+                    editorTab === "form"
+                      ? "bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  }`}
                 >
                   {selectedModel.model_name === "blogpost"
                     ? "Blog Studio"
@@ -1815,8 +1833,10 @@ export function CustomAdminCRMClient({
                   <button
                     type="button"
                     onClick={() => setEditorTab("history")}
-                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 ${
-                      editorTab === "history" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 transition ${
+                      editorTab === "history"
+                        ? "bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                     }`}
                   >
                     <History className="h-3.5 w-3.5" /> History
@@ -1929,7 +1949,14 @@ export function CustomAdminCRMClient({
                           {filteredOpts.map((opt) => {
                             const isChecked = selectedM2mIds.includes(opt.id);
                             return (
-                              <label key={opt.id} className="flex items-center gap-2 text-[var(--text-prose)]">
+                              <label
+                                key={opt.id}
+                                className={`flex items-center gap-2 rounded-md border px-2 py-1 text-[var(--text-prose)] transition ${
+                                  isChecked
+                                    ? "border-[oklch(52%_0.105_223.128)] bg-[oklch(52%_0.105_223.128)] text-white"
+                                    : "border-transparent hover:bg-[var(--surface-card)]"
+                                }`}
+                              >
                                 <input
                                   type="checkbox"
                                   checked={isChecked}

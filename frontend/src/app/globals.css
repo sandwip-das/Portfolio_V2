@@ -23,6 +23,9 @@
   --sheen-top: rgba(255, 255, 255, 0.08);
   --w3-mint-bg: rgba(4, 170, 109, 0.14);
   --w3-mint-border: rgba(4, 170, 109, 0.32);
+  --crm-selected: oklch(52% 0.105 223.128);
+  --crm-selected-soft: oklch(52% 0.105 223.128 / 0.16);
+  --crm-selected-border: oklch(52% 0.105 223.128 / 0.55);
 }
 
 [data-theme="light"] {
@@ -137,6 +140,45 @@ code, pre, .font-mono {
   background: #ffffff;
   border-color: #dbe3ee;
   box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+/* Custom Admin CRM: Portfolio-matching glass shell & oklch(52% 0.105 223.128) selection theme */
+.crm-shell {
+  background: linear-gradient(120deg, #090b10 0%, #101322 52%, #181421 100%);
+}
+
+[data-theme="light"] .crm-shell {
+  background: linear-gradient(120deg, #f8fafc 0%, #eef4f7 100%);
+}
+
+.crm-shell .glass-surface {
+  background: rgba(18, 23, 34, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.65);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="light"] .crm-shell .glass-surface {
+  background: #ffffff;
+  border-color: #d6e2ec;
+  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.crm-shell .glossy-field:focus {
+  outline: none;
+  border-color: var(--crm-selected);
+  box-shadow: 0 0 0 2px oklch(52% 0.105 223.128 / 0.24);
+}
+
+.crm-shell input[type="checkbox"],
+.crm-shell input[type="radio"] {
+  accent-color: var(--crm-selected);
+}
+
+.crm-shell select option:checked {
+  background-color: var(--crm-selected);
+  color: #ffffff;
 }
 
 [data-theme="light"] .hover\:bg-white\/10:hover,

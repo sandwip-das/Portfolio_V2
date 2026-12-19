@@ -151,10 +151,10 @@ export function AdminGradingQueue({
               key={tab}
               type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`rounded-xl px-3 py-1.5 font-semibold capitalize ${
+              className={`rounded-xl px-3 py-1.5 font-semibold capitalize transition ${
                 statusFilter === tab
-                  ? "bg-orange-500 text-white"
-                  : "border border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-orange-400"
+                  ? "bg-[oklch(52%_0.105_223.128)] text-white shadow-sm"
+                  : "border border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-[oklch(52%_0.105_223.128)]"
               }`}
             >
               {tab.replace("_", " ")}
