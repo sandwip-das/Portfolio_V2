@@ -7,11 +7,12 @@ import {
   ArrowRight,
   Award,
   BookOpenCheck,
+  CheckCircle2,
   Code2,
   Cpu,
   GraduationCap,
   Heart,
-  Layers,
+  Play,
   Search,
   ShoppingBag,
   Sparkles,
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import { GlassCard, GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
 import { LearnerReviewsGrid } from "@/components/ui/LearnerReviewsGrid";
-import { BottomSheetModal, SliderCarousel } from "@/components/ui/NavigationHelpers";
+import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
 import { LMSHeader } from "@/components/lms/LMSHeader";
 import { resolveLMSTitle } from "@/lib/branding";
 import { apiRequest, formatApiError } from "@/lib/clientApi";
@@ -218,8 +219,15 @@ export function LMSCatalogClient({
   const freeCount = landingCourses.length;
   const certCount = courses.filter((c) => c.has_certificate).length;
 
+  const heroHeadline =
+    siteSettings?.hero_heading || "Master Python, Data Science & Computational Physics";
+  const heroWords = heroHeadline.split(" ");
+  const heroSplitIdx = Math.max(1, Math.floor(heroWords.length / 2));
+  const heroLead = heroWords.slice(0, heroSplitIdx).join(" ");
+  const heroHighlight = heroWords.slice(heroSplitIdx).join(" ");
+
   return (
-    <div className="min-h-screen">
+    <div className="lms-shell min-h-screen">
       <LMSHeader
         siteSettings={siteSettings}
         courses={courses}
@@ -230,248 +238,251 @@ export function LMSCatalogClient({
 
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 rounded-xl border bg-[var(--surface-card)] px-4 py-3 text-xs font-semibold shadow-2xl ${
+          className={`fixed bottom-5 right-5 z-50 border bg-[var(--surface-card)] px-4 py-3 text-xs font-semibold shadow-2xl ${
             toast.err
-              ? "border-rose-500/40 text-[var(--accent-rose)]"
-              : "border-emerald-500/40 text-[var(--accent-emerald)]"
+              ? "border-[var(--lms-crimson)]/50 text-[var(--lms-crimson)]"
+              : "border-[var(--lms-primary)]/50 text-[var(--lms-primary)]"
           }`}
         >
           {toast.msg}
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1680px] space-y-8 px-[47px] py-6 sm:px-[63px] lg:px-[79px]">
-        {/* Industry-Grade Split Academy Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-2xl backdrop-blur-xl sm:p-9">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-12 h-72 w-72 rounded-full bg-orange-500/10 blur-3xl" />
-
-          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{academyTitle} • Open Free Tutorials + Verified Pathways</span>
+      <main className="w-full px-0">
+        {/* Section 1: Centered LWS-Style Hero + Framed Showcase + 4-Column Stats Bar */}
+        <section className="lws-hero-grid border-b border-[var(--border-subtle)] px-0 py-12 sm:py-16">
+          <div className="mx-auto w-full max-w-[1280px] space-y-10 px-4 sm:px-6">
+            <div className="mx-auto max-w-4xl space-y-6 text-center">
+              <div className="flex items-center justify-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--text-muted)]">
+                <span className="h-px w-8 bg-[var(--lms-crimson)] sm:w-12" />
+                <span>{academyTitle} • Open Tutorials &amp; Certified Pathways</span>
+                <span className="h-px w-8 bg-[var(--lms-crimson)] sm:w-12" />
               </div>
 
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--text-heading)] sm:text-4xl lg:text-5xl">
-                {siteSettings?.hero_heading || "Master Python, Data Science & Computational Physics"}
+              <h1 className="text-4xl font-extrabold uppercase leading-[1.08] tracking-tight text-[var(--text-heading)] sm:text-5xl lg:text-6xl">
+                <span className="text-[var(--lms-crimson)]">{heroLead}</span>{" "}
+                <span>{heroHighlight}</span>
               </h1>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+              <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-lg">
                 {siteSettings?.hero_subtitle ||
-                  "Start learning free structured lessons right away—no registration required. Sign in to track course completion, solve interactive quizzes, or unlock Paid Certification pathways."}
+                  "Learn structured Python tutorials freely without registration, experiment directly inside live scientific sandboxes, and advance into evaluated certification tracks."}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a href="#catalog">
-                  <GlossyButton variant="emerald" className="px-6 py-3">
-                    <GraduationCap className="h-4 w-4" />
-                    <span>Explore Free Curriculum</span>
-                  </GlossyButton>
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+                <a
+                  href="#catalog"
+                  className="lws-btn-chamfer inline-flex items-center gap-2 px-7 py-3.5 font-mono text-xs font-bold uppercase tracking-wider sm:text-sm"
+                >
+                  <span>Explore Courses</span>
+                  <ArrowRight className="h-4 w-4" />
                 </a>
-                {lmsUser ? (
-                  <Link href="/lms/my-progress">
-                    <GlossyButton variant="secondary" className="px-5 py-3">
-                      <BookOpenCheck className="h-4 w-4 text-orange-400" />
-                      <span>Learner Dashboard</span>
-                    </GlossyButton>
-                  </Link>
-                ) : (
-                  <GlossyButton
-                    variant="secondary"
-                    onClick={() => dispatch(setAuthModalOpen(true))}
-                    className="px-5 py-3"
-                  >
-                    <BookOpenCheck className="h-4 w-4 text-emerald-400" />
-                    <span>Sign In for Progress &amp; Tests</span>
-                  </GlossyButton>
-                )}
-              </div>
 
-              {categories.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold">
-                  {categories.map((cat) => (
-                    <span
-                      key={cat.id}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-muted)]"
-                    >
-                      {cat.name}
-                    </span>
-                  ))}
-                </div>
-              )}
+                <Link
+                  href="/lms/playground"
+                  className="inline-flex items-center gap-2.5 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
+                >
+                  <span className="flex h-5 w-5 items-center justify-center bg-[var(--lms-crimson)] text-white">
+                    <Play className="h-3 w-3 fill-current" />
+                  </span>
+                  <span>Open Python Sandbox</span>
+                </Link>
+              </div>
             </div>
 
-            {/* Right Live Curriculum Summary Card (driven strictly by DB records) */}
-            <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 shadow-inner">
-                <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-400">
-                    <Terminal className="h-3.5 w-3.5" /> {landingCourses[0]?.title || academyTitle}
-                  </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                    {landingCourses.length > 0 ? "Live Curriculum" : "Ready"}
-                  </span>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed text-[var(--text-prose)]">
+            {/* Centered Framed Curriculum & Live Sandbox Showcase */}
+            <div className="relative mx-auto max-w-5xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-2xl">
+              <span className="pointer-events-none absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-[var(--lms-primary)]" />
+              <span className="pointer-events-none absolute -right-1 -top-1 h-4 w-4 border-r-2 border-t-2 border-[var(--lms-primary)]" />
+              <span className="pointer-events-none absolute -bottom-1 -left-1 h-4 w-4 border-b-2 border-l-2 border-[var(--lms-crimson)]" />
+              <span className="pointer-events-none absolute -bottom-1 -right-1 h-4 w-4 border-b-2 border-r-2 border-[var(--lms-crimson)]" />
+
+              <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:items-center">
+                <div className="space-y-4 lg:col-span-6">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-primary)]">
+                      <Terminal className="h-4 w-4" />
+                      <span>{landingCourses[0]?.category?.name || "Featured Open Track"}</span>
+                    </span>
+                    <span className="border border-[var(--lms-primary)]/40 bg-[var(--lms-primary)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--lms-primary)]">
+                      {landingCourses.length > 0 ? "Free Preview Active" : "Ready"}
+                    </span>
+                  </div>
+
                   {landingCourses[0] ? (
-                    <div className="space-y-2">
-                      <p className="font-semibold text-[var(--text-heading)]">{landingCourses[0].short_description}</p>
-                      <Link
-                        href={`/lms/courses/${landingCourses[0].slug}`}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline"
-                      >
-                        <span>Open {landingCourses[0].title}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                    <div className="space-y-3">
+                      <h2 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
+                        {landingCourses[0].title}
+                      </h2>
+                      <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                        {landingCourses[0].short_description}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <Link
+                          href={`/lms/courses/${landingCourses[0].slug}`}
+                          className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-primary)] hover:underline"
+                        >
+                          <span>Start Reading Lessons</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                        {!lmsUser && (
+                          <button
+                            type="button"
+                            onClick={() => dispatch(setAuthModalOpen(true))}
+                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                          >
+                            <BookOpenCheck className="h-3.5 w-3.5 text-[var(--lms-sky)]" />
+                            <span>Sign In for Progress</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ) : (
-                    <p className="text-[var(--text-muted)]">
-                      Published open courses added from the admin panel will appear here automatically.
+                    <p className="text-sm text-[var(--text-muted)]">
+                      Open courses published from Portfolio CRM will appear automatically in this interactive showcase.
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-[var(--text-heading)]">{freeCount}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Open Tracks</p>
+                {/* Live Python Code Preview Panel */}
+                <div className="border border-[var(--border-subtle)] bg-[var(--input-bg)] p-4 font-mono text-xs lg:col-span-6">
+                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-[11px] text-[var(--text-muted)]">
+                    <span>simulation_preview.py</span>
+                    <span className="text-[var(--lms-sky)]">Python 3 • NumPy</span>
                   </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-emerald-400">Free</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Guest Access</p>
+                  <pre className="overflow-x-auto leading-relaxed text-[var(--text-prose)]">
+                    <code>{`import numpy as np
+
+# Numerical harmonic wave check
+x = np.linspace(0, 2 * np.pi, 100)
+energy = np.mean(np.sin(x) ** 2)
+print(f"Mean normalized energy: {energy:.4f}")`}</code>
+                  </pre>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
+                    <span className="text-[var(--lms-primary)]">Output: Mean normalized energy: 0.4950</span>
+                    <Link href="/lms/playground" className="font-bold text-[var(--text-heading)] hover:text-[var(--lms-primary)]">
+                      Try Live →
+                    </Link>
                   </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
-                    <p className="text-xl font-extrabold text-indigo-400">{certCount}</p>
-                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Certificates</p>
-                  </div>
+                </div>
+              </div>
+
+              {/* Anchored 4-Column Architectural Stats Bar */}
+              <div className="grid grid-cols-2 divide-y border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0 divide-[var(--border-subtle)]">
+                <div className="p-4 text-center">
+                  <p className="font-mono text-2xl font-extrabold text-[var(--lms-primary)]">{freeCount}</p>
+                  <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    Open Tracks
+                  </p>
+                </div>
+                <div className="p-4 text-center">
+                  <p className="font-mono text-2xl font-extrabold text-[var(--lms-sky)]">{certCount}</p>
+                  <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    Certifications
+                  </p>
+                </div>
+                <div className="p-4 text-center">
+                  <p className="font-mono text-2xl font-extrabold text-[var(--lms-crimson)]">Python 3</p>
+                  <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    Hybrid Sandbox
+                  </p>
+                </div>
+                <div className="p-4 text-center">
+                  <p className="font-mono text-2xl font-extrabold text-[var(--text-heading)]">Free</p>
+                  <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    Guest Access
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Engineering Learning Pillars Strip */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              icon: Layers,
-              title: "Structured Study Sidebar",
-              desc: "Read free topics without login—complete with diagrams, formulas, video, and Next/Prev navigation.",
-              color: "text-emerald-400",
-            },
-            {
-              icon: Cpu,
-              title: "In-Lesson Python Playgrounds",
-              desc: "Interactive 'Try it Yourself' playgrounds embedded directly inside each topic where Python applies.",
-              color: "text-sky-400",
-            },
-            {
-              icon: Code2,
-              title: "Free Practice vs Paid Exams",
-              desc: "Unified single course syllabus: free topics open to all, while paid modules & exams unlock via Paid Courses.",
-              color: "text-orange-400",
-            },
-            {
-              icon: Award,
-              title: "Verified Certificates",
-              desc: "Complete paid tier assessments and 3-retake final exams to earn percentage-verified certificates.",
-              color: "text-indigo-400",
-            },
-          ].map((pillar) => (
-            <GlassCard key={pillar.title} className="space-y-2 p-5">
-              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] ${pillar.color}`}>
-                <pillar.icon className="h-5 w-5" />
-              </div>
-              <h2 className="text-sm font-bold text-[var(--text-heading)]">{pillar.title}</h2>
-              <p className="text-xs leading-relaxed text-[var(--text-muted)]">{pillar.desc}</p>
-            </GlassCard>
-          ))}
-        </section>
-
-        {/* Structured Course Filter & Open Catalog (Paid-only course cards excluded from landing page) */}
-        <section id="catalog" className="space-y-5">
-          <GlassCard className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
-                  Open Curriculum &amp; Interactive Courses
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Start any course freely without registration. Paid-only courses &amp; certification upgrades are available in the{" "}
-                  <strong className="text-orange-400">Paid Courses</strong> menu above.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-                {(["all", "free", "hybrid"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setTypeFilter(tab)}
-                    className={`min-h-[38px] rounded-xl px-3.5 capitalize transition ${
-                      typeFilter === tab
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-emerald-400"
-                    }`}
-                  >
-                    {tab === "hybrid" ? "Free + Paid Tier" : tab === "free" ? "100% Free" : "All Open Courses"}
-                  </button>
-                ))}
-              </div>
+        {/* Section 2: Open Curriculum & Course Grid (LWS-Style Cards, Paid-only excluded from grid) */}
+        <section id="catalog" className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-12 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
+                — OPEN_CURRICULUM_
+              </p>
+              <h2 className="mt-1 text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
+                Interactive Courses &amp; Learning Tracks
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-muted)] sm:text-sm">
+                Read free lessons immediately without login. Paid-only courses &amp; upgrades live in the{" "}
+                <strong className="text-[var(--lms-crimson)]">Paid Courses</strong> dropdown above.
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[240px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                <GlossyInput
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={siteSettings?.search_placeholder || "Search Python, NumPy, Pandas, Quantum Physics..."}
-                  className="pl-9"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex flex-wrap gap-1.5 font-mono text-xs font-semibold">
+              {(["all", "free", "hybrid"] as const).map((tab) => (
                 <button
+                  key={tab}
                   type="button"
-                  onClick={resetFilters}
-                  className={`rounded-full px-3.5 py-1.5 font-semibold transition ${
-                    !categorySlug && typeFilter === "all" && !query
-                      ? "bg-orange-500 text-white"
-                      : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
+                  onClick={() => setTypeFilter(tab)}
+                  className={`min-h-[38px] border px-3.5 uppercase tracking-wider transition ${
+                    typeFilter === tab
+                      ? "border-[var(--lms-primary)] bg-[var(--lms-primary)] text-[var(--lms-primary-fg)]"
+                      : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-[var(--lms-primary)] hover:text-[var(--text-heading)]"
                   }`}
                 >
-                  All Tracks
+                  {tab === "hybrid" ? "Free + Paid Tier" : tab === "free" ? "100% Free" : "All Open"}
                 </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategorySlug(cat.slug === categorySlug ? "" : cat.slug)}
-                    className={`rounded-full px-3.5 py-1.5 font-semibold transition ${
-                      categorySlug === cat.slug
-                        ? "bg-orange-500 text-white"
-                        : "border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-orange-400"
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
-          </GlassCard>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+            <div className="relative min-w-[240px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <GlossyInput
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={siteSettings?.search_placeholder || "Search Python, NumPy, Pandas, Quantum Physics..."}
+                className="rounded-sm pl-9"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2 font-mono text-xs">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className={`border px-3.5 py-1.5 font-semibold uppercase tracking-wider transition ${
+                  !categorySlug && typeFilter === "all" && !query
+                    ? "border-[var(--lms-primary)] bg-[var(--lms-primary)] text-[var(--lms-primary-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:border-[var(--lms-primary)] hover:text-[var(--text-heading)]"
+                }`}
+              >
+                All Tracks
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategorySlug(cat.slug === categorySlug ? "" : cat.slug)}
+                  className={`border px-3.5 py-1.5 font-semibold uppercase tracking-wider transition ${
+                    categorySlug === cat.slug
+                      ? "border-[var(--lms-primary)] bg-[var(--lms-primary)] text-[var(--lms-primary-fg)]"
+                      : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:border-[var(--lms-primary)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {filtered.length === 0 ? (
-            <GlassCard className="space-y-3 py-12 text-center">
+            <div className="lws-card space-y-3 py-12 text-center">
               <p className="text-sm font-semibold text-[var(--text-heading)]">No courses match your current search or filter.</p>
               <GlossyButton variant="secondary" onClick={resetFilters}>
                 Show All Open Courses
               </GlossyButton>
-            </GlassCard>
+            </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((course) => (
-                <GlassCard key={course.id} className="group flex flex-col justify-between overflow-hidden p-0">
+                <article key={course.id} className="lws-card group flex flex-col justify-between overflow-hidden">
                   <div>
                     {course.thumbnail ? (
                       <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-subtle)]">
@@ -480,114 +491,368 @@ export function LMSCatalogClient({
                           alt={course.title}
                           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
-                        <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 backdrop-blur">
-                          {course.short_nav_label}
+                        <span className="absolute right-3 top-3 border border-[var(--lms-primary)]/50 bg-[var(--surface-card)]/90 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--lms-primary)] backdrop-blur">
+                          {course.course_type === "free" ? "FREE TRACK" : "OPEN + PAID"}
                         </span>
                       </div>
                     ) : (
-                      <div className="flex h-36 items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-br from-emerald-500/15 via-[var(--surface-subtle)] to-indigo-500/10 p-5">
+                      <div className="relative flex h-40 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5">
                         <div>
-                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                          <span className="border border-[var(--lms-primary)]/40 bg-[var(--lms-primary)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--lms-primary)]">
                             {course.category?.name || course.short_nav_label}
                           </span>
-                          <p className="mt-2 font-mono text-lg font-extrabold text-[var(--text-heading)]">
+                          <p className="mt-2.5 font-mono text-xl font-extrabold text-[var(--text-heading)]">
                             {course.primary_language?.name || course.short_nav_label}
                           </p>
                         </div>
-                        <Code2 className="h-10 w-10 text-emerald-400/70" />
+                        <Code2 className="h-10 w-10 text-[var(--lms-primary)] opacity-75" />
                       </div>
                     )}
 
                     <div className="space-y-3 p-5">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--text-muted)]">
-                            {course.level}
-                          </span>
-                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
-                            {course.course_type === "free" ? "FREE" : "FREE TOPICS + PAID TIER"}
-                          </span>
-                        </div>
-
+                        <span className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                          {course.level}
+                        </span>
                         {wishlistEnabled && (
                           <button
                             type="button"
                             aria-label="Toggle Wishlist"
                             onClick={() => void handleToggleWishlist(course)}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] hover:border-pink-400"
+                            className="flex h-8 w-8 items-center justify-center border border-[var(--border-subtle)] bg-[var(--surface-subtle)] transition hover:border-[var(--lms-crimson)]"
                           >
                             <Heart
-                              className={`h-4 w-4 ${course.is_wishlisted ? "fill-pink-500 text-pink-500" : "text-[var(--text-muted)]"}`}
+                              className={`h-4 w-4 ${course.is_wishlisted ? "fill-[var(--lms-crimson)] text-[var(--lms-crimson)]" : "text-[var(--text-muted)]"}`}
                             />
                           </button>
                         )}
                       </div>
 
-                      <h3 className="text-lg font-bold text-[var(--text-heading)] transition group-hover:text-emerald-400">
+                      <h3 className="text-lg font-extrabold text-[var(--text-heading)] transition group-hover:text-[var(--lms-primary)]">
                         {course.title}
                       </h3>
                       <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
                         {course.short_description}
                       </p>
+
+                      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 font-mono text-xs">
+                        <span className="uppercase text-[var(--text-muted)]">Access Tier</span>
+                        <span className="font-bold text-[var(--lms-primary)]">
+                          {course.course_type === "free" ? "100% Free" : "Free Topics + Paid Exam"}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
-                    <Link href={`/lms/courses/${course.slug}`} className="flex-1">
-                      <GlossyButton variant="emerald" className="w-full">
-                        <span>Start Learning</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </GlossyButton>
+                  <div className="flex flex-wrap gap-2 px-5 pb-5">
+                    <Link
+                      href={`/lms/courses/${course.slug}`}
+                      className="lws-btn-chamfer inline-flex flex-1 items-center justify-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider"
+                    >
+                      <span>Start Learning</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                     {cartEnabled && course.course_type !== "free" && (
-                      <GlossyButton
-                        variant={course.is_in_cart ? "secondary" : "primary"}
+                      <button
+                        type="button"
                         onClick={() => void handleAddToCart(course)}
-                        className="px-3.5"
+                        className="inline-flex items-center gap-1.5 border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 font-mono text-xs font-semibold text-[var(--text-heading)] transition hover:border-[var(--lms-sky)] hover:text-[var(--lms-sky)]"
                       >
-                        <ShoppingBag className="h-4 w-4" />
+                        <ShoppingBag className="h-3.5 w-3.5" />
                         <span>{course.is_in_cart ? "In Cart" : "Upgrade"}</span>
-                      </GlossyButton>
+                      </button>
                     )}
                   </div>
-                </GlassCard>
+                </article>
               ))}
             </div>
           )}
         </section>
 
-        {/* Learners' Review Section */}
-        <section id="learners-review" className="space-y-6 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6">
-            <div>
-              <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
-                Learners&apos; Review
-              </h2>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
-                Feedback shared by learners studying Python, Data Science, and Physics on {academyTitle}.
-              </p>
+        {/* Section 3: Numbered Study Pathways Box (LWS-Style Asymmetric 2-Column Panel) */}
+        <section className="mx-auto w-full max-w-[1280px] px-4 pb-12 sm:px-6">
+          <div className="grid gap-8 border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 sm:p-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+              <div className="space-y-2">
+                <p className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
+                  <Sparkles className="h-3.5 w-3.5" /> STUDY_ARCHITECTURE_
+                </p>
+                <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
+                  Structured Learning Pathways
+                </h2>
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                  Every course combines readable tutorials, embedded Python sandboxes, and optional verified assessments in a single progressive workspace.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <Link
+                  href="/lms/playground"
+                  className="flex w-full items-center justify-between border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]"
+                >
+                  <span>Python Scientific Playground</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                {lmsUser ? (
+                  <Link
+                    href="/lms/my-progress"
+                    className="flex w-full items-center justify-between border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-sky)] hover:text-[var(--lms-sky)]"
+                  >
+                    <span>Learner Progress Dashboard</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => dispatch(setAuthModalOpen(true))}
+                    className="flex w-full items-center justify-between border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3 text-left font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] transition hover:border-[var(--lms-sky)] hover:text-[var(--lms-sky)]"
+                  >
+                    <span>Sign In for Progress Tracking</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
-            <GlossyButton variant="emerald" onClick={() => setReviewOpen(true)}>
-              <Star className="h-4 w-4 fill-current text-white" />
-              <span>Write a Review</span>
-            </GlossyButton>
+
+            <div className="divide-y divide-[var(--border-subtle)] lg:col-span-8">
+              {[
+                {
+                  num: "01",
+                  title: "Structured Sidebar Curriculum",
+                  desc: "Navigate chapters sequentially without account walls—complete with LaTeX formulas, annotated diagrams, and Next/Prev progression.",
+                  href: "#catalog",
+                },
+                {
+                  num: "02",
+                  title: "In-Lesson Interactive Code Playgrounds",
+                  desc: "Launch 'Try it Yourself' sandboxes directly inside lessons where code applies, testing scripts and plots step-by-step.",
+                  href: "/lms/playground",
+                },
+                {
+                  num: "03",
+                  title: "Single Syllabus Free-to-Paid Access",
+                  desc: "Practice concepts freely across open chapters and unlock gated modules, coding assessments, and mock exams when ready.",
+                  href: "#catalog",
+                },
+                {
+                  num: "04",
+                  title: "Percentage-Verified Digital Credentials",
+                  desc: "Complete required topics and instructor-reviewed final assessments to earn publicly verifiable certificates.",
+                  href: "/lms/my-progress",
+                },
+              ].map((step) => (
+                <a
+                  key={step.num}
+                  href={step.href}
+                  className="group flex flex-wrap items-center justify-between gap-4 py-5 transition hover:bg-[var(--surface-subtle)]/50 sm:flex-nowrap sm:px-3"
+                >
+                  <div className="flex items-center gap-4 sm:gap-6">
+                    <span className="lws-outline-num font-mono text-3xl font-black sm:text-4xl">
+                      {step.num}
+                    </span>
+                    <div className="space-y-1">
+                      <h3 className="text-base font-extrabold text-[var(--text-heading)] transition group-hover:text-[var(--lms-primary)] sm:text-lg">
+                        {step.title}
+                      </h3>
+                      <p className="font-mono text-xs leading-relaxed text-[var(--text-muted)]">
+                        {step.desc}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition group-hover:translate-x-1 group-hover:text-[var(--lms-primary)]" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: Asymmetric Platform Capabilities Grid (LWS-Style Bento Edge Cards) */}
+        <section className="mx-auto w-full max-w-[1280px] space-y-8 px-4 pb-14 sm:px-6">
+          <div className="space-y-2 text-center">
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
+              — LEARNING_INFRASTRUCTURE_
+            </p>
+            <h2 className="text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
+              Engineered for Practical Mastery
+            </h2>
           </div>
 
-          {reviews.length > 0 ? (
-            <LearnerReviewsGrid reviews={reviews} variant="lms" />
-          ) : (
-            <GlassCard className="py-8 text-center text-sm text-[var(--text-muted)]">
-              Be the first learner to share your feedback on {academyTitle}!
-            </GlassCard>
-          )}
+          <div className="grid gap-5 lg:grid-cols-12">
+            {/* Tall Left Featured Card */}
+            <div className="flex flex-col justify-between border border-[var(--border-subtle)] border-b-4 border-b-[var(--lms-crimson)] bg-[var(--surface-card)] p-6 sm:p-8 lg:col-span-6">
+              <div className="space-y-4">
+                <span className="inline-block border border-[var(--lms-crimson)]/40 bg-[var(--lms-crimson)]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--lms-crimson)]">
+                  Hybrid Execution Runtime
+                </span>
+                <h3 className="text-2xl font-extrabold text-[var(--text-heading)]">
+                  Scientific Python Stack &amp; Inline Visual Plots
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                  Run lightweight numerical scripts instantly in-browser while heavy statistical, linear-algebra, and physics simulations execute safely inside isolated server containers.
+                </p>
+              </div>
+
+              <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[var(--border-subtle)] pt-5 text-center font-mono">
+                <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+                  <p className="text-lg font-extrabold text-[var(--lms-crimson)]">Pyodide</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Fast Browser</p>
+                </div>
+                <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+                  <p className="text-lg font-extrabold text-[var(--lms-primary)]">Docker</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Isolated Lab</p>
+                </div>
+                <div className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+                  <p className="text-lg font-extrabold text-[var(--lms-sky)]">KaTeX</p>
+                  <p className="text-[10px] uppercase text-[var(--text-muted)]">Math Render</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Stack of 3 Edge-Accent Horizontal Cards */}
+            <div className="flex flex-col justify-between gap-4 lg:col-span-6">
+              {[
+                {
+                  badge: "PRACTICE QUIZZES",
+                  title: "Explained Topic Exercises",
+                  desc: "Immediate feedback on every option with concise explanations whenever an answer needs review.",
+                  borderAccent: "border-l-[var(--lms-primary)]",
+                  badgeColor: "text-[var(--lms-primary)]",
+                  icon: CheckCircle2,
+                },
+                {
+                  badge: "EVALUATIONS",
+                  title: "Instructor Paper & Code Review",
+                  desc: "Submit written analytical derivations and programming solutions reviewed cleanly via the central grading console.",
+                  borderAccent: "border-l-[var(--lms-sky)]",
+                  badgeColor: "text-[var(--lms-sky)]",
+                  icon: Cpu,
+                },
+                {
+                  badge: "CREDENTIALS",
+                  title: "Trackable Course Certificates",
+                  desc: "Monitor completion percentage, retake attempts, and share verified links via /lms/verify/[code].",
+                  borderAccent: "border-l-[var(--lms-indigo)]",
+                  badgeColor: "text-[var(--lms-indigo)]",
+                  icon: Award,
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className={`flex items-start justify-between gap-4 border border-[var(--border-subtle)] border-l-4 ${item.borderAccent} bg-[var(--surface-card)] p-5 transition hover:bg-[var(--surface-subtle)]`}
+                >
+                  <div className="space-y-1.5">
+                    <span className={`font-mono text-[10px] font-bold uppercase tracking-wider ${item.badgeColor}`}>
+                      {item.badge}
+                    </span>
+                    <h4 className="text-base font-extrabold text-[var(--text-heading)]">{item.title}</h4>
+                    <p className="text-xs leading-relaxed text-[var(--text-muted)]">{item.desc}</p>
+                  </div>
+                  <item.icon className={`h-6 w-6 shrink-0 ${item.badgeColor} opacity-80`} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Section 5: Learners' Review Band (LWS Community Voices Cadence) */}
+        <section id="learners-review" className="border-y border-[var(--border-subtle)] bg-[var(--surface-card)] py-12">
+          <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--lms-crimson)]">
+                  — COMMUNITY_VOICES_
+                </p>
+                <h2 className="mt-1 text-2xl font-extrabold text-[var(--text-heading)] sm:text-3xl">
+                  Learners&apos; Review
+                </h2>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  Verified reflections from students exploring Python, Data Science, and Physics on {academyTitle}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewOpen(true)}
+                className="lws-btn-chamfer inline-flex items-center gap-2 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider"
+              >
+                <Star className="h-3.5 w-3.5 fill-current" />
+                <span>Write a Review</span>
+              </button>
+            </div>
+
+            {reviews.length > 0 ? (
+              <LearnerReviewsGrid reviews={reviews} variant="lms" />
+            ) : (
+              <div className="lws-card py-8 text-center text-sm text-[var(--text-muted)]">
+                Be the first learner to share your feedback on {academyTitle}!
+              </div>
+            )}
+          </div>
         </section>
       </main>
 
-      {siteSettings?.footer_text && (
-        <footer className="border-t border-[var(--border-subtle)] py-5 text-center text-xs text-[var(--text-muted)]">
-          <div className="mx-auto w-full max-w-[1680px] px-[47px] sm:px-[63px] lg:px-[79px]">{siteSettings.footer_text}</div>
-        </footer>
-      )}
+      {/* Architectural 3-Column Footer (Zero Back-to-Portfolio Navigation) */}
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-0 py-10 text-xs text-[var(--text-muted)]">
+        <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 sm:px-6 md:grid-cols-3">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 font-bold text-[var(--text-heading)]">
+              <GraduationCap className="h-5 w-5 text-[var(--lms-primary)]" />
+              <span className="text-base">{academyTitle}</span>
+            </div>
+            <p className="max-w-xs leading-relaxed text-[var(--text-muted)]">
+              {siteSettings?.footer_text ||
+                "Structured Python programming, quantitative computing, and applied physics tutorials with interactive sandboxes and verified assessments."}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-heading)]">
+              QUICK_LINKS_
+            </p>
+            <ul className="space-y-1.5 font-mono text-xs">
+              <li>
+                <a href="#catalog" className="hover:text-[var(--lms-primary)]">
+                  Open Curriculum
+                </a>
+              </li>
+              <li>
+                <Link href="/lms/playground" className="hover:text-[var(--lms-primary)]">
+                  Python Playground
+                </Link>
+              </li>
+              <li>
+                <Link href="/lms/my-progress" className="hover:text-[var(--lms-primary)]">
+                  My Progress &amp; Certificates
+                </Link>
+              </li>
+              <li>
+                <a href="#learners-review" className="hover:text-[var(--lms-primary)]">
+                  Learners&apos; Review
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-heading)]">
+              LEARNING_SYSTEM_
+            </p>
+            <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+              <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-primary)]">
+                Python 3
+              </span>
+              <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-sky)]">
+                NumPy &amp; SciPy
+              </span>
+              <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--lms-indigo)]">
+                Verified Exams
+              </span>
+              <span className="border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[var(--text-heading)]">
+                Open Tutorials
+              </span>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       <BottomSheetModal open={reviewOpen} onClose={() => setReviewOpen(false)} title="Write a Learner Review">
         <form onSubmit={handleReviewSubmit} className="space-y-2.5">

@@ -197,9 +197,9 @@ export function LMSHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]">
         {navToast && (
-          <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-500/40 bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-emerald)] shadow-2xl">
+          <div className="fixed bottom-5 right-5 z-50 border border-[var(--lms-primary)] bg-[var(--surface-card)] px-4 py-2.5 text-xs font-semibold text-[var(--lms-primary)] shadow-2xl">
             {navToast}
           </div>
         )}
@@ -214,24 +214,24 @@ export function LMSHeader({
               }}
               className="mr-2 flex items-center gap-2 font-bold text-[var(--text-heading)]"
             >
-              <GraduationCap className="h-7 w-7 text-emerald-500" />
-              <span className="text-base sm:text-lg">{academyTitle}</span>
+              <GraduationCap className="h-7 w-7 text-[var(--lms-primary)]" />
+              <span className="text-base font-extrabold tracking-tight sm:text-lg">{academyTitle}</span>
             </Link>
 
-            <nav className="hidden items-center gap-1.5 lg:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {(resolvedSettings?.show_courses_dropdown ?? true) && (
                 <button
                   type="button"
                   aria-expanded={activeMenu === "courses"}
                   onClick={() => toggleMenu("courses")}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-sm px-3 font-mono text-xs font-semibold uppercase tracking-wider transition ${
                     activeMenu === "courses"
-                      ? "bg-[#04AA6D] text-white"
-                      : "text-[var(--text-heading)] hover:bg-[var(--surface-subtle)]"
+                      ? "bg-[var(--lms-primary)] text-[var(--lms-primary-fg)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
                   }`}
                 >
                   <span>Courses</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${activeMenu === "courses" ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${activeMenu === "courses" ? "rotate-180" : ""}`} />
                 </button>
               )}
 
@@ -239,36 +239,36 @@ export function LMSHeader({
                 type="button"
                 aria-expanded={activeMenu === "paid"}
                 onClick={() => toggleMenu("paid")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-sm px-3 font-mono text-xs font-semibold uppercase tracking-wider transition ${
                   activeMenu === "paid"
-                    ? "bg-orange-500 text-white"
-                    : "text-[var(--text-heading)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--lms-crimson)] text-white"
+                    : "text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
                 }`}
               >
                 <span>Paid Courses</span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${activeMenu === "paid" ? "rotate-180" : ""}`} />
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${activeMenu === "paid" ? "rotate-180" : ""}`} />
               </button>
 
               <button
                 type="button"
                 aria-expanded={activeMenu === "certificates"}
                 onClick={() => toggleMenu("certificates")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-sm px-3 font-mono text-xs font-semibold uppercase tracking-wider transition ${
                   activeMenu === "certificates"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-[var(--text-heading)] hover:bg-[var(--surface-subtle)]"
+                    ? "bg-[var(--lms-sky)] text-[var(--lms-primary-fg)]"
+                    : "text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
                 }`}
               >
                 <span>Certificates</span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${activeMenu === "certificates" ? "rotate-180" : ""}`} />
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${activeMenu === "certificates" ? "rotate-180" : ""}`} />
               </button>
             </nav>
 
             {/* Courses Card Dropdown */}
             {activeMenu === "courses" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
+              <div className="lws-card absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-emerald)]">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-primary)]">
                     Open Curriculum (Free Topics Available)
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">{resolvedCourses.length} courses</span>
@@ -281,10 +281,10 @@ export function LMSHeader({
                       key={c.id}
                       href={`/lms/courses/${c.slug}`}
                       onClick={() => setActiveMenu(null)}
-                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 transition hover:border-emerald-500"
+                      className="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 transition hover:border-[var(--lms-primary)]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase text-[var(--accent-emerald)]">{c.short_nav_label}</span>
+                        <span className="font-mono text-[10px] font-bold uppercase text-[var(--lms-primary)]">{c.short_nav_label}</span>
                         <span className="text-[10px] font-semibold text-[var(--text-muted)]">
                           {c.course_type === "free" ? "Free" : "Free Preview + Paid Tier"}
                         </span>
@@ -299,9 +299,9 @@ export function LMSHeader({
 
             {/* Paid Courses Card Dropdown */}
             {activeMenu === "paid" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[620px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
+              <div className="lws-card absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[620px] gap-2.5 overflow-y-auto p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-orange)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-crimson)]">
                     <Sparkles className="h-3.5 w-3.5" /> Paid Courses &amp; Full Assessments
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">Unlock full modules, exams &amp; certificates</span>
@@ -314,21 +314,21 @@ export function LMSHeader({
                   paidCoursesList.map((c) => (
                     <div
                       key={c.id}
-                      className="flex flex-col justify-between space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
+                      className="flex flex-col justify-between space-y-2.5 border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-orange)]">
+                          <span className="border border-[var(--lms-crimson)]/35 bg-[var(--lms-crimson)]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--lms-crimson)]">
                             {c.short_nav_label}
                           </span>
-                          <span className="text-xs font-extrabold text-[var(--accent-indigo)]">
+                          <span className="font-mono text-xs font-extrabold text-[var(--lms-primary)]">
                             {c.pricing.currency} {c.pricing.final_fee}
                           </span>
                         </div>
                         <Link
                           href={`/lms/courses/${c.slug}`}
                           onClick={() => setActiveMenu(null)}
-                          className="mt-1.5 block text-xs font-bold text-[var(--text-heading)] hover:text-orange-400"
+                          className="mt-1.5 block text-xs font-bold text-[var(--text-heading)] hover:text-[var(--lms-primary)]"
                         >
                           {c.title}
                         </Link>
@@ -336,14 +336,14 @@ export function LMSHeader({
                       </div>
                       <div className="flex items-center gap-2 pt-1">
                         <Link href={`/lms/courses/${c.slug}`} onClick={() => setActiveMenu(null)} className="flex-1">
-                          <span className="block rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-center text-[11px] font-semibold text-[var(--text-heading)] hover:border-emerald-400">
+                          <span className="block border border-[var(--border-subtle)] px-2.5 py-1.5 text-center font-mono text-[11px] font-semibold text-[var(--text-heading)] hover:border-[var(--lms-primary)] hover:text-[var(--lms-primary)]">
                             View Syllabus
                           </span>
                         </Link>
                         <button
                           type="button"
                           onClick={() => void handleQuickAddCart(c)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-1.5 text-[11px] font-bold text-white"
+                          className="lws-btn-chamfer inline-flex items-center gap-1 px-3 py-1.5 font-mono text-[11px] font-bold"
                         >
                           <ShoppingBag className="h-3 w-3" />
                           <span>{c.is_in_cart ? "In Cart" : "Add to Cart"}</span>
@@ -357,9 +357,9 @@ export function LMSHeader({
 
             {/* Certificates Card Dropdown */}
             {activeMenu === "certificates" && (
-              <div className="glass-surface absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto rounded-2xl p-4 shadow-2xl sm:grid-cols-2">
+              <div className="lws-card absolute left-0 top-full z-50 mt-2.5 grid max-h-[70vh] w-[calc(100vw-4rem)] max-w-[580px] gap-2.5 overflow-y-auto p-4 shadow-2xl sm:grid-cols-2">
                 <div className="col-span-full flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--lms-sky)]">
                     <Award className="h-3.5 w-3.5" /> Official Certification Programs
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">Included with Paid Enrollment</span>
@@ -374,16 +374,16 @@ export function LMSHeader({
                       key={c.id}
                       href={`/lms/courses/${c.slug}`}
                       onClick={() => setActiveMenu(null)}
-                      className="flex flex-col justify-between space-y-2 rounded-xl border border-indigo-500/25 bg-[var(--surface-subtle)] p-3 transition hover:border-indigo-400"
+                      className="flex flex-col justify-between space-y-2 border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 transition hover:border-[var(--lms-sky)]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-indigo-400">
+                          <p className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--lms-sky)]">
                             <Award className="h-3 w-3" /> Verified Certificate
                           </p>
                           <p className="mt-1 text-xs font-bold text-[var(--text-heading)]">{c.title}</p>
                         </div>
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-indigo-400/75" />
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--lms-sky)] opacity-80" />
                       </div>
                       <p className="text-[11px] text-[var(--text-muted)]">
                         Pass final assessment ({c.pricing.currency} {c.pricing.final_fee} paid enrollment) to earn your credential.
@@ -405,7 +405,7 @@ export function LMSHeader({
                   if (onSearchChange) onSearchChange(e.target.value);
                 }}
                 placeholder={resolvedSettings?.search_placeholder || "Search courses..."}
-                className="glossy-field h-9 w-44 rounded-lg pl-9 pr-3 text-sm lg:w-56"
+                className="glossy-field h-9 w-44 rounded-sm pl-9 pr-3 text-sm lg:w-56"
               />
             </form>
 
@@ -414,11 +414,11 @@ export function LMSHeader({
               <Link
                 href="/lms/wishlist"
                 aria-label="Wishlist"
-                className="relative hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-sm font-semibold hover:border-pink-400 sm:flex"
+                className="relative hidden h-9 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-sm font-semibold transition hover:border-[var(--lms-crimson)] sm:flex"
               >
-                <Heart className="h-4 w-4 text-pink-500" />
+                <Heart className="h-4 w-4 text-[var(--lms-crimson)]" />
                 {wishlistCount > 0 && (
-                  <span className="rounded-full bg-pink-600 px-1.5 text-[10px] font-bold text-white">
+                  <span className="rounded-sm bg-[var(--lms-crimson)] px-1.5 text-[10px] font-bold text-white">
                     {wishlistCount}
                   </span>
                 )}
@@ -429,11 +429,11 @@ export function LMSHeader({
               <Link
                 href="/lms/cart"
                 aria-label="Course Cart"
-                className="relative hidden h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-sm font-semibold hover:border-orange-400 sm:flex"
+                className="relative hidden h-9 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-sm font-semibold transition hover:border-[var(--lms-primary)] sm:flex"
               >
-                <ShoppingBag className="h-4 w-4 text-orange-400" />
+                <ShoppingBag className="h-4 w-4 text-[var(--lms-primary)]" />
                 {cartCount > 0 && (
-                  <span className="rounded-full bg-orange-600 px-1.5 text-[10px] font-bold text-white">
+                  <span className="rounded-sm bg-[var(--lms-primary)] px-1.5 text-[10px] font-bold text-[var(--lms-primary-fg)]">
                     {cartCount}
                   </span>
                 )}
@@ -444,25 +444,29 @@ export function LMSHeader({
 
             {/* Right-aligned Circular Avatar + Arrow button opening Profile Slider */}
             {!lmsUser ? (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[40px] px-4 py-1.5 text-sm">
+              <button
+                type="button"
+                onClick={() => dispatch(setAuthModalOpen(true))}
+                className="lws-btn-chamfer inline-flex min-h-[38px] items-center px-5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider"
+              >
                 Sign In
-              </GlossyButton>
+              </button>
             ) : (
               <button
                 type="button"
                 aria-label="Open learner profile drawer"
                 aria-expanded={profileDrawerOpen}
                 onClick={() => setProfileDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 pr-2.5 transition hover:border-emerald-400"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 pr-2.5 transition hover:border-[var(--lms-primary)]"
               >
                 {lmsUser.profile?.profile_picture ? (
                   <img
                     src={lmsUser.profile.profile_picture}
                     alt={displayName}
-                    className="h-8 w-8 rounded-full object-cover ring-2 ring-emerald-500/40"
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-[var(--lms-primary)]/40"
                   />
                 ) : (
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#04AA6D] to-teal-600 text-sm font-bold text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--lms-primary)] text-sm font-bold text-[var(--lms-primary-fg)]">
                     {displayName.slice(0, 1).toUpperCase()}
                   </span>
                 )}
@@ -474,7 +478,7 @@ export function LMSHeader({
               type="button"
               aria-label="Toggle LMS menu"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--border-subtle)] bg-[var(--surface-subtle)] lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -558,8 +562,8 @@ export function LMSHeader({
         )}
 
         {(resolvedSettings?.show_tech_topbar ?? true) && subjectTabs.length > 0 && (
-          <div className="border-t border-white/10 bg-[#282A35] px-0">
-            <div className="flex w-full items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide">
+          <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-0">
+            <div className="flex w-full items-stretch gap-0 overflow-x-auto font-mono text-xs font-semibold uppercase tracking-wider">
               {subjectTabs.map((c) => {
                 const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
                 return (
@@ -568,8 +572,8 @@ export function LMSHeader({
                     href={`/lms/courses/${c.slug}`}
                     className={`shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
                       isActive
-                        ? "bg-[#04AA6D] text-white"
-                        : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
+                        ? "bg-[var(--lms-primary)] text-[var(--lms-primary-fg)]"
+                        : "text-[var(--text-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--text-heading)]"
                     }`}
                   >
                     {c.short_nav_label}
@@ -758,7 +762,7 @@ export function LMSHeader({
                     <span>Billing &amp; Cart</span>
                   </span>
                   {cartCount > 0 && (
-                    <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-sm bg-[var(--lms-primary)] px-2 py-0.5 text-[11px] font-bold text-[var(--lms-primary-fg)]">
                       {cartCount}
                     </span>
                   )}

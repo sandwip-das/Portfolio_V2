@@ -41,7 +41,7 @@ export function LearnerReviewsGrid({
                 isPortfolio ? "border-white/15" : "border-[var(--border-subtle)]"
               }`}
             >
-              <div className="flex items-center gap-1 text-orange-500">
+              <div className={`flex items-center gap-1 ${isPortfolio ? "text-orange-500" : "text-[var(--lms-primary,#059669)]"}`}>
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
                     key={i}
@@ -100,9 +100,12 @@ export function LearnerReviewsGrid({
         }
 
         return (
-          <GlassCard key={rev.id} className="group flex w-full flex-col p-5">
+          <div
+            key={rev.id}
+            className="lws-card group flex w-full flex-col rounded-sm p-5"
+          >
             {cardBody}
-          </GlassCard>
+          </div>
         );
       })}
     </div>

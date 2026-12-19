@@ -124,11 +124,12 @@ The LMS header avoids unnecessary clutter—omitting References, Spaces, and App
 
 ### 5.2 Course Catalog, Wishlist, Cart, Promo Codes, and Access-Code Checkout Modal
 
-The LMS home page adopts a zero-outer-padding full-width layout (`px-0`) across header, body, and footer, keeping subtle 8px border-radius on top-level section cards and tiny 10px gaps between section blocks—except between the Left Tutorials and Tracks sidebar and the Right Curriculum panel, which sit directly side-by-side with zero horizontal gap:
+The LMS home page adopts a zero-outer-padding full-width layout (`px-0`) across header, body bands, and footer, implemented inside `.lms-shell` with a clean tactical neutral luminance ladder (`#05080a` -> `#0a1014` -> `#111a21` Dark Mode; `#f4f7f9` -> `#ffffff` -> `#edf2f6` Light Mode), hairline `1px` architectural borders, `8x8px` corner brackets (`.lws-card`), Mint-Emerald chamfered CTAs (`.lws-btn-chamfer`), and zero yellow:
 
-1. Edge-to-Edge Container and Soft Card Hierarchy: The two-column Hero and Python Example band, the 4-column Engineering Pillars strip, Open Curriculum cards, and Learners' Review cards feature clean 8px rounded corners and compact 10px spacing without multi-level nested div wrappers, while Paid-only courses remain strictly inside the header Paid Courses dropdown and Wishlist/Cart appear only after LMS sign-in.
-2. LMS Wishlist Drawer and Page: Accessible from the LMS header and user menu, the Wishlist lists every saved course with fee indicators, active discount tags, one-click Move to Cart, and Remove buttons.
-3. Glossy Add-to-Cart, Promo Code Breakdown, and Access-Code Checkout: Clicking Add to Cart or unlocking a locked Paid Course opens the Cart and Checkout flow with real-time Promo Code discount breakdown and instant Access Code redemption.
+1. Centered Architectural Hero, Framed Python Preview Showcase, and 4-Column Stats Bar: Features a centered monospace eyebrow and display headline above `.lws-hero-grid`, chamfered `Explore Courses` and `Open Python Sandbox` triggers, a live DB-driven course preview paired with an inline scientific Python snippet frame, and an anchored 4-column Open Tracks / Certifications / Hybrid Sandbox / Guest Access bar.
+2. Open Curriculum Grid, Numbered Study Pathways Box, Platform Capabilities Bento, Learners' Review, and 3-Column Footer: Paid-only courses stay strictly inside the header Paid Courses dropdown and Wishlist/Cart appear only after LMS sign-in; below the `.lws-card` open course grid sit an asymmetric 2-column numbered (`01`–`04`) Study Pathways box, a Hybrid Scientific Computing and Assessment Bento band, the `Learners' Review` 3-column masonry section, and a 3-column architectural LMS footer (without any Back-to-Portfolio links).
+3. LMS Wishlist Drawer and Page: Accessible from the LMS header and user menu, the Wishlist lists every saved course with fee indicators, active discount tags, one-click Move to Cart, and Remove buttons.
+4. Glossy Add-to-Cart, Promo Code Breakdown, and Access-Code Checkout: Clicking Add to Cart or unlocking a locked Paid Course opens the Cart and Checkout flow with real-time Promo Code discount breakdown and instant Access Code redemption.
 
 ### 5.3 Course Navigation Pane and Main Content Workspace
 
