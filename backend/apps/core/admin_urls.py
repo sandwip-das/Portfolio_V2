@@ -10,6 +10,7 @@ from apps.lms.views import (
 )
 
 from .admin_api import (
+    AdminActivityHistoryView,
     AdminBookingActionView,
     AdminBulkActionView,
     AdminBulkQuickEditView,
@@ -30,6 +31,7 @@ urlpatterns = [
     path('auth/logout/', SuperuserAdminLogoutView.as_view(), name='custom-admin-logout'),
     path('auth/verify/', SuperuserSessionVerifyView.as_view(), name='custom-admin-verify'),
     path('schema/', AdminSchemaIndexView.as_view(), name='custom-admin-schema'),
+    path('activity-history/', AdminActivityHistoryView.as_view(), name='custom-admin-activity-history'),
     path('notifications/', AdminNotificationBellView.as_view(), name='custom-admin-notifications'),
     path('skills/batch-add/', AdminSkillBatchAddView.as_view(), name='custom-admin-skill-batch-add'),
     path('bookings/<int:booking_id>/<str:action_name>/', AdminBookingActionView.as_view(), name='custom-admin-booking-action'),

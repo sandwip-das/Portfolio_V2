@@ -9,17 +9,20 @@ import {
   Briefcase,
   Camera,
   ChevronDown,
+  ChevronRight,
   Eye,
   Heart,
   Lock,
+  LogOut,
   MapPin,
   MessageSquare,
   Save,
   Trash2,
   User,
+  X,
 } from "lucide-react";
 import { GlossyButton, GlossyInput, GlossyTextarea } from "@/components/ui/GlassPrimitives";
-import { BottomSheetModal } from "@/components/ui/NavigationHelpers";
+import { resolvePortalLandingPath } from "@/lib/branding";
 import { apiRequest } from "@/lib/clientApi";
 import type { BlogPostSummary, UserProfileDTO } from "@/lib/types";
 import { setUser, useAppDispatch, useAppSelector } from "@/store/store";
@@ -57,7 +60,7 @@ export function BlogReaderProfileButton({
     <button
       type="button"
       onClick={onClick}
-      title="Open Reader Profile & Bookmarks"
+      title="Open Reader Profile"
       className="blog-hover inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 pr-2.5 text-xs font-semibold text-[var(--text-heading)] transition"
     >
       {avatarUrl ? (
@@ -67,11 +70,11 @@ export function BlogReaderProfileButton({
           className="h-8 w-9 rounded-full object-cover ring-2 ring-[var(--blog-soft-border)]"
         />
       ) : (
-        <span className="blog-active flex h-8 w-9 items-center justify-center rounded-full text-[11px] font-bold text-white">
+        <span className="blog-active flex h-8 w-9 items-center justify-center rounded-full text-[11px] font-bold">
           {initials}
         </span>
       )}
-      <span className="max-w-[110px] truncate">{name}</span>
+      <span className="hidden max-w-[110px] truncate sm:inline">{name}</span>
       <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-heading)]" />
     </button>
   );
@@ -81,15 +84,17 @@ export function BlogProfileModal({
   open,
   onClose,
   onBookmarkChanged,
+  onSignOut,
 }: {
   open: boolean;
   onClose: () => void;
   onBookmarkChanged?: (slug: string, isBookmarked: boolean) => void;
+  onSignOut?: () => void | Promise<void>;
 }) {
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((s) => s.auth.user);
 
-  const [tab, setTab] = useState<"profile" | "bookmarks" | "activity">("profile");
+  const [section, setSection] = useState<"menu" | "bookmarks" | "activity" | "edit">("menu");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [data, setData] = useState<BlogProfilePayload | null>(null);
@@ -134,10 +139,20 @@ export function BlogProfileModal({
 
   useEffect(() => {
     if (open) {
+      setSection("menu");
       setPhotoFile(null);
       void loadProfile();
     }
   }, [open, loadProfile]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onEsc);
+    return () => document.removeEventListener("keydown", onEsc);
+  }, [open, onClose]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,37 +215,318 @@ export function BlogProfileModal({
     }
   };
 
+  const handleSignOutClick = async () => {
+    if (onSignOut) {
+      onClose();
+      await onSignOut();
+      return;
+    }
+    await apiRequest("/api/v1/auth/logout/", { method: "POST" });
+    onClose();
+    dispatch(setUser(null));
+    window.location.assign(resolvePortalLandingPath("blog"));
+  };
+
+  if (!open) return null;
+
   const avatarSrc = photoPreviewUrl || data?.profile?.profile_picture || authUser?.profile?.profile_picture || null;
-  const initials = (data?.display_name || authUser?.first_name || authUser?.username || "R")
-    .slice(0, 2)
-    .toUpperCase();
+  const displayName = data?.display_name || authUser?.first_name || authUser?.username || "Reader";
+  const initials = displayName.slice(0, 2).toUpperCase();
 
   return (
-    <BottomSheetModal open={open} onClose={onClose} title="Reader Profile & Activity" maxWidth="max-w-2xl">
-      {loading && !data ? (
-        <div className="space-y-3 py-6 text-center text-xs text-[var(--text-muted)]">Loading profile...</div>
-      ) : (
-        <div className="space-y-4">
-          {/* Identity Banner (Username + Email locked) */}
-          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
-            <div className="relative h-16 w-16 shrink-0">
-              {avatarSrc ? (
-                <img
-                  src={avatarSrc}
-                  alt={data?.display_name || "Reader"}
-                  className="h-16 w-16 rounded-full border-2 border-[var(--blog-soft-border)] object-cover"
-                />
-              ) : (
-                <div className="blog-soft flex h-16 w-16 items-center justify-center rounded-full border-2 text-lg font-extrabold text-[var(--text-heading)]">
-                  {initials}
-                </div>
-              )}
-              {data?.can_edit_profile && (
-                <label
-                  title="Upload profile photo"
-                  className="blog-active absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] text-white shadow transition hover:brightness-110"
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside
+        role="dialog"
+        aria-label="Reader profile menu"
+        className="relative z-10 flex h-full w-full max-w-[350px] flex-col overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-heading)] shadow-2xl"
+      >
+        {/* Top Profile Header (Matched concisely to LMS Slide-Over Drawer) */}
+        <div className="space-y-3 p-5 pb-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="relative shrink-0">
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={displayName}
+                    className="h-11 w-12 rounded-full object-cover ring-2 ring-[var(--blog-soft-border)]"
+                  />
+                ) : (
+                  <span className="blog-active flex h-11 w-12 items-center justify-center rounded-full text-sm font-extrabold">
+                    {initials}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-lg font-extrabold leading-tight text-[var(--text-heading)]">
+                  {displayName}
+                </p>
+                <p className="truncate text-[11px] text-[var(--text-muted)]">
+                  {data?.email || authUser?.email}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSection(section === "edit" ? "menu" : "edit")}
+                  className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-medium text-[var(--blog-accent)] hover:underline"
                 >
-                  <Camera className="h-3.5 w-3.5" />
+                  <span>{section === "edit" ? "Back to menu" : "Edit profile"}</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-label="Close reader menu"
+              onClick={onClose}
+              className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-heading)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Concise Reader Activity Summary Card */}
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+            {loading && !data ? (
+              <p className="py-2 text-center text-xs text-[var(--text-muted)]">Loading reader summary...</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-4 gap-1.5 text-center">
+                  <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-2">
+                    <Eye className="mx-auto h-3.5 w-3.5 text-[var(--blog-accent)]" />
+                    <p className="mt-0.5 text-sm font-extrabold text-[var(--text-heading)]">
+                      {data?.stats.articles_read_count ?? 0}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-muted)]">Read</p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-2">
+                    <Bookmark className="mx-auto h-3.5 w-3.5 text-[var(--blog-accent)]" />
+                    <p className="mt-0.5 text-sm font-extrabold text-[var(--text-heading)]">
+                      {data?.stats.bookmarks_count ?? 0}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-muted)]">Saved</p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-2">
+                    <Heart className="mx-auto h-3.5 w-3.5 text-[var(--blog-accent-alt)]" />
+                    <p className="mt-0.5 text-sm font-extrabold text-[var(--text-heading)]">
+                      {data?.stats.liked_count ?? 0}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-muted)]">Liked</p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-2">
+                    <MessageSquare className="mx-auto h-3.5 w-3.5 text-[var(--text-muted)]" />
+                    <p className="mt-0.5 text-sm font-extrabold text-[var(--text-heading)]">
+                      {data?.stats.comments_count ?? 0}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-muted)]">Notes</p>
+                  </div>
+                </div>
+                {(profession || location) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-muted)]">
+                    {profession && (
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <Briefcase className="h-3 w-3 shrink-0 text-[var(--blog-accent)]" /> {profession}
+                      </span>
+                    )}
+                    {location && (
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <MapPin className="h-3 w-3 shrink-0 text-[var(--blog-accent-alt)]" /> {location}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {notice && (
+          <p
+            className={`mx-5 mb-2 rounded-xl border px-3 py-2 text-xs ${
+              notice.err
+                ? "border-rose-500/30 bg-rose-500/10 text-[var(--accent-rose)]"
+                : "border-emerald-500/30 bg-emerald-500/10 text-[var(--blog-accent)]"
+            }`}
+          >
+            {notice.msg}
+          </p>
+        )}
+
+        {/* Drawer Menu / Precise Blog Panels */}
+        <div className="flex-1">
+          {section === "menu" && (
+            <nav className="divide-y divide-[var(--border-subtle)]/50 text-sm font-medium">
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={() => setSection("bookmarks")}
+                  className="flex w-full items-center justify-between px-5 py-3 text-left text-[var(--text-heading)] transition hover:bg-[var(--surface-subtle)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <Bookmark className="h-4 w-4 text-[var(--text-muted)]" />
+                    <span>Saved Bookmarks</span>
+                  </span>
+                  <span className="blog-soft rounded-full border px-2 py-0.5 text-[11px] font-bold">
+                    {data?.stats.bookmarks_count ?? 0}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSection("activity")}
+                  className="flex w-full items-center justify-between px-5 py-3 text-left text-[var(--text-heading)] transition hover:bg-[var(--surface-subtle)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <Activity className="h-4 w-4 text-[var(--text-muted)]" />
+                    <span>Reading History &amp; Likes</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSection("edit")}
+                  className="flex w-full items-center justify-between px-5 py-3 text-left text-[var(--text-heading)] transition hover:bg-[var(--surface-subtle)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <User className="h-4 w-4 text-[var(--text-muted)]" />
+                    <span>Reader Profile Info</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
+                </button>
+              </div>
+            </nav>
+          )}
+
+          {section === "bookmarks" && (
+            <div className="space-y-2.5 px-5 pb-5">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--blog-accent)]">
+                  Saved Bookmarks ({data?.bookmarked_posts.length ?? 0})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSection("menu")}
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                >
+                  ← Menu
+                </button>
+              </div>
+              {(data?.bookmarked_posts || []).length === 0 ? (
+                <p className="py-4 text-center text-xs text-[var(--text-muted)]">
+                  No bookmarked articles yet.
+                </p>
+              ) : (
+                data!.bookmarked_posts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs"
+                  >
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      onClick={onClose}
+                      className="min-w-0 flex-1 space-y-0.5 hover:text-[var(--blog-accent)]"
+                    >
+                      <span className="text-[10px] font-semibold uppercase text-[var(--blog-accent)]">
+                        {post.category?.name || "Article"}
+                      </span>
+                      <p className="truncate font-bold text-[var(--text-heading)]">{post.title}</p>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveBookmark(post.slug)}
+                      title="Remove bookmark"
+                      className="rounded-lg p-1.5 text-[var(--accent-rose)] hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {section === "activity" && (
+            <div className="space-y-4 px-5 pb-5">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--blog-accent)]">
+                  Reading Activity
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSection("menu")}
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                >
+                  ← Menu
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[var(--blog-accent-alt)]">
+                  <Heart className="h-3 w-3" /> Liked ({data?.liked_posts.length ?? 0})
+                </h4>
+                {(data?.liked_posts || []).length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">No liked articles yet.</p>
+                ) : (
+                  data!.liked_posts.map((post) => (
+                    <Link
+                      key={`like_${post.id}`}
+                      href={`/blog/${post.slug}`}
+                      onClick={onClose}
+                      className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
+                    >
+                      <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
+                    </Link>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[var(--blog-accent)]">
+                  <BookOpen className="h-3 w-3" /> Recently Read ({data?.read_history.length ?? 0})
+                </h4>
+                {(data?.read_history || []).length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">No reading history recorded yet.</p>
+                ) : (
+                  data!.read_history.map((post) => (
+                    <Link
+                      key={`read_${post.id}`}
+                      href={`/blog/${post.slug}`}
+                      onClick={onClose}
+                      className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
+                    >
+                      <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
+                      <span className="shrink-0 text-[10px] text-[var(--text-muted)]">{post.reading_time_minutes}m</span>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === "edit" && (
+            <form onSubmit={handleSaveProfile} className="space-y-2.5 px-5 pb-5">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--blog-accent)]">
+                  Edit Profile
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSection("menu")}
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                >
+                  ← Menu
+                </button>
+              </div>
+
+              {data?.can_edit_profile && (
+                <label className="blog-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-heading)]">
+                  <Camera className="h-3.5 w-3.5 text-[var(--blog-accent)]" />
+                  <span>{photoFile ? photoFile.name : "Upload Profile Photo"}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -242,272 +538,64 @@ export function BlogProfileModal({
                   />
                 </label>
               )}
-            </div>
 
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="truncate text-base font-bold text-[var(--text-heading)]">
-                  {data?.display_name || authUser?.first_name || authUser?.username}
-                </h3>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
-                  <Lock className="h-2.5 w-2.5" /> Read-only ID
-                </span>
-              </div>
-              <p className="truncate text-xs text-[var(--text-muted)]">{data?.email || authUser?.email}</p>
-              {(location || profession) && (
-                <div className="flex flex-wrap gap-3 pt-0.5 text-[11px] text-[var(--text-prose)]">
-                  {profession && (
-                    <span className="inline-flex items-center gap-1">
-                      <Briefcase className="h-3 w-3 text-[var(--blog-accent)]" /> {profession}
-                    </span>
-                  )}
-                  {location && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-[var(--blog-accent-alt)]" /> {location}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Reader Activity Stats */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
-              <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Eye className="h-3 w-3 text-[var(--blog-accent)]" /> Read
-              </p>
-              <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
-                {data?.stats.articles_read_count ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
-              <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Bookmark className="h-3 w-3 text-[var(--accent-emerald)]" /> Bookmarks
-              </p>
-              <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
-                {data?.stats.bookmarks_count ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
-              <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Heart className="h-3 w-3 text-[var(--blog-accent-alt)]" /> Liked
-              </p>
-              <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
-                {data?.stats.liked_count ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
-              <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <MessageSquare className="h-3 w-3 text-sky-400" /> Comments
-              </p>
-              <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
-                {data?.stats.comments_count ?? 0}
-              </p>
-            </div>
-          </div>
-
-          {/* Section Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-2 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setTab("profile")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                tab === "profile" ? "blog-active" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              }`}
-            >
-              <User className="h-3.5 w-3.5" /> Basic Info
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("bookmarks")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                tab === "bookmarks" ? "bg-emerald-600 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" /> Bookmarked ({data?.bookmarked_posts.length ?? 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("activity")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                tab === "activity" ? "blog-active" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-              }`}
-            >
-              <Activity className="h-3.5 w-3.5" /> Reading Activity
-            </button>
-          </div>
-
-          {notice && (
-            <p
-              className={`rounded-xl border px-3 py-2 text-xs ${
-                notice.err
-                  ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-              }`}
-            >
-              {notice.msg}
-            </p>
-          )}
-
-          {tab === "profile" && (
-            <form onSubmit={handleSaveProfile} className="space-y-3">
-              {!data?.can_edit_profile && data?.profile_edit_notice && (
-                <p className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-400">
-                  {data.profile_edit_notice}
-                </p>
-              )}
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <GlossyInput
-                  label="Name / Username (Locked)"
-                  value={data?.display_name || data?.username || ""}
-                  disabled
-                  className="opacity-70"
-                />
-                <GlossyInput
-                  label="Email Address (Locked)"
-                  value={data?.email || ""}
-                  disabled
-                  className="opacity-70"
-                />
-              </div>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <GlossyInput
-                  label="Profession"
-                  placeholder="e.g. Physics Researcher, Python Developer"
-                  value={profession}
-                  disabled={!data?.can_edit_profile}
-                  onChange={(e) => setProfession(e.target.value)}
-                />
-                <GlossyInput
-                  label="Location (Where you live)"
-                  placeholder="e.g. Dhaka, Bangladesh"
-                  value={location}
-                  disabled={!data?.can_edit_profile}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
+              <div className="flex items-center gap-1.5 rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-muted)]">
+                <Lock className="h-3 w-3 shrink-0" />
+                <span className="truncate">{data?.username} • {data?.email} (Read-only)</span>
               </div>
 
               <GlossyInput
+                label="Profession"
+                placeholder="e.g. Researcher, Developer"
+                value={profession}
+                disabled={!data?.can_edit_profile}
+                onChange={(e) => setProfession(e.target.value)}
+              />
+              <GlossyInput
+                label="Location"
+                placeholder="e.g. Dhaka, Bangladesh"
+                value={location}
+                disabled={!data?.can_edit_profile}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+              <GlossyInput
                 label="Interested Topics"
-                placeholder="e.g. Quantum Mechanics, SciPy, Machine Learning"
+                placeholder="e.g. AI, Computational Physics"
                 value={interestField}
                 disabled={!data?.can_edit_profile}
                 onChange={(e) => setInterestField(e.target.value)}
               />
-
               <GlossyTextarea
                 label="Short Bio"
                 rows={2}
-                placeholder="Tell a little about yourself..."
+                placeholder="Brief introduction..."
                 value={bio}
                 disabled={!data?.can_edit_profile}
                 onChange={(e) => setBio(e.target.value)}
               />
 
               {data?.can_edit_profile && (
-                <div className="flex justify-end">
-                  <GlossyButton type="submit" disabled={saving} className="min-h-[36px] px-4 py-1.5 text-xs">
-                    <Save className="h-3.5 w-3.5" />
-                    <span>{saving ? "Saving..." : "Save Profile"}</span>
-                  </GlossyButton>
-                </div>
+                <GlossyButton type="submit" disabled={saving} className="blog-active w-full min-h-[36px] border-0 text-xs">
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{saving ? "Saving..." : "Save Profile"}</span>
+                </GlossyButton>
               )}
             </form>
           )}
-
-          {tab === "bookmarks" && (
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {(data?.bookmarked_posts || []).length === 0 ? (
-                <p className="py-6 text-center text-xs text-[var(--text-muted)]">
-                  You have not bookmarked any blog posts yet.
-                </p>
-              ) : (
-                data!.bookmarked_posts.map((post) => (
-                  <div
-                    key={post.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs"
-                  >
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      onClick={onClose}
-                      className="min-w-0 flex-1 space-y-0.5 hover:text-[var(--blog-accent)]"
-                    >
-                      <span className="text-[10px] font-semibold uppercase text-[var(--blog-accent)]">
-                        {post.category?.name || "Article"}
-                      </span>
-                      <p className="truncate font-bold text-[var(--text-heading)]">{post.title}</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">{post.reading_time_minutes} min read</p>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveBookmark(post.slug)}
-                      title="Remove bookmark"
-                      className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-500/10"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {tab === "activity" && (
-            <div className="max-h-72 space-y-4 overflow-y-auto pr-1">
-              <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--blog-accent-alt)]">
-                  <Heart className="h-3.5 w-3.5" /> Interested / Liked Articles ({data?.liked_posts.length ?? 0})
-                </h4>
-                {(data?.liked_posts || []).length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">No liked articles yet.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {data!.liked_posts.map((post) => (
-                      <Link
-                        key={`like_${post.id}`}
-                        href={`/blog/${post.slug}`}
-                        onClick={onClose}
-                        className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
-                      >
-                        <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
-                        <span className="shrink-0 text-[10px] text-[var(--blog-accent)]">{post.category?.name}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--blog-accent)]">
-                  <BookOpen className="h-3.5 w-3.5" /> Recently Read Articles ({data?.read_history.length ?? 0})
-                </h4>
-                {(data?.read_history || []).length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">No reading history recorded yet.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {data!.read_history.map((post) => (
-                      <Link
-                        key={`read_${post.id}`}
-                        href={`/blog/${post.slug}`}
-                        onClick={onClose}
-                        className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
-                      >
-                        <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
-                        <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
-                          {post.reading_time_minutes} min
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
-      )}
-    </BottomSheetModal>
+
+        {/* Bottom Log Out Button (Inside Profile Drawer) */}
+        <div className="border-t border-[var(--border-subtle)] p-2">
+          <button
+            type="button"
+            onClick={() => void handleSignOutClick()}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold text-rose-500 transition hover:bg-rose-500/10"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 }

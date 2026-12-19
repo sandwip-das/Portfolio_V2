@@ -77,13 +77,15 @@ export default async function ObscuredAdminPortalPage({
   const paramModel = pick("model");
 
   let initialApp: CrmAppKey | null = validApp;
-  let initialView: "dashboard" | "model" | "grading" = "dashboard";
+  let initialView: "dashboard" | "model" | "grading" | "history" = "dashboard";
   let initialModel = null;
 
   if (initialAuthenticated && initialSchema) {
     if (paramView === "grading") {
       initialApp = validApp || "lms";
       initialView = "grading";
+    } else if (paramView === "history") {
+      initialView = "history";
     } else if (paramModel.includes("/")) {
       const [mApp, mName] = paramModel.split("/", 2);
       const found = initialSchema.apps[mApp]?.find((m) => m.model_name === mName) || null;

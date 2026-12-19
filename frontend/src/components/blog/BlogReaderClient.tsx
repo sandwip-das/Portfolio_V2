@@ -10,7 +10,6 @@ import {
   Eye,
   List,
   Lock,
-  LogOut,
   MessageSquare,
   Printer,
   SendHorizontal,
@@ -510,21 +509,11 @@ export function BlogReaderClient({
           <div className="flex items-center gap-2">
             {(siteSettings?.allow_theme_toggle ?? true) && <ThemeToggle scope="blog" />}
             {blogUser ? (
-              <div className="flex items-center gap-1.5">
-                <BlogReaderProfileButton
-                  name={blogUser.first_name || blogUser.username}
-                  avatarUrl={blogUser.profile?.profile_picture}
-                  onClick={() => setProfileOpen(true)}
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  title="Sign Out"
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-xs text-[var(--accent-rose)] hover:border-rose-400"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              <BlogReaderProfileButton
+                name={blogUser.first_name || blogUser.username}
+                avatarUrl={blogUser.profile?.profile_picture}
+                onClick={() => setProfileOpen(true)}
+              />
             ) : (
               <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="blog-active min-h-[38px] border-0 px-4 py-1.5 text-sm">
                 Sign In
@@ -843,6 +832,7 @@ export function BlogReaderClient({
       <BlogProfileModal
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
+        onSignOut={handleSignOut}
         onBookmarkChanged={(slug, isBm) => {
           if (article.slug === slug) {
             setArticle({ ...article, is_bookmarked: isBm });

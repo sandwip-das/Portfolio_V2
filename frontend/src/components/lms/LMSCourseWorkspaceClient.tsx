@@ -522,7 +522,7 @@ export function LMSCourseWorkspaceClient({
   );
 
   return (
-    <div className="min-h-screen pb-16 lg:pb-0">
+    <div className="lms-shell min-h-screen pb-16 lg:pb-0">
       <LMSHeader siteSettings={siteSettings} courses={courses} />
 
       {workspaceNotice && (

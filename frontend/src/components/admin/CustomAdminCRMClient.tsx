@@ -153,7 +153,7 @@ export function CustomAdminCRMClient({
   initialSchema?: AdminSchemaResponse | null;
   initialNotifications?: AdminNotificationsPayload | null;
   initialApp?: CrmAppKey | null;
-  initialView?: "dashboard" | "model" | "grading";
+  initialView?: "dashboard" | "model" | "grading" | "history";
   initialModel?: ModelSchemaMeta | null;
   initialQ?: string;
   initialOrdering?: string;
@@ -171,7 +171,30 @@ export function CustomAdminCRMClient({
   const [notifications, setNotifications] = useState<AdminNotificationsPayload | null>(initialNotifications);
   const [selectedApp, setSelectedApp] = useState<CrmAppKey | null>(initialApp);
   const [selectedModel, setSelectedModel] = useState<ModelSchemaMeta | null>(initialModel);
-  const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading">(initialView);
+  const [activeView, setActiveView] = useState<"dashboard" | "model" | "grading" | "history">(initialView);
+
+  const [historyDateFrom, setHistoryDateFrom] = useState("");
+  const [historyDateTo, setHistoryDateTo] = useState("");
+  const [historyTopic, setHistoryTopic] = useState("all");
+  const [historyAction, setHistoryAction] = useState("all");
+  const [historyQ, setHistoryQ] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyResults, setHistoryResults] = useState<
+    Array<{
+      id: number;
+      action_time: string;
+      user: string;
+      action_flag: number;
+      action_label: string;
+      model: string;
+      object_id: string;
+      object_repr: string;
+      change_message: string;
+    }>
+  >([]);
+  const [historyCount, setHistoryCount] = useState(0);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historySearched, setHistorySearched] = useState(false);
 
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -248,7 +271,7 @@ export function CustomAdminCRMClient({
 
   const syncCrmUrl = (opts: {
     app?: CrmAppKey | null;
-    view?: "dashboard" | "model" | "grading";
+    view?: "dashboard" | "model" | "grading" | "history";
     model?: ModelSchemaMeta | null;
     q?: string;
     page?: number;
@@ -259,6 +282,8 @@ export function CustomAdminCRMClient({
     if (opts.app) sp.set("app", opts.app);
     if (opts.view === "grading") {
       sp.set("view", "grading");
+    } else if (opts.view === "history") {
+      sp.set("view", "history");
     } else if (opts.view === "model" && opts.model) {
       sp.set("view", "model");
       sp.set("model", `${opts.model.app_label}/${opts.model.model_name}`);
@@ -305,6 +330,14 @@ export function CustomAdminCRMClient({
       setSelectedApp(validApp || "lms");
       setSelectedModel(null);
       setActiveView("grading");
+      return;
+    }
+
+    if (paramView === "history") {
+      setSelectedApp(validApp);
+      setSelectedModel(null);
+      setHistoryTopic(validApp || "all");
+      setActiveView("history");
       return;
     }
 
@@ -395,6 +428,42 @@ export function CustomAdminCRMClient({
     setSelectedModel(null);
     setActiveView("grading");
     syncCrmUrl({ app: "lms", view: "grading" });
+  };
+
+  const openActivityHistory = () => {
+    setSelectedModel(null);
+    setHistoryTopic(selectedApp || "all");
+    setActiveView("history");
+    syncCrmUrl({ ...(selectedApp ? { app: selectedApp } : {}), view: "history" });
+  };
+
+  const loadActivityHistory = async (targetPage = 1) => {
+    setHistoryBusy(true);
+    const params = new URLSearchParams();
+    if (historyDateFrom) params.set("date_from", historyDateFrom);
+    if (historyDateTo) params.set("date_to", historyDateTo);
+    if (historyTopic && historyTopic !== "all") params.set("topic", historyTopic);
+    if (historyAction && historyAction !== "all") params.set("action", historyAction);
+    if (historyQ.trim()) params.set("q", historyQ.trim());
+    params.set("page", String(targetPage));
+    params.set("page_size", "25");
+
+    const res = await adminFetch<{
+      count: number;
+      page: number;
+      results: typeof historyResults;
+      detail?: string;
+    }>(`/activity-history/?${params.toString()}`);
+
+    setHistoryBusy(false);
+    setHistorySearched(true);
+    if (res.ok) {
+      setHistoryResults(res.data.results || []);
+      setHistoryCount(res.data.count || 0);
+      setHistoryPage(res.data.page || targetPage);
+    } else {
+      notify(res.data.detail || "Unable to query activity history.");
+    }
   };
 
   const openChangelist = async (
@@ -875,19 +944,13 @@ export function CustomAdminCRMClient({
   }
 
   const activeAppModels = selectedApp ? getModelsForApp(schema, selectedApp) : [];
-  const filteredRecentActions = (schema?.recent_actions || [])
-    .filter((act) => {
-      if (!selectedApp) return true;
-      const [actApp] = act.model.split(".", 1);
-      return resolveAppGroup(actApp) === selectedApp;
-    })
-    .slice(0, 8);
 
   return (
     <div className="crm-shell relative min-h-screen overflow-x-clip text-[var(--text-prose)]">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-70">
-        <div className="ambient-orb -left-28 top-12 h-80 w-80 bg-orange-500/15" />
-        <div className="ambient-orb right-0 top-1/3 h-80 w-80 bg-pink-500/15" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-75">
+        <div className="ambient-orb -left-24 top-10 h-80 w-80 bg-emerald-500/15" />
+        <div className="ambient-orb right-0 top-1/4 h-80 w-80 bg-sky-500/15" />
+        <div className="ambient-orb bottom-0 left-1/3 h-80 w-80 bg-pink-500/15" />
       </div>
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-2.5 px-[47px] py-2.5 sm:px-[63px] lg:px-[79px]">
@@ -1087,28 +1150,223 @@ export function CustomAdminCRMClient({
             )}
           </GlassCard>
 
-          <GlassCard className="space-y-2 p-3.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--text-muted)]">
-              <History className="h-3.5 w-3.5 text-[var(--accent-cyan)]" /> Recent Actions
-            </h3>
-            <div className="space-y-1.5 text-[11px]">
-              {filteredRecentActions.length === 0 ? (
-                <p className="text-[var(--text-muted)]">No recent activity logged for this scope.</p>
-              ) : (
-                filteredRecentActions.map((act) => (
-                  <div key={act.id} className="border-b border-[var(--border-subtle)] pb-1.5 last:border-b-0">
-                    <span className="font-semibold text-[var(--accent-cyan)]">{act.action_label}</span>{" "}
-                    <span className="text-[var(--text-heading)]">{act.object_repr}</span>
-                    <p className="text-[10px] text-[var(--text-muted)]">{act.model}</p>
-                  </div>
-                ))
-              )}
-            </div>
+          <GlassCard className="p-3.5">
+            <button
+              type="button"
+              onClick={openActivityHistory}
+              className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold tracking-wide transition ${
+                activeView === "history"
+                  ? `${getAppActiveClass(selectedApp)} shadow-md`
+                  : "crm-hover-accent border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)]"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <History className="h-4 w-4" />
+                <span>Activity History</span>
+              </span>
+              <span className="text-[10px] opacity-85">Filter Logs →</span>
+            </button>
           </GlassCard>
         </aside>
 
         <main className="space-y-3 lg:col-span-9">
-          {activeView === "grading" ? (
+          {activeView === "history" ? (
+            <div className="space-y-3">
+              <section className="crm-level-2 relative overflow-hidden rounded-3xl border p-5 shadow-xl backdrop-blur-xl">
+                <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-500/14 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-sky-500/12 blur-3xl" />
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className={`${getAppSoftClass(selectedApp)} rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider`}>
+                      Audit &amp; Activity Explorer
+                    </span>
+                    <h1 className="mt-1.5 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
+                      Activity History
+                    </h1>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Query database activity selectively by date range, topic, and action type without dumping full logs.
+                    </p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void loadActivityHistory(1);
+                  }}
+                  className="crm-level-3 relative z-10 mt-4 grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-5"
+                >
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--text-heading)]">From Date</label>
+                    <input
+                      type="date"
+                      value={historyDateFrom}
+                      onChange={(e) => setHistoryDateFrom(e.target.value)}
+                      className="glossy-field w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--text-heading)]">To Date</label>
+                    <input
+                      type="date"
+                      value={historyDateTo}
+                      onChange={(e) => setHistoryDateTo(e.target.value)}
+                      className="glossy-field w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--text-heading)]">Topic / Module</label>
+                    <select
+                      value={historyTopic}
+                      onChange={(e) => setHistoryTopic(e.target.value)}
+                      className="glossy-field w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="all">All Topics &amp; Apps</option>
+                      <option value="core">Core Portfolio App</option>
+                      <option value="blog">Blog App</option>
+                      <option value="lms">LMS Academy App</option>
+                      {Object.entries(schema?.apps || {}).flatMap(([appKey, models]) =>
+                        models.map((m) => (
+                          <option key={`${appKey}.${m.model_name}`} value={`${m.app_label}.${m.model_name}`}>
+                            {appKey.toUpperCase()} • {m.verbose_name_plural}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--text-heading)]">Action Type</label>
+                    <select
+                      value={historyAction}
+                      onChange={(e) => setHistoryAction(e.target.value)}
+                      className="glossy-field w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="all">All Actions</option>
+                      <option value="1">Addition</option>
+                      <option value="2">Change</option>
+                      <option value="3">Deletion</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col justify-end gap-1.5">
+                    <GlossyButton type="submit" disabled={historyBusy} className="min-h-[34px] w-full py-1.5 text-xs">
+                      {historyBusy ? "Loading..." : "Load History"}
+                    </GlossyButton>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center gap-2">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+                      <input
+                        type="text"
+                        placeholder="Optional keyword in record or summary..."
+                        value={historyQ}
+                        onChange={(e) => setHistoryQ(e.target.value)}
+                        className="glossy-field w-full rounded-lg py-1.5 pl-8 pr-3 text-xs"
+                      />
+                    </div>
+                    {historySearched && (
+                      <GlossyButton
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          setHistoryDateFrom("");
+                          setHistoryDateTo("");
+                          setHistoryTopic("all");
+                          setHistoryAction("all");
+                          setHistoryQ("");
+                          setHistoryResults([]);
+                          setHistoryCount(0);
+                          setHistorySearched(false);
+                        }}
+                        className="min-h-[32px] px-3 py-1 text-xs"
+                      >
+                        Reset Filters
+                      </GlossyButton>
+                    )}
+                  </div>
+                </form>
+              </section>
+
+              <GlassCard className="space-y-3 p-4">
+                {!historySearched ? (
+                  <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                    Select a date range and topic above, then click <strong>Load History</strong> to fetch matching records on demand.
+                  </p>
+                ) : historyResults.length === 0 ? (
+                  <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                    No activity logs matched the selected dates and topic filter.
+                  </p>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[var(--surface-subtle)] text-[var(--text-heading)]">
+                          <tr>
+                            <th className="p-2.5">Timestamp</th>
+                            <th className="p-2.5">Action</th>
+                            <th className="p-2.5">Topic / Model</th>
+                            <th className="p-2.5">Record</th>
+                            <th className="p-2.5">Details</th>
+                            <th className="p-2.5">User</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-subtle)]">
+                          {historyResults.map((entry) => (
+                            <tr key={entry.id} className="hover:bg-[oklch(62.7%_0.194_149.214)]/10">
+                              <td className="whitespace-nowrap p-2.5 font-mono text-[11px] text-[var(--text-muted)]">
+                                {new Date(entry.action_time).toLocaleString()}
+                              </td>
+                              <td className="p-2.5">
+                                <span
+                                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                    entry.action_flag === 1
+                                      ? "bg-emerald-500/15 text-[var(--accent-emerald)]"
+                                      : entry.action_flag === 3
+                                      ? "bg-rose-500/15 text-[var(--accent-rose)]"
+                                      : "bg-sky-500/15 text-[var(--accent-cyan)]"
+                                  }`}
+                                >
+                                  {entry.action_label}
+                                </span>
+                              </td>
+                              <td className="p-2.5 font-mono text-[11px] text-[var(--text-heading)]">{entry.model}</td>
+                              <td className="p-2.5 font-semibold text-[var(--text-heading)]">{entry.object_repr}</td>
+                              <td className="p-2.5 text-[var(--text-prose)]">{entry.change_message || "—"}</td>
+                              <td className="p-2.5 text-[var(--text-muted)]">{entry.user || "System"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                      <span>
+                        Showing {historyResults.length} of {historyCount} filtered logs (Page {historyPage} of{" "}
+                        {Math.max(1, Math.ceil(historyCount / 25))})
+                      </span>
+                      <div className="flex gap-2">
+                        <GlossyButton
+                          variant="secondary"
+                          disabled={historyPage <= 1 || historyBusy}
+                          onClick={() => void loadActivityHistory(historyPage - 1)}
+                          className="min-h-[34px] px-3 py-1 text-xs"
+                        >
+                          Previous
+                        </GlossyButton>
+                        <GlossyButton
+                          variant="secondary"
+                          disabled={historyPage * 25 >= historyCount || historyBusy}
+                          onClick={() => void loadActivityHistory(historyPage + 1)}
+                          className="min-h-[34px] px-3 py-1 text-xs"
+                        >
+                          Next
+                        </GlossyButton>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </GlassCard>
+            </div>
+          ) : activeView === "grading" ? (
             <AdminGradingQueue
               apiBase={apiBase}
               onGraded={(msg) => {

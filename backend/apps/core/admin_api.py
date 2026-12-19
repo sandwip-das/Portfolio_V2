@@ -574,8 +574,68 @@ class AdminSchemaIndexView(APIView):
         for app_label, items in groups.items():
             items.sort(key=lambda x: x['sort_order'])
 
-        recent_logs = LogEntry.objects.select_related('user', 'content_type').order_by('-action_time')[:20]
-        recent_actions = [
+        return Response({'apps': groups, 'recent_actions': []}, status=status.HTTP_200_OK)
+
+
+class AdminActivityHistoryView(APIView):
+    """On-demand filtered Activity History lookup scoped by date range, topic/app/model, and action type."""
+
+    permission_classes = [IsStrictSuperuser]
+
+    def get(self, request):
+        from datetime import date as dt_date
+
+        qs = LogEntry.objects.select_related('user', 'content_type').order_by('-action_time')
+
+        date_from_raw = str(request.query_params.get('date_from', '')).strip()
+        date_to_raw = str(request.query_params.get('date_to', '')).strip()
+        topic = str(request.query_params.get('topic', '')).strip().lower()
+        action_raw = str(request.query_params.get('action', '')).strip()
+        q = str(request.query_params.get('q', '')).strip()
+
+        if date_from_raw:
+            try:
+                parsed_from = dt_date.fromisoformat(date_from_raw)
+                qs = qs.filter(action_time__date__gte=parsed_from)
+            except ValueError:
+                return Response({'detail': 'Invalid date_from format. Expected YYYY-MM-DD.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if date_to_raw:
+            try:
+                parsed_to = dt_date.fromisoformat(date_to_raw)
+                qs = qs.filter(action_time__date__lte=parsed_to)
+            except ValueError:
+                return Response({'detail': 'Invalid date_to format. Expected YYYY-MM-DD.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if topic and topic != 'all':
+            if '.' in topic:
+                app_part, model_part = topic.split('.', 1)
+                qs = qs.filter(content_type__app_label=app_part, content_type__model=model_part)
+            elif topic == 'core':
+                qs = qs.filter(content_type__app_label__in=['core', 'auth'])
+            else:
+                qs = qs.filter(content_type__app_label=topic)
+
+        if action_raw in {'1', '2', '3'}:
+            qs = qs.filter(action_flag=int(action_raw))
+
+        if q:
+            qs = qs.filter(Q(object_repr__icontains=q) | Q(change_message__icontains=q))
+
+        try:
+            page = max(1, int(request.query_params.get('page', 1)))
+        except (TypeError, ValueError):
+            page = 1
+        try:
+            page_size = min(100, max(1, int(request.query_params.get('page_size', 25))))
+        except (TypeError, ValueError):
+            page_size = 25
+
+        total_count = qs.count()
+        offset = (page - 1) * page_size
+        entries = qs[offset:offset + page_size]
+
+        results = [
             {
                 'id': entry.pk,
                 'action_time': entry.action_time.isoformat(),
@@ -587,10 +647,13 @@ class AdminSchemaIndexView(APIView):
                 'object_repr': entry.object_repr,
                 'change_message': entry.change_message,
             }
-            for entry in recent_logs
+            for entry in entries
         ]
 
-        return Response({'apps': groups, 'recent_actions': recent_actions}, status=status.HTTP_200_OK)
+        return Response(
+            {'count': total_count, 'page': page, 'page_size': page_size, 'results': results},
+            status=status.HTTP_200_OK,
+        )
 
 
 class AdminModelListCreateView(APIView):

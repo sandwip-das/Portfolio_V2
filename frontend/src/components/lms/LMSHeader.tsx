@@ -68,6 +68,7 @@ export function LMSHeader({
     setHoveredMenu(null);
   };
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState<string>("");
   const [drawerCourse, setDrawerCourse] = useState<DrawerCourseSummary | null>(null);
   const [drawerTier, setDrawerTier] = useState<"Free" | "Paid">("Free");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -82,6 +83,14 @@ export function LMSHeader({
   useEffect(() => {
     setLocalSearch(searchValue);
   }, [searchValue]);
+
+  useEffect(() => {
+    const cleanPath = pathname.replace(/\/+$/, "");
+    const match = resolvedCourses.find(
+      (c) => cleanPath === `/lms/courses/${c.slug}` || cleanPath.startsWith(`/lms/courses/${c.slug}/`)
+    );
+    setSelectedSlug(match ? match.slug : "");
+  }, [pathname, resolvedCourses]);
 
   useEffect(() => {
     if (!siteSettings) {
@@ -619,15 +628,20 @@ export function LMSHeader({
           <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 sm:px-5 lg:px-6">
             <div className="flex w-full items-center gap-1.5 overflow-x-auto font-mono text-xs font-semibold uppercase tracking-wider">
               {subjectTabs.map((c) => {
-                const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
+                const cleanPath = pathname.replace(/\/+$/, "");
+                const isActive =
+                  selectedSlug === c.slug ||
+                  cleanPath === `/lms/courses/${c.slug}` ||
+                  cleanPath.startsWith(`/lms/courses/${c.slug}/`);
                 return (
                   <Link
                     key={c.id}
                     href={`/lms/courses/${c.slug}`}
+                    onClick={() => setSelectedSlug(c.slug)}
                     className={`shrink-0 rounded-md border px-3 py-1.5 whitespace-nowrap transition ${
                       isActive
-                        ? "border-[var(--lms-primary)] bg-[var(--lms-primary)] text-[var(--lms-primary-fg)] shadow-sm"
-                        : "border-transparent text-[var(--text-muted)] hover:border-[var(--lms-primary)]/35 hover:bg-[var(--lms-primary)]/12 hover:text-[var(--lms-primary)]"
+                        ? "lms-strip-active font-bold shadow-xs"
+                        : "border-transparent text-[var(--text-muted)] hover:border-[var(--lms-primary)]/35 hover:bg-[var(--lms-primary)]/10 hover:text-[var(--text-heading)]"
                     }`}
                   >
                     {c.short_nav_label}

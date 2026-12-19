@@ -273,6 +273,7 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         # Sequential model ordering in schema
         schema_resp = admin_client.get(f'{self.admin_prefix}schema/')
         self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(schema_resp.json()['recent_actions'], [])
         core_models = [m['object_name'] for m in schema_resp.json()['apps']['core']]
         self.assertEqual(core_models[0], 'CoreSiteSettings')
         self.assertLess(core_models.index('NavbarMenu'), core_models.index('Project'))
@@ -357,6 +358,20 @@ class CoreSecurityAuthAndCRMTests(TestCase):
         self.assertEqual(accept_resp.json()['status'], ServiceBooking.Status.ACCEPTED)
         self.assertEqual(len(mail.outbox), 1)
         self.assertTrue(LogEntry.objects.exists())
+
+        today_str = timezone.localdate().isoformat()
+        hist_core = admin_client.get(
+            f'{self.admin_prefix}activity-history/?topic=core.project&action=1&date_from={today_str}&date_to={today_str}'
+        )
+        self.assertEqual(hist_core.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(hist_core.json()['count'], 1)
+        hist_blog = admin_client.get(f'{self.admin_prefix}activity-history/?topic=blog')
+        self.assertEqual(hist_blog.status_code, status.HTTP_200_OK)
+        self.assertEqual(hist_blog.json()['count'], 0)
+        self.assertEqual(
+            admin_client.get(f'{self.admin_prefix}activity-history/?date_from=not-a-date').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
 
     def test_resend_otp_change_password_and_idor_safe_my_activity(self):
         # Resend OTP updates code
