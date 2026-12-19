@@ -28,9 +28,9 @@ export function BlogReferencesSection({
   }
 
   return (
-    <GlassCard className="space-y-3 border-orange-500/20 bg-[var(--surface-subtle)] p-4 sm:p-5">
+    <GlassCard className="space-y-3 border-[var(--blog-soft-border)] bg-[var(--surface-subtle)] p-4 sm:p-5">
       <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
-        <BookMarked className="h-4 w-4 shrink-0 text-orange-400" />
+        <BookMarked className="h-4 w-4 shrink-0 text-[var(--blog-accent)]" />
         <span>Acknowledgements, Sources &amp; Copyright</span>
       </div>
 
@@ -54,7 +54,7 @@ export function BlogReferencesSection({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-400">
+                    <span className="blog-soft rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
                       {label}
                     </span>
                     {safeUrl ? (
@@ -62,7 +62,7 @@ export function BlogReferencesSection({
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--text-heading)] underline-offset-2 hover:text-orange-400 hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--text-heading)] underline-offset-2 hover:text-[var(--blog-accent)] hover:underline"
                       >
                         <span className="break-words">{item.title}</span>
                         <ExternalLink className="h-3 w-3 shrink-0" />
@@ -80,7 +80,7 @@ export function BlogReferencesSection({
                     href={safeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 truncate text-[11px] text-orange-400 hover:underline sm:max-w-[220px]"
+                    className="shrink-0 truncate text-[11px] text-[var(--blog-accent)] hover:underline sm:max-w-[220px]"
                   >
                     {safeUrl}
                   </a>

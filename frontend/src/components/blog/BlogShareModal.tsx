@@ -59,7 +59,7 @@ export function BlogShareModal({
     {
       name: "X / Twitter",
       href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-      badge: "bg-slate-500/15 text-[var(--text-heading)] border-[var(--border-subtle)] hover:border-orange-400",
+      badge: "bg-slate-500/15 text-[var(--text-heading)] border-[var(--border-subtle)] hover:border-[var(--blog-hover-border)]",
       icon: <Share2 className="h-4 w-4" />,
     },
     {
@@ -75,7 +75,7 @@ export function BlogShareModal({
       <div className="space-y-4">
         <div className="space-y-1.5">
           <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-            <Link2 className="h-3.5 w-3.5 text-orange-400" />
+            <Link2 className="h-3.5 w-3.5 text-[var(--blog-accent)]" />
             Copy article link to share anywhere
           </span>
           <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export function BlogShareModal({
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-pink-500 px-3 text-xs font-semibold text-white transition hover:opacity-95"
+              className="blog-active inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white transition hover:brightness-110"
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? "Copied!" : "Copy"}</span>

@@ -110,7 +110,7 @@ function CommentBranch({
 
   return (
     <div className="space-y-2" style={indentStyle}>
-      <GlassCard className={`p-3 ${depth > 0 ? "border-l-2 border-l-orange-500" : ""}`}>
+      <GlassCard className={`p-3 ${depth > 0 ? "border-l-2 border-l-[var(--blog-accent)]" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
           <span className="font-semibold text-[var(--text-heading)]">
             {comment.author_name} {comment.is_edited && <span className="text-[10px] opacity-75">(edited)</span>}
@@ -120,7 +120,7 @@ function CommentBranch({
               type="button"
               onClick={() => onReact(comment.id, "like")}
               className={`inline-flex items-center gap-1 ${
-                comment.user_reaction === "like" ? "font-bold text-orange-400" : "hover:text-orange-400"
+                comment.user_reaction === "like" ? "font-bold text-[var(--blog-accent)]" : "hover:text-[var(--blog-accent)]"
               }`}
             >
               <ThumbsUp className="h-3 w-3" /> {comment.like_count}
@@ -129,20 +129,20 @@ function CommentBranch({
               type="button"
               onClick={() => onReact(comment.id, "dislike")}
               className={`inline-flex items-center gap-1 ${
-                comment.user_reaction === "dislike" ? "font-bold text-rose-400" : "hover:text-rose-400"
+                comment.user_reaction === "dislike" ? "font-bold text-[var(--accent-rose)]" : "hover:text-[var(--accent-rose)]"
               }`}
             >
               <ThumbsDown className="h-3 w-3" /> {comment.dislike_count}
             </button>
-            <button type="button" onClick={() => onReply(comment.id)} className="hover:text-orange-400">
+            <button type="button" onClick={() => onReply(comment.id)} className="hover:text-[var(--blog-accent)]">
               Reply
             </button>
             {comment.is_owner && (
               <>
-                <button type="button" onClick={() => onStartEdit(comment)} className="hover:text-orange-400">
+                <button type="button" onClick={() => onStartEdit(comment)} className="hover:text-[var(--blog-accent)]">
                   <Edit3 className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" onClick={() => onDelete(comment.id)} className="hover:text-rose-400">
+                <button type="button" onClick={() => onDelete(comment.id)} className="hover:text-[var(--accent-rose)]">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </>
@@ -162,7 +162,7 @@ function CommentBranch({
             <button
               type="button"
               onClick={() => onSaveEdit(comment.id)}
-              className="h-8 rounded-lg bg-orange-500 px-2.5 text-xs font-semibold text-white hover:bg-orange-400"
+              className="blog-active h-8 rounded-lg px-2.5 text-xs font-semibold text-white transition hover:brightness-110"
             >
               Save
             </button>
@@ -481,27 +481,27 @@ export function BlogReaderClient({
   const showToc = !article.is_gated && (article.show_table_of_contents ?? true) && tocItems.length > 0;
 
   return (
-    <div className="min-h-screen pb-14">
+    <div className="blog-shell min-h-screen pb-14">
       <div className="fixed left-0 right-0 top-0 z-50 h-1 bg-transparent print:hidden">
         <div
-          className="h-full bg-gradient-to-r from-orange-500 to-pink-500"
+          className="blog-active h-full"
           style={{ width: `${readProgress}%` }}
         />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] backdrop-blur-xl print:hidden">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-card)]/90 backdrop-blur-xl print:hidden">
         <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-2 px-[47px] py-3 sm:px-[63px] lg:px-[79px]">
           <div className="flex items-center gap-3">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-heading)] hover:text-orange-500"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-heading)] hover:text-[var(--blog-accent)]"
             >
-              <BookOpen className="h-4 w-4 text-orange-500" />
+              <BookOpen className="h-4 w-4 text-[var(--blog-accent)]" />
               <span>{blogTitle}</span>
             </Link>
             <Link
               href="/blog"
-              className="hidden items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--text-muted)] hover:border-orange-400 sm:inline-flex"
+              className="blog-hover hidden items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--text-prose)] transition sm:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>All Articles</span>
@@ -520,13 +520,13 @@ export function BlogReaderClient({
                   type="button"
                   onClick={() => void handleSignOut()}
                   title="Sign Out"
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-xs text-rose-400 hover:border-rose-400"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-xs text-[var(--accent-rose)] hover:border-rose-400"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
             ) : (
-              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="min-h-[38px] px-4 py-1.5 text-sm">
+              <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="blog-active min-h-[38px] border-0 px-4 py-1.5 text-sm">
                 Sign In
               </GlossyButton>
             )}
@@ -551,7 +551,7 @@ export function BlogReaderClient({
           {article.category && (
             <Link
               href={`/blog?category=${encodeURIComponent(article.category.slug)}`}
-              className="mb-2 inline-block rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-semibold text-orange-400 hover:bg-orange-500/25"
+              className="blog-soft mb-2 inline-block rounded-full border px-3 py-0.5 text-xs font-semibold transition hover:brightness-110"
             >
               {article.category.name}
             </Link>
@@ -576,7 +576,7 @@ export function BlogReaderClient({
                 <Link
                   key={tag.id}
                   href={`/blog?tag=${encodeURIComponent(tag.slug)}`}
-                  className="rounded-lg bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] text-[var(--text-muted)] hover:text-orange-400"
+                  className="blog-hover rounded-lg border border-transparent bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] text-[var(--text-muted)] transition"
                 >
                   #{tag.name}
                 </Link>
@@ -589,7 +589,7 @@ export function BlogReaderClient({
               <button
                 type="button"
                 onClick={() => setMobileTocOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-orange-400"
+                className="blog-hover inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--blog-accent)] transition"
               >
                 <List className="h-3.5 w-3.5" />
                 <span>{mobileTocOpen ? "Hide Contents" : "Table of Contents"}</span>
@@ -601,7 +601,7 @@ export function BlogReaderClient({
                       key={item.id}
                       href={`#${item.id}`}
                       onClick={() => setMobileTocOpen(false)}
-                      className={`block truncate py-0.5 text-[var(--text-muted)] hover:text-orange-400 ${
+                      className={`block truncate py-0.5 text-[var(--text-muted)] hover:text-[var(--blog-accent)] ${
                         item.level === "h3" ? "pl-3 text-[11px]" : "font-medium"
                       }`}
                     >
@@ -624,15 +624,15 @@ export function BlogReaderClient({
                   <p key={idx}>{p}</p>
                 ))}
               </div>
-              <GlassCard className="space-y-4 border-orange-500/40 text-center">
-                <Lock className="mx-auto h-8 w-8 text-orange-400" />
+              <GlassCard className="space-y-4 border-[var(--blog-soft-border)] text-center">
+                <Lock className="mx-auto h-8 w-8 text-[var(--blog-accent)]" />
                 <h2 className="text-xl font-bold text-[var(--text-heading)]">
                   {article.auth_gate_heading || "Sign in to continue reading"}
                 </h2>
                 <p className="mx-auto max-w-md text-sm text-[var(--text-muted)]">
                   {article.auth_gate_message}
                 </p>
-                <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))}>
+                <GlossyButton onClick={() => dispatch(setAuthModalOpen(true))} className="blog-active border-0">
                   Sign In / Register with Email
                 </GlossyButton>
               </GlassCard>
@@ -659,8 +659,8 @@ export function BlogReaderClient({
                     onClick={() => void handleReact("like")}
                     className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
                       article.user_reaction === "like"
-                        ? "border-orange-500 bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-orange-400"
+                        ? "blog-active shadow-sm"
+                        : "blog-hover border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)]"
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -682,7 +682,7 @@ export function BlogReaderClient({
                     title="Total reads"
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-muted)]"
                   >
-                    <Eye className="h-3.5 w-3.5 text-orange-400" />
+                    <Eye className="h-3.5 w-3.5 text-[var(--blog-accent)]" />
                     <span>{article.view_count ?? 0}</span>
                   </span>
                 </div>
@@ -691,7 +691,7 @@ export function BlogReaderClient({
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition hover:border-orange-400"
+                    className="blog-hover inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     <span>Share</span>
@@ -702,7 +702,7 @@ export function BlogReaderClient({
                     className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
                       article.is_bookmarked
                         ? "border-emerald-500 bg-emerald-600 text-white"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-emerald-400"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-prose)] hover:border-emerald-500"
                     }`}
                   >
                     <Bookmark className="h-3.5 w-3.5" />
@@ -712,7 +712,7 @@ export function BlogReaderClient({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition hover:border-orange-400"
+                      className="blog-hover inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-semibold text-[var(--text-prose)] transition"
                     >
                       <Printer className="h-3.5 w-3.5" />
                       <span>Print / PDF</span>
@@ -727,8 +727,8 @@ export function BlogReaderClient({
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {article.related_posts!.map((rp) => (
                       <Link key={rp.id} href={`/blog/${rp.slug}`}>
-                        <GlassCard className="h-full space-y-2 transition hover:border-orange-500/60">
-                          <span className="text-[11px] font-semibold text-orange-400">{rp.category?.name}</span>
+                        <GlassCard className="h-full space-y-2 transition hover:border-[var(--blog-hover-border)]">
+                          <span className="text-[11px] font-semibold text-[var(--blog-accent)]">{rp.category?.name}</span>
                           <h3 className="font-bold text-[var(--text-heading)]">{rp.title}</h3>
                           <p className="line-clamp-2 text-xs text-[var(--text-muted)]">{rp.excerpt}</p>
                         </GlassCard>
@@ -740,12 +740,12 @@ export function BlogReaderClient({
 
               <section className="space-y-3 print:hidden">
                 <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-heading)] sm:text-lg">
-                  <MessageSquare className="h-4 w-4 text-orange-400" />
+                  <MessageSquare className="h-4 w-4 text-[var(--blog-accent)]" />
                   <span>Comments ({article.comments?.length ?? 0})</span>
                 </h2>
                 <form onSubmit={handleCommentSubmit} className="space-y-1.5">
                   {replyParentId && (
-                    <p className="text-[11px] text-orange-400">
+                    <p className="text-[11px] text-[var(--blog-accent)]">
                       Replying to comment #{replyParentId}{" "}
                       <button type="button" onClick={() => setReplyParentId(null)} className="underline">
                         Cancel
@@ -765,7 +765,7 @@ export function BlogReaderClient({
                       type="submit"
                       aria-label="Post comment"
                       title="Post comment"
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow transition hover:opacity-95"
+                      className="blog-active inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow transition hover:brightness-110"
                     >
                       <SendHorizontal className="h-4 w-4" />
                     </button>
@@ -806,7 +806,7 @@ export function BlogReaderClient({
         {showToc && (
           <aside className="hidden lg:col-span-3 lg:block print:hidden">
             <GlassCard className="sticky top-24 space-y-2 p-4">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--blog-accent)]">
                 <List className="h-3.5 w-3.5" /> Table of Contents
               </h3>
               <nav className="space-y-1.5 text-xs">
@@ -814,7 +814,7 @@ export function BlogReaderClient({
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className={`block truncate text-[var(--text-muted)] transition hover:text-orange-400 ${
+                    className={`block truncate text-[var(--text-muted)] transition hover:text-[var(--blog-accent)] ${
                       item.level === "h3" ? "pl-3 text-[11px]" : "font-medium"
                     }`}
                   >

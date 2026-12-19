@@ -57,12 +57,12 @@ export function BlogReaderProfileButton({
       type="button"
       onClick={onClick}
       title="Open Reader Profile & Bookmarks"
-      className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pl-1 pr-3 text-xs font-semibold text-[var(--text-heading)] transition hover:border-orange-400"
+      className="blog-hover inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] pl-1 pr-3 text-xs font-semibold text-[var(--text-heading)] transition"
     >
       {avatarUrl ? (
         <img src={avatarUrl} alt={name} className="h-7 w-7 rounded-full object-cover" />
       ) : (
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-pink-500 text-[10px] font-bold text-white">
+        <span className="blog-active flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white">
           {initials}
         </span>
       )}
@@ -212,17 +212,17 @@ export function BlogProfileModal({
                 <img
                   src={avatarSrc}
                   alt={data?.display_name || "Reader"}
-                  className="h-16 w-16 rounded-full border-2 border-orange-500/60 object-cover"
+                  className="h-16 w-16 rounded-full border-2 border-[var(--blog-soft-border)] object-cover"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-orange-500/40 bg-gradient-to-br from-orange-500/20 to-pink-500/20 text-lg font-extrabold text-[var(--text-heading)]">
+                <div className="blog-soft flex h-16 w-16 items-center justify-center rounded-full border-2 text-lg font-extrabold text-[var(--text-heading)]">
                   {initials}
                 </div>
               )}
               {data?.can_edit_profile && (
                 <label
                   title="Upload profile photo"
-                  className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-orange-500 text-white shadow hover:bg-orange-400"
+                  className="blog-active absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] text-white shadow transition hover:brightness-110"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   <input
@@ -252,12 +252,12 @@ export function BlogProfileModal({
                 <div className="flex flex-wrap gap-3 pt-0.5 text-[11px] text-[var(--text-prose)]">
                   {profession && (
                     <span className="inline-flex items-center gap-1">
-                      <Briefcase className="h-3 w-3 text-orange-400" /> {profession}
+                      <Briefcase className="h-3 w-3 text-[var(--blog-accent)]" /> {profession}
                     </span>
                   )}
                   {location && (
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-pink-400" /> {location}
+                      <MapPin className="h-3 w-3 text-[var(--blog-accent-alt)]" /> {location}
                     </span>
                   )}
                 </div>
@@ -269,7 +269,7 @@ export function BlogProfileModal({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
               <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Eye className="h-3 w-3 text-orange-400" /> Read
+                <Eye className="h-3 w-3 text-[var(--blog-accent)]" /> Read
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
                 {data?.stats.articles_read_count ?? 0}
@@ -277,7 +277,7 @@ export function BlogProfileModal({
             </div>
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
               <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Bookmark className="h-3 w-3 text-emerald-400" /> Bookmarks
+                <Bookmark className="h-3 w-3 text-[var(--accent-emerald)]" /> Bookmarks
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
                 {data?.stats.bookmarks_count ?? 0}
@@ -285,7 +285,7 @@ export function BlogProfileModal({
             </div>
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-center">
               <p className="flex items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Heart className="h-3 w-3 text-pink-400" /> Liked
+                <Heart className="h-3 w-3 text-[var(--blog-accent-alt)]" /> Liked
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[var(--text-heading)]">
                 {data?.stats.liked_count ?? 0}
@@ -306,8 +306,8 @@ export function BlogProfileModal({
             <button
               type="button"
               onClick={() => setTab("profile")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-                tab === "profile" ? "bg-orange-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                tab === "profile" ? "blog-active" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               }`}
             >
               <User className="h-3.5 w-3.5" /> Basic Info
@@ -315,7 +315,7 @@ export function BlogProfileModal({
             <button
               type="button"
               onClick={() => setTab("bookmarks")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
                 tab === "bookmarks" ? "bg-emerald-600 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               }`}
             >
@@ -324,8 +324,8 @@ export function BlogProfileModal({
             <button
               type="button"
               onClick={() => setTab("activity")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-                tab === "activity" ? "bg-pink-500 text-white" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                tab === "activity" ? "blog-active" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               }`}
             >
               <Activity className="h-3.5 w-3.5" /> Reading Activity
@@ -427,9 +427,9 @@ export function BlogProfileModal({
                     <Link
                       href={`/blog/${post.slug}`}
                       onClick={onClose}
-                      className="min-w-0 flex-1 space-y-0.5 hover:text-orange-400"
+                      className="min-w-0 flex-1 space-y-0.5 hover:text-[var(--blog-accent)]"
                     >
-                      <span className="text-[10px] font-semibold uppercase text-orange-400">
+                      <span className="text-[10px] font-semibold uppercase text-[var(--blog-accent)]">
                         {post.category?.name || "Article"}
                       </span>
                       <p className="truncate font-bold text-[var(--text-heading)]">{post.title}</p>
@@ -452,7 +452,7 @@ export function BlogProfileModal({
           {tab === "activity" && (
             <div className="max-h-72 space-y-4 overflow-y-auto pr-1">
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-pink-400">
+                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--blog-accent-alt)]">
                   <Heart className="h-3.5 w-3.5" /> Interested / Liked Articles ({data?.liked_posts.length ?? 0})
                 </h4>
                 {(data?.liked_posts || []).length === 0 ? (
@@ -464,10 +464,10 @@ export function BlogProfileModal({
                         key={`like_${post.id}`}
                         href={`/blog/${post.slug}`}
                         onClick={onClose}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs hover:border-orange-400"
+                        className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
                       >
                         <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
-                        <span className="shrink-0 text-[10px] text-orange-400">{post.category?.name}</span>
+                        <span className="shrink-0 text-[10px] text-[var(--blog-accent)]">{post.category?.name}</span>
                       </Link>
                     ))}
                   </div>
@@ -475,7 +475,7 @@ export function BlogProfileModal({
               </div>
 
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-orange-400">
+                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--blog-accent)]">
                   <BookOpen className="h-3.5 w-3.5" /> Recently Read Articles ({data?.read_history.length ?? 0})
                 </h4>
                 {(data?.read_history || []).length === 0 ? (
@@ -487,7 +487,7 @@ export function BlogProfileModal({
                         key={`read_${post.id}`}
                         href={`/blog/${post.slug}`}
                         onClick={onClose}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs hover:border-orange-400"
+                        className="blog-hover flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-xs transition"
                       >
                         <span className="truncate font-semibold text-[var(--text-heading)]">{post.title}</span>
                         <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
