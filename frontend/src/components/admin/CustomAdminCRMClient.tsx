@@ -1049,7 +1049,7 @@ export function CustomAdminCRMClient({
                         className={`rounded px-1.5 py-0.5 text-[10px] ${
                           activeView === "grading"
                             ? "bg-black/25 text-white"
-                            : "bg-[var(--surface-card)] text-[var(--accent-emerald)]"
+                            : "bg-[var(--surface-card)] text-[var(--crm-lms-accent)]"
                         }`}
                       >
                         {notifications?.pending_exam_reviews ?? 0}
@@ -1118,114 +1118,135 @@ export function CustomAdminCRMClient({
             />
           ) : activeView === "dashboard" && selectedApp ? (
             <div className="space-y-3">
-              <GlassCard className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div>
-                  <span className={`${getAppSoftClass(selectedApp)} rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider`}>
-                    Active Workspace
-                  </span>
-                  <h1 className="mt-1 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{getAppLabelText(selectedApp)}</h1>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {selectedApp === "core" && "Manage portfolio sections, services, bookings, client reviews, and user accounts."}
-                    {selectedApp === "blog" && "Manage blog posts, categories, tags, paragraph-level media, comments, and SEO settings."}
-                    {selectedApp === "lms" && "Manage courses, modules, quizzes, written exams, promo/access codes, enrollments, and reviews."}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {selectedApp === "core" && (
-                    <GlossyButton variant="primary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
-                      Core Site Settings
-                    </GlossyButton>
-                  )}
-                  {selectedApp === "blog" && (
-                    <GlossyButton
-                      variant="secondary"
-                      onClick={() => void openSingletonSettings("blog", "blogsitesettings")}
-                      className="crm-active-blog border-0"
-                    >
-                      Blog Site Settings
-                    </GlossyButton>
-                  )}
-                  {selectedApp === "lms" && (
-                    <>
-                      <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")} className="crm-hover-accent">
-                        LMS Site Settings
+              <section className="crm-level-2 relative overflow-hidden rounded-3xl border p-5 shadow-xl backdrop-blur-xl">
+                <div
+                  className={`pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full blur-3xl ${
+                    selectedApp === "lms"
+                      ? "bg-emerald-500/15"
+                      : selectedApp === "blog"
+                      ? "bg-pink-500/15"
+                      : "bg-orange-500/15"
+                  }`}
+                />
+                <div
+                  className={`pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full blur-3xl ${
+                    selectedApp === "lms"
+                      ? "bg-teal-500/12"
+                      : selectedApp === "blog"
+                      ? "bg-indigo-500/12"
+                      : "bg-pink-500/12"
+                  }`}
+                />
+
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className={`${getAppSoftClass(selectedApp)} rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider`}>
+                      Active Workspace
+                    </span>
+                    <h1 className="mt-1.5 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">{getAppLabelText(selectedApp)}</h1>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {selectedApp === "core" && "Manage portfolio sections, services, bookings, client reviews, and user accounts."}
+                      {selectedApp === "blog" && "Manage blog posts, categories, tags, paragraph-level media, comments, and SEO settings."}
+                      {selectedApp === "lms" && "Manage courses, modules, quizzes, written exams, promo/access codes, enrollments, and reviews."}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedApp === "core" && (
+                      <GlossyButton variant="primary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+                        Core Site Settings
                       </GlossyButton>
-                      <GlossyButton variant="emerald" onClick={openGradingQueue} className="crm-active-lms">
-                        Exam Grading ({notifications?.pending_exam_reviews ?? 0})
+                    )}
+                    {selectedApp === "blog" && (
+                      <GlossyButton
+                        variant="secondary"
+                        onClick={() => void openSingletonSettings("blog", "blogsitesettings")}
+                        className="crm-active-blog border-0"
+                      >
+                        Blog Site Settings
                       </GlossyButton>
-                    </>
-                  )}
+                    )}
+                    {selectedApp === "lms" && (
+                      <>
+                        <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")} className="crm-hover-accent">
+                          LMS Site Settings
+                        </GlossyButton>
+                        <GlossyButton variant="emerald" onClick={openGradingQueue} className="crm-active-lms">
+                          Exam Grading ({notifications?.pending_exam_reviews ?? 0})
+                        </GlossyButton>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </GlassCard>
 
-              {selectedApp === "core" && notifications && (
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--crm-core-accent)]">
-                      {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Bookings / Conflicts</p>
-                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
-                      {notifications.unread_bookings} / {notifications.booking_conflicts}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Contacts / Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">
-                      {notifications.unread_contacts} / {notifications.unread_reviews}
-                    </p>
-                  </GlassCard>
-                </div>
-              )}
+                {selectedApp === "core" && notifications && (
+                  <div className="crm-level-3 relative z-10 mt-4 grid gap-2.5 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--crm-core-accent)]">
+                        {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
+                      </p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Bookings / Conflicts</p>
+                      <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
+                        {notifications.unread_bookings} / {notifications.booking_conflicts}
+                      </p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Unread Contacts / Reviews</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">
+                        {notifications.unread_contacts} / {notifications.unread_reviews}
+                      </p>
+                    </div>
+                  </div>
+                )}
 
-              {selectedApp === "blog" && notifications && (
-                <div className="grid gap-2.5 sm:grid-cols-3">
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Published Blog Posts</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--crm-blog-accent)]">{notifications.published_blog_posts ?? 0}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Blog Views Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">
-                      {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Total Blog Comments</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{notifications.total_blog_comments ?? 0}</p>
-                  </GlassCard>
-                </div>
-              )}
+                {selectedApp === "blog" && notifications && (
+                  <div className="crm-level-3 relative z-10 mt-4 grid gap-2.5 rounded-2xl border p-3 sm:grid-cols-3">
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Published Blog Posts</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--crm-blog-accent)]">{notifications.published_blog_posts ?? 0}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Blog Views Today / Total</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">
+                        {notifications.blog_views_today ?? 0} / {notifications.total_blog_views ?? 0}
+                      </p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Total Blog Comments</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--accent-emerald)]">{notifications.total_blog_comments ?? 0}</p>
+                    </div>
+                  </div>
+                )}
 
-              {selectedApp === "lms" && notifications && (
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Courses</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--crm-lms-accent)]">{getModelCount("lms", "course")}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Enrollments</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{getModelCount("lms", "enrollment")}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
-                      {getModelCount("lms", "accesscode")} / {getModelCount("lms", "promocode")}
-                    </p>
-                  </GlassCard>
-                </div>
-              )}
+                {selectedApp === "lms" && notifications && (
+                  <div className="crm-level-3 relative z-10 mt-4 grid gap-2.5 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Courses</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--crm-lms-accent)]">{getModelCount("lms", "course")}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Enrollments</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{getModelCount("lms", "enrollment")}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--accent-indigo)]">{notifications.pending_exam_reviews ?? 0}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Access & Promo Codes</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--accent-cyan)]">
+                        {getModelCount("lms", "accesscode")} / {getModelCount("lms", "promocode")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </section>
 
               <GlassCard className="space-y-3 p-4">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -1286,28 +1307,42 @@ export function CustomAdminCRMClient({
           ) : activeView === "dashboard" || !selectedModel ? (
             <div className="space-y-3">
               {notifications && (
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--crm-core-accent)]">
-                      {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Booking Conflicts</p>
-                    <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
-                      {notifications.booking_conflicts}
-                    </p>
-                  </GlassCard>
-                  <GlassCard className="p-3.5 hover:border-[oklch(62.7%_0.194_149.214)]">
-                    <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
-                    <p className="mt-1 text-2xl font-extrabold text-[var(--crm-blog-accent)]">{notifications.pending_exam_reviews ?? 0}</p>
-                  </GlassCard>
-                </div>
+                <section className="crm-level-2 relative overflow-hidden rounded-3xl border p-5 shadow-xl backdrop-blur-xl">
+                  <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-pink-500/15 blur-3xl" />
+                  <div className="pointer-events-none absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-emerald-500/12 blur-3xl" />
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="crm-soft-core rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                        Executive Control Center
+                      </span>
+                      <h1 className="mt-1 text-xl font-extrabold text-[var(--text-heading)] sm:text-2xl">
+                        Unified Portfolio, Blog &amp; LMS Overview
+                      </h1>
+                    </div>
+                  </div>
+                  <div className="crm-level-3 relative z-10 mt-3.5 grid gap-2.5 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Visitors Today / Total</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--crm-core-accent)]">
+                        {notifications.visitors_today ?? 0} / {notifications.total_visitors ?? 0}
+                      </p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Registered Users</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--text-heading)]">{notifications.total_users ?? 0}</p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Booking Conflicts</p>
+                      <p className={`mt-1 text-2xl font-extrabold ${notifications.booking_conflicts > 0 ? "text-[var(--accent-rose)]" : "text-[var(--accent-emerald)]"}`}>
+                        {notifications.booking_conflicts}
+                      </p>
+                    </div>
+                    <div className="crm-hover-accent rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 transition">
+                      <p className="text-[11px] uppercase text-[var(--text-muted)]">Pending Exam Reviews</p>
+                      <p className="mt-1 text-2xl font-extrabold text-[var(--crm-blog-accent)]">{notifications.pending_exam_reviews ?? 0}</p>
+                    </div>
+                  </div>
+                </section>
               )}
 
               {/* Short Executive View Across All Three Apps */}
@@ -1326,20 +1361,20 @@ export function CustomAdminCRMClient({
                         Manage
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                    <div className="crm-level-3 grid grid-cols-2 gap-2 rounded-2xl border p-2.5 text-xs">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Projects</p>
                         <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("core", "project")}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Contacts</p>
                         <p className="text-base font-bold text-[var(--crm-core-accent)]">{notifications?.unread_contacts ?? 0}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Bookings</p>
                         <p className="text-base font-bold text-[var(--accent-emerald)]">{notifications?.unread_bookings ?? 0}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Unread Reviews</p>
                         <p className="text-base font-bold text-[var(--accent-pink)]">{notifications?.unread_reviews ?? 0}</p>
                       </div>
@@ -1364,22 +1399,22 @@ export function CustomAdminCRMClient({
                         Manage
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                    <div className="crm-level-3 grid grid-cols-2 gap-2 rounded-2xl border p-2.5 text-xs">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Published Posts</p>
                         <p className="text-base font-bold text-[var(--text-heading)]">{notifications?.published_blog_posts ?? 0}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Views Today / Total</p>
                         <p className="mt-0.5 text-base font-bold text-[var(--crm-blog-accent)]">
                           {notifications?.blog_views_today ?? 0} / {notifications?.total_blog_views ?? 0}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Comments</p>
                         <p className="text-base font-bold text-[var(--accent-emerald)]">{notifications?.total_blog_comments ?? 0}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Categories</p>
                         <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("blog", "blogcategory")}</p>
                       </div>
@@ -1404,20 +1439,20 @@ export function CustomAdminCRMClient({
                         Manage
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                    <div className="crm-level-3 grid grid-cols-2 gap-2 rounded-2xl border p-2.5 text-xs">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Courses</p>
                         <p className="text-base font-bold text-[var(--text-heading)]">{getModelCount("lms", "course")}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Enrollments</p>
                         <p className="text-base font-bold text-[var(--crm-lms-accent)]">{getModelCount("lms", "enrollment")}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Pending Grading</p>
                         <p className="text-base font-bold text-[var(--accent-indigo)]">{notifications?.pending_exam_reviews ?? 0}</p>
                       </div>
-                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2">
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2">
                         <p className="text-[10px] text-[var(--text-muted)]">Access Codes</p>
                         <p className="text-base font-bold text-[var(--accent-cyan)]">{getModelCount("lms", "accesscode")}</p>
                       </div>
@@ -1615,7 +1650,7 @@ export function CustomAdminCRMClient({
                         setFilterValues({});
                         void openChangelist(selectedModel, searchQ, sortCol, yearFilter, monthFilter, {}, 1, dayFilter);
                       }}
-                      className="text-[var(--accent-orange)] hover:underline"
+                      className="text-[var(--crm-core-accent)] hover:underline"
                     >
                       Clear
                     </button>
@@ -1623,9 +1658,9 @@ export function CustomAdminCRMClient({
                 </div>
               )}
 
-              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--surface-subtle)] text-[var(--text-muted)]">
+                  <thead className="bg-[var(--surface-subtle)] text-[var(--text-heading)]">
                     <tr>
                       <th className="p-2.5">Select</th>
                       <th className="p-2.5">
@@ -1636,7 +1671,7 @@ export function CustomAdminCRMClient({
                             setSortCol(nextOrder);
                             void openChangelist(selectedModel, searchQ, nextOrder, yearFilter, monthFilter, filterValues, 1, dayFilter);
                           }}
-                          className="hover:text-[var(--accent-orange)]"
+                          className="hover:text-[var(--crm-hover)]"
                         >
                           Record {sortCol === "id" ? "↑" : sortCol === "-id" ? "↓" : ""}
                         </button>

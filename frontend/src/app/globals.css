@@ -61,6 +61,11 @@ body {
   font-family: var(--font-raleway), var(--font-roboto), Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+::selection {
+  background: rgba(236, 72, 153, 0.28);
+  color: var(--text-heading);
+}
+
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-outfit), var(--font-roboto), var(--font-raleway), system-ui, sans-serif;
 }
@@ -141,13 +146,21 @@ code, pre, .font-mono {
   box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-/* Custom Admin CRM: Exact landing-page Dark/Light theme + mode-calibrated app combined palettes + oklch(62.7% 0.194 149.214) hover */
+/* Custom Admin CRM: Multi-level Dark/Light landing theme + mode-calibrated palettes + oklch(62.7% 0.194 149.214) hover */
 .crm-shell {
+  --bg-canvas: #090b10;
+  --surface-card: #121722;
+  --surface-subtle: #1a2233;
+  --input-bg: #0c1018;
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --text-heading: #ffffff;
+  --text-prose: #e2e8f0;
+  --text-muted: #94a3b8;
   --crm-core-grad: linear-gradient(135deg, #f97316, #ec4899);
   --crm-core-soft: rgba(249, 115, 22, 0.18);
   --crm-core-border: rgba(249, 115, 22, 0.45);
   --crm-core-accent: #fb923c;
-  --crm-blog-grad: linear-gradient(135deg, #ec4899, #8b5cf6);
+  --crm-blog-grad: linear-gradient(135deg, #ec4899, #6366f1);
   --crm-blog-soft: rgba(236, 72, 153, 0.18);
   --crm-blog-border: rgba(236, 72, 153, 0.45);
   --crm-blog-accent: #f472b6;
@@ -155,25 +168,56 @@ code, pre, .font-mono {
   --crm-lms-soft: rgba(16, 185, 129, 0.18);
   --crm-lms-border: rgba(16, 185, 129, 0.45);
   --crm-lms-accent: #34d399;
-  background: var(--bg-canvas);
-  color: var(--text-primary);
+  --crm-hover-text: #ffffff;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(236, 72, 153, 0.10), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.10), transparent 38%),
+    var(--bg-canvas);
+  color: var(--text-prose);
 }
 
 [data-theme="light"] .crm-shell {
+  --bg-canvas: #eef2f7;
+  --surface-card: #ffffff;
+  --surface-subtle: #e5ebf3;
+  --input-bg: #f8fafc;
+  --border-subtle: #cbd5e1;
+  --text-heading: #090b10;
+  --text-prose: #1e293b;
+  --text-muted: #475569;
   --crm-core-grad: linear-gradient(135deg, #ea580c, #db2777);
   --crm-core-soft: rgba(234, 88, 12, 0.11);
   --crm-core-border: rgba(234, 88, 12, 0.40);
   --crm-core-accent: #c2410c;
-  --crm-blog-grad: linear-gradient(135deg, #db2777, #6d28d9);
-  --crm-blog-soft: rgba(219, 39, 119, 0.11);
-  --crm-blog-border: rgba(219, 39, 119, 0.40);
+  --crm-blog-grad: linear-gradient(135deg, #be185d, #4338ca);
+  --crm-blog-soft: rgba(190, 24, 93, 0.11);
+  --crm-blog-border: rgba(190, 24, 93, 0.40);
   --crm-blog-accent: #be185d;
   --crm-lms-grad: linear-gradient(135deg, #059669, #0f766e);
   --crm-lms-soft: rgba(5, 150, 105, 0.11);
   --crm-lms-border: rgba(5, 150, 105, 0.40);
   --crm-lms-accent: #047857;
-  background: var(--bg-canvas);
-  color: var(--text-primary);
+  --crm-hover-text: #065f46;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(190, 24, 93, 0.06), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(5, 150, 105, 0.06), transparent 38%),
+    var(--bg-canvas);
+  color: var(--text-prose);
+}
+
+.crm-shell .crm-level-2 {
+  background-color: var(--surface-card);
+  border-color: var(--border-subtle);
+}
+
+.crm-shell .crm-level-3 {
+  background-color: var(--surface-subtle);
+  border-color: var(--border-subtle);
+}
+
+.crm-shell .crm-level-4 {
+  background-color: var(--input-bg);
+  border-color: var(--border-subtle);
 }
 
 .crm-shell .crm-active-core {
@@ -187,7 +231,7 @@ code, pre, .font-mono {
   background-image: var(--crm-blog-grad);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 6px 18px -6px rgba(139, 92, 246, 0.45);
+  box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.45);
 }
 
 .crm-shell .crm-active-lms {
@@ -218,13 +262,14 @@ code, pre, .font-mono {
 .crm-shell .crm-hover-accent:hover {
   border-color: var(--crm-hover);
   background-color: var(--crm-hover-soft);
+  color: var(--crm-hover-text);
 }
 
 .crm-shell .glass-surface {
-  background: rgba(18, 23, 34, 0.88);
+  background: var(--surface-card);
   backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.65);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(2, 6, 23, 0.65);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
@@ -233,9 +278,9 @@ code, pre, .font-mono {
 }
 
 [data-theme="light"] .crm-shell .glass-surface {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #dbe4ef;
-  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  background: var(--surface-card);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="light"] .crm-shell .glass-surface:hover {

@@ -466,7 +466,7 @@ export function BlogPostStudio({
                   type="button"
                   onClick={() => setShowNewCatInput((v) => !v)}
                   title="Quick add new category"
-                  className="mb-0.5 inline-flex h-[38px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-semibold text-[var(--accent-orange)] hover:border-orange-500"
+                  className="crm-hover-accent mb-0.5 inline-flex h-[38px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-xs font-semibold text-[var(--crm-blog-accent)] transition"
                 >
                   <Plus className="h-3.5 w-3.5" /> New
                 </button>
@@ -539,7 +539,7 @@ export function BlogPostStudio({
                   type="button"
                   onClick={() => void handleCreateTag()}
                   disabled={creatingTag || !newTagName.trim()}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-orange)] hover:border-orange-500 disabled:opacity-50"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--crm-blog-accent)] transition disabled:opacity-50"
                 >
                   {creatingTag ? "..." : "+ Tag"}
                 </button>
@@ -576,7 +576,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Heading H2 (also added to Table of Contents)"
                   onClick={() => insertSnippet("<h2>", "</h2>", "Section Heading")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] transition"
                 >
                   <Heading2 className="h-3.5 w-3.5" /> H2
                 </button>
@@ -584,7 +584,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Subheading H3"
                   onClick={() => insertSnippet("<h3>", "</h3>", "Subheading")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] transition"
                 >
                   <Heading3 className="h-3.5 w-3.5" /> H3
                 </button>
@@ -592,7 +592,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Bold"
                   onClick={() => insertSnippet("<strong>", "</strong>", "bold text")}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] transition"
                 >
                   <Bold className="h-3.5 w-3.5" />
                 </button>
@@ -600,7 +600,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Italic"
                   onClick={() => insertSnippet("<em>", "</em>", "italic text")}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] transition"
                 >
                   <Italic className="h-3.5 w-3.5" />
                 </button>
@@ -608,7 +608,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Blockquote"
                   onClick={() => insertSnippet("<blockquote>", "</blockquote>", "Key takeaway or quote")}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] transition"
                 >
                   <Quote className="h-3.5 w-3.5" />
                 </button>
@@ -616,7 +616,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Bullet List"
                   onClick={() => insertSnippet("<ul>\n  <li>", "</li>\n  <li>Next point</li>\n</ul>", "First point")}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] transition"
                 >
                   <List className="h-3.5 w-3.5" />
                 </button>
@@ -624,7 +624,7 @@ export function BlogPostStudio({
                   type="button"
                   title="Insert Link"
                   onClick={() => insertSnippet('<a href="https://" target="_blank" rel="noopener noreferrer">', "</a>", "link label")}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-heading)] transition"
                 >
                   <Link2 className="h-3.5 w-3.5" />
                 </button>
@@ -632,7 +632,7 @@ export function BlogPostStudio({
                   type="button"
                   title="LaTeX Equation ($...$)"
                   onClick={() => insertSnippet("$", "$", "E = mc^2")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-400"
+                  className="crm-hover-accent inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--text-heading)] transition"
                 >
                   <Sigma className="h-3.5 w-3.5" /> Math
                 </button>
@@ -780,16 +780,16 @@ export function BlogPostStudio({
           )}
 
           {/* Acknowledgements, Sources & Copyright Footer Manager */}
-          <div className="space-y-3 rounded-xl border border-orange-500/20 bg-[var(--surface-subtle)] p-3.5">
+          <div className="crm-level-3 space-y-3 rounded-xl border p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--accent-orange)]">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--crm-blog-accent)]">
                 <BookMarked className="h-4 w-4" />
                 <span>Acknowledgements, Sources &amp; Copyright Links</span>
               </div>
               <button
                 type="button"
                 onClick={handleAddReference}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-500"
+                className="crm-hover-accent inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] transition"
               >
                 <Plus className="h-3 w-3" /> Add Reference / Link
               </button>
@@ -1007,7 +1007,7 @@ export function BlogPostStudio({
               checked={Boolean(formValues.is_featured_on_home)}
               onChange={(e) => setFormValues((prev) => ({ ...prev, is_featured_on_home: e.target.checked }))}
             />
-            <Sparkles className="h-3.5 w-3.5 text-orange-400" />
+            <Sparkles className="h-3.5 w-3.5 text-[var(--crm-blog-accent)]" />
             <span>Feature on Portfolio Home</span>
           </label>
         </div>

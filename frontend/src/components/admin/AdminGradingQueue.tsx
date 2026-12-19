@@ -154,7 +154,7 @@ export function AdminGradingQueue({
               className={`rounded-xl border px-3 py-1.5 font-semibold capitalize transition ${
                 statusFilter === tab
                   ? "crm-active-lms shadow-sm"
-                  : "border-[var(--border-subtle)] text-[var(--text-prose)] hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12"
+                  : "crm-hover-accent border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)]"
               }`}
             >
               {tab.replace("_", " ")}
