@@ -407,8 +407,10 @@ export function BlogPostStudio({
           <button
             type="button"
             onClick={() => setMobilePane("write")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              mobilePane === "write" ? "bg-[oklch(52%_0.105_223.128)] text-white" : "text-[var(--text-muted)]"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+              mobilePane === "write"
+                ? "crm-active-blog shadow-sm"
+                : "border-transparent text-[var(--text-muted)] hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
             }`}
           >
             <PenLine className="h-3.5 w-3.5" /> Write Post
@@ -416,8 +418,10 @@ export function BlogPostStudio({
           <button
             type="button"
             onClick={() => setMobilePane("preview")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              mobilePane === "preview" ? "bg-[oklch(52%_0.105_223.128)] text-white" : "text-[var(--text-muted)]"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+              mobilePane === "preview"
+                ? "crm-active-blog shadow-sm"
+                : "border-transparent text-[var(--text-muted)] hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
             }`}
           >
             <Eye className="h-3.5 w-3.5" /> Live Preview
@@ -550,10 +554,10 @@ export function BlogPostStudio({
                       key={tag.id}
                       type="button"
                       onClick={() => handleToggleTag(tag.id)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
                         active
-                          ? "bg-[oklch(52%_0.105_223.128)] text-white"
-                          : "border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-[oklch(52%_0.105_223.128)]"
+                          ? "crm-active-blog shadow-sm"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-muted)] hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
                       }`}
                     >
                       #{tag.label}
