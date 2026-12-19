@@ -557,37 +557,25 @@ export function LMSHeader({
           </div>
         )}
 
-        {(resolvedSettings?.show_tech_topbar ?? true) && (
+        {(resolvedSettings?.show_tech_topbar ?? true) && subjectTabs.length > 0 && (
           <div className="border-t border-white/10 bg-[#282A35] px-0">
             <div className="flex w-full items-stretch gap-0 overflow-x-auto text-xs font-semibold uppercase tracking-wide">
-              {subjectTabs.length > 0
-                ? subjectTabs.map((c) => {
-                    const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
-                    return (
-                      <Link
-                        key={c.id}
-                        href={`/lms/courses/${c.slug}`}
-                        className={`shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
-                          isActive
-                            ? "bg-[#04AA6D] text-white"
-                            : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
-                        }`}
-                      >
-                        {c.short_nav_label}
-                      </Link>
-                    );
-                  })
-                : ["PYTHON", "NUMPY", "PANDAS", "MATPLOTLIB", "SEABORN", "SCIPY", "SCIKIT-LEARN", "ML/DL", "SOLID STATE", "QUANTUM"].map(
-                    (label) => (
-                      <Link
-                        key={label}
-                        href={`/lms?q=${encodeURIComponent(label)}`}
-                        className="shrink-0 px-3.5 py-2.5 whitespace-nowrap text-[#f1f1f1] transition hover:bg-black/40 hover:text-white"
-                      >
-                        {label}
-                      </Link>
-                    )
-                  )}
+              {subjectTabs.map((c) => {
+                const isActive = pathname === `/lms/courses/${c.slug}` || pathname.startsWith(`/lms/courses/${c.slug}/`);
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/lms/courses/${c.slug}`}
+                    className={`shrink-0 px-3.5 py-2.5 whitespace-nowrap transition ${
+                      isActive
+                        ? "bg-[#04AA6D] text-white"
+                        : "text-[#f1f1f1] hover:bg-black/40 hover:text-white"
+                    }`}
+                  >
+                    {c.short_nav_label}
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}

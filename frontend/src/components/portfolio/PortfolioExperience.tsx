@@ -255,7 +255,7 @@ export function PortfolioExperience({
   });
 
   const [teaserCode, setTeaserCode] = useState(
-    "import math\nhbar = 1.0\nenergies = [round(n**2 * math.pi**2 * hbar**2 / 2, 3) for n in range(1, 5)]\nprint('1D Quantum Well Levels:', energies)"
+    "print('Hello from Portfolio Python Sandbox!')"
   );
   const [teaserOut, setTeaserOut] = useState("Click Run Snippet to evaluate in Python.");
 
@@ -1243,7 +1243,9 @@ export function PortfolioExperience({
                 </div>
               ) : (
                 <p className="rounded-xl border border-white/12 bg-white/5 p-5 text-center text-sm text-white">
-                  No blog articles match &ldquo;{blogSearch}&rdquo;.
+                  {blogSearch.trim()
+                    ? `No blog articles match \u201c${blogSearch}\u201d.`
+                    : "No blog articles published yet."}
                 </p>
               )}
           </div>
@@ -1271,29 +1273,35 @@ export function PortfolioExperience({
 
             <div className="grid gap-3.5 lg:grid-cols-12">
               <div className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
-                  {lmsCourses.slice(0, 4).map((course) => (
-                    <a
-                      key={course.id}
-                      href={lmsUrl(`/courses/${course.slug}`)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <div className="portfolio-glass-card flex h-full flex-col justify-between rounded-xl p-3.5 transition hover:border-emerald-400/60">
-                        <div>
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-emerald-400">{course.short_nav_label}</span>
-                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                              {course.course_type === "free"
-                                ? "Free"
-                                : `${course.pricing.currency} ${course.pricing.final_fee}`}
-                            </span>
+                  {lmsCourses.length > 0 ? (
+                    lmsCourses.slice(0, 4).map((course) => (
+                      <a
+                        key={course.id}
+                        href={lmsUrl(`/courses/${course.slug}`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <div className="portfolio-glass-card flex h-full flex-col justify-between rounded-xl p-3.5 transition hover:border-emerald-400/60">
+                          <div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold text-emerald-400">{course.short_nav_label}</span>
+                              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                                {course.course_type === "free"
+                                  ? "Free"
+                                  : `${course.pricing.currency} ${course.pricing.final_fee}`}
+                              </span>
+                            </div>
+                            <h4 className="mt-1.5 font-bold text-white">{course.title}</h4>
+                            <p className="mt-1 line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
                           </div>
-                          <h4 className="mt-1.5 font-bold text-white">{course.title}</h4>
-                          <p className="mt-1 line-clamp-2 text-xs text-slate-300">{course.short_description}</p>
                         </div>
-                      </div>
-                    </a>
-                  ))}
+                      </a>
+                    ))
+                  ) : (
+                    <div className="portfolio-glass-card col-span-full flex items-center justify-center rounded-xl p-6 text-center text-sm text-slate-300">
+                      No published courses available yet.
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-[#0d1117] p-3.5 lg:col-span-5">

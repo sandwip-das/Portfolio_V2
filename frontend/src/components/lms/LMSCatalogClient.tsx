@@ -288,34 +288,49 @@ export function LMSCatalogClient({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold">
-                {["Python 3", "NumPy", "Pandas", "SciPy", "Matplotlib", "Scikit-learn", "Quantum & Solid State"].map(
-                  (tag) => (
+              {categories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold">
+                  {categories.map((cat) => (
                     <span
-                      key={tag}
+                      key={cat.id}
                       className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-muted)]"
                     >
-                      {tag}
+                      {cat.name}
                     </span>
-                  )
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Right Interactive Academy Telemetry + Code Preview Box */}
+            {/* Right Live Curriculum Summary Card (driven strictly by DB records) */}
             <div className="space-y-4 lg:col-span-5">
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 shadow-inner">
                 <div className="mb-3 flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-400">
-                    <Terminal className="h-3.5 w-3.5" /> example_playground.py
+                    <Terminal className="h-3.5 w-3.5" /> {landingCourses[0]?.title || academyTitle}
                   </span>
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                    Embedded in Lessons
+                    {landingCourses.length > 0 ? "Live Curriculum" : "Ready"}
                   </span>
                 </div>
-                <pre className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-prose)]">
-                  <code>{`import numpy as np\nfrom scipy.constants import hbar, e\n\nlevels = np.arange(1, 5)**2 * 0.376\nprint("Quantum energies (eV):", levels)`}</code>
-                </pre>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed text-[var(--text-prose)]">
+                  {landingCourses[0] ? (
+                    <div className="space-y-2">
+                      <p className="font-semibold text-[var(--text-heading)]">{landingCourses[0].short_description}</p>
+                      <Link
+                        href={`/lms/courses/${landingCourses[0].slug}`}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline"
+                      >
+                        <span>Open {landingCourses[0].title}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="text-[var(--text-muted)]">
+                      Published open courses added from the admin panel will appear here automatically.
+                    </p>
+                  )}
+                </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2.5">
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-center">
