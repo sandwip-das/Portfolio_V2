@@ -31,7 +31,7 @@ export function GlossyButton({
     danger:
       "bg-rose-600 hover:bg-rose-500 text-white",
     ghost:
-      "hover:bg-white/10 text-[var(--text-prose)]",
+      "hover:bg-[var(--surface-subtle)] text-[var(--text-prose)]",
   };
   return (
     <button
@@ -64,7 +64,7 @@ export function GlossyInput({
         <input
           {...props}
           type={resolvedType}
-          className={`glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80 ${
+          className={`glossy-field min-h-[38px] w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)] ${
             isPasswordField ? "pr-9" : ""
           } ${className}`}
         />
@@ -94,7 +94,7 @@ export const GlossyTextarea = React.forwardRef<
       <textarea
         ref={ref}
         {...props}
-        className={`glossy-field w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)]/80 ${className}`}
+        className={`glossy-field w-full rounded-lg px-3 py-1.5 text-sm placeholder:text-xs placeholder:text-[var(--text-muted)] ${className}`}
       />
     </label>
   );

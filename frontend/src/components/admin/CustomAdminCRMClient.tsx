@@ -930,7 +930,7 @@ export function CustomAdminCRMClient({
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <GlossyButton type="submit" className="min-h-[40px] w-full">
+            <GlossyButton type="submit" variant="secondary" className="crm-active-core min-h-[40px] w-full border">
               Authenticate Console
             </GlossyButton>
           </form>
@@ -951,7 +951,7 @@ export function CustomAdminCRMClient({
             className="flex items-center gap-2.5 text-left transition hover:opacity-90"
             title="Return to Portfolio CRM Overview"
           >
-            <span className={`${getAppActiveClass(selectedApp)} flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-sm`}>
+            <span className={`${getAppActiveClass(selectedApp)} flex h-8 w-8 items-center justify-center rounded-xl border shadow-xs`}>
               <ShieldCheck className="h-4.5 w-4.5" />
             </span>
             <span className="font-script text-2xl font-bold text-[var(--text-heading)]">
@@ -976,8 +976,8 @@ export function CustomAdminCRMClient({
                   onClick={() => handleSelectApp(item.key)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition ${
                     isActive
-                      ? `${getAppActiveClass(item.key)} shadow-md`
-                      : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]/80 text-[var(--text-heading)] hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12"
+                      ? `${getAppActiveClass(item.key)}`
+                      : "crm-hover-accent border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-heading)]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -1029,7 +1029,7 @@ export function CustomAdminCRMClient({
       </header>
 
       {toast && (
-        <div className={`${getAppActiveClass(selectedApp)} fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-2.5 text-xs font-semibold text-white shadow-2xl`}>
+        <div className={`${getAppActiveClass(selectedApp)} fixed bottom-5 right-5 z-50 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl`}>
           {toast}
         </div>
       )}
@@ -1046,11 +1046,11 @@ export function CustomAdminCRMClient({
                   <button
                     type="button"
                     onClick={() => handleSelectApp(selectedApp)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                      activeView === "dashboard"
-                        ? `${getAppActiveClass(selectedApp)} shadow-sm`
-                        : "text-[var(--text-muted)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
-                    }`}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        activeView === "dashboard"
+                          ? `${getAppActiveClass(selectedApp)}`
+                          : "crm-hover-accent border-transparent text-[var(--text-muted)]"
+                      }`}
                   >
                     Overview
                   </button>
@@ -1062,12 +1062,12 @@ export function CustomAdminCRMClient({
                       key={`${m.app_label}.${m.model_name}`}
                       type="button"
                       onClick={() => void openChangelist(m)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                      className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                         activeView === "model" &&
                         selectedModel?.model_name === m.model_name &&
                         selectedModel?.app_label === m.app_label
-                          ? `${getAppActiveClass(selectedApp)} font-semibold shadow-sm`
-                          : "text-[var(--text-prose)] hover:bg-[oklch(62.7%_0.194_149.214)]/14 hover:text-[var(--text-heading)]"
+                          ? `${getAppActiveClass(selectedApp)} font-semibold`
+                          : "crm-hover-accent border-transparent text-[var(--text-prose)]"
                       }`}
                     >
                       <span className="truncate">{m.verbose_name_plural}</span>
@@ -1076,7 +1076,7 @@ export function CustomAdminCRMClient({
                           activeView === "model" &&
                           selectedModel?.model_name === m.model_name &&
                           selectedModel?.app_label === m.app_label
-                            ? "bg-black/25 text-white"
+                            ? "bg-black/15 text-current"
                             : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                         }`}
                       >
@@ -1091,8 +1091,8 @@ export function CustomAdminCRMClient({
                       onClick={openGradingQueue}
                       className={`mt-1.5 flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                         activeView === "grading"
-                          ? "crm-active-lms shadow-sm"
-                          : "crm-soft-lms border hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/15"
+                          ? "crm-active-lms"
+                          : "crm-soft-lms crm-hover-accent border"
                       }`}
                     >
                       <span className="flex items-center gap-1.5 truncate">
@@ -1102,7 +1102,7 @@ export function CustomAdminCRMClient({
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] ${
                           activeView === "grading"
-                            ? "bg-black/25 text-white"
+                            ? "bg-black/15 text-current"
                             : "bg-[var(--surface-card)] text-[var(--crm-lms-accent)]"
                         }`}
                       >
@@ -1155,7 +1155,7 @@ export function CustomAdminCRMClient({
                 <History className="h-4 w-4" />
                 <span>Activity History</span>
               </span>
-              <span className="text-[10px] opacity-85">Filter Logs →</span>
+              <span className="text-[10px]">Filter Logs →</span>
             </button>
           </GlassCard>
         </aside>
@@ -1237,7 +1237,12 @@ export function CustomAdminCRMClient({
                     </select>
                   </div>
                   <div className="flex flex-col justify-end gap-1.5">
-                    <GlossyButton type="submit" disabled={historyBusy} className="min-h-[34px] w-full py-1.5 text-xs">
+                    <GlossyButton
+                      type="submit"
+                      variant="secondary"
+                      disabled={historyBusy}
+                      className={`${getAppActiveClass(selectedApp)} min-h-[34px] w-full border py-1.5 text-xs`}
+                    >
                       {historyBusy ? "Loading..." : "Load History"}
                     </GlossyButton>
                   </div>
@@ -1380,7 +1385,7 @@ export function CustomAdminCRMClient({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {selectedApp === "core" && (
-                      <GlossyButton variant="primary" onClick={() => void openSingletonSettings("core", "coresitesettings")}>
+                      <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")} className="crm-active-core border">
                         Core Site Settings
                       </GlossyButton>
                     )}
@@ -1388,7 +1393,7 @@ export function CustomAdminCRMClient({
                       <GlossyButton
                         variant="secondary"
                         onClick={() => void openSingletonSettings("blog", "blogsitesettings")}
-                        className="crm-active-blog border-0"
+                        className="crm-active-blog border"
                       >
                         Blog Site Settings
                       </GlossyButton>
@@ -1398,7 +1403,7 @@ export function CustomAdminCRMClient({
                         <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")} className="crm-hover-accent">
                           LMS Site Settings
                         </GlossyButton>
-                        <GlossyButton variant="emerald" onClick={openGradingQueue} className="crm-active-lms">
+                        <GlossyButton variant="secondary" onClick={openGradingQueue} className="crm-active-lms border">
                           Exam Grading ({notifications?.pending_exam_reviews ?? 0})
                         </GlossyButton>
                       </>
@@ -1509,7 +1514,7 @@ export function CustomAdminCRMClient({
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
                     <div className="flex items-end">
-                      <GlossyButton type="submit" className="w-full">
+                      <GlossyButton type="submit" variant="secondary" className="crm-active-core w-full border">
                         Add Skills
                       </GlossyButton>
                     </div>
@@ -1526,7 +1531,7 @@ export function CustomAdminCRMClient({
                     <GlossyInput label="Raw Unlock Code" placeholder="ACCESS-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
                     <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
                     <div className="flex items-end">
-                      <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
+                      <GlossyButton variant="secondary" type="submit" className="crm-active-lms w-full border">Issue Hashed Access Code</GlossyButton>
                     </div>
                   </form>
                 </GlassCard>
@@ -1582,7 +1587,7 @@ export function CustomAdminCRMClient({
                       <button
                         type="button"
                         onClick={() => handleSelectApp("core")}
-                        className="crm-soft-core rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)] hover:text-white"
+                        className="crm-soft-core crm-hover-accent rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition"
                       >
                         Manage
                       </button>
@@ -1606,7 +1611,7 @@ export function CustomAdminCRMClient({
                       </div>
                     </div>
                   </div>
-                  <GlossyButton variant="primary" onClick={() => void openSingletonSettings("core", "coresitesettings")} className="w-full text-xs">
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("core", "coresitesettings")} className="crm-active-core w-full border text-xs">
                     Core Site Settings
                   </GlossyButton>
                 </GlassCard>
@@ -1620,7 +1625,7 @@ export function CustomAdminCRMClient({
                       <button
                         type="button"
                         onClick={() => handleSelectApp("blog")}
-                        className="crm-soft-blog rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)] hover:text-white"
+                        className="crm-soft-blog crm-hover-accent rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition"
                       >
                         Manage
                       </button>
@@ -1646,7 +1651,7 @@ export function CustomAdminCRMClient({
                       </div>
                     </div>
                   </div>
-                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")} className="crm-active-blog w-full border-0 text-xs">
+                  <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("blog", "blogsitesettings")} className="crm-active-blog w-full border text-xs">
                     Blog Site Settings
                   </GlossyButton>
                 </GlassCard>
@@ -1660,7 +1665,7 @@ export function CustomAdminCRMClient({
                       <button
                         type="button"
                         onClick={() => handleSelectApp("lms")}
-                        className="crm-soft-lms rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)] hover:text-white"
+                        className="crm-soft-lms crm-hover-accent rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition"
                       >
                         Manage
                       </button>
@@ -1688,7 +1693,7 @@ export function CustomAdminCRMClient({
                     <GlossyButton variant="secondary" onClick={() => void openSingletonSettings("lms", "lmssitesettings")} className="crm-hover-accent text-xs">
                       LMS Settings
                     </GlossyButton>
-                    <GlossyButton variant="emerald" onClick={openGradingQueue} className="crm-active-lms text-xs">
+                    <GlossyButton variant="secondary" onClick={openGradingQueue} className="crm-active-lms border text-xs">
                       Grading Queue
                     </GlossyButton>
                   </div>
@@ -1703,7 +1708,7 @@ export function CustomAdminCRMClient({
                   <form onSubmit={handleSkillBatchAdd} className="space-y-2.5">
                     <GlossyInput label="Skill Category ID" placeholder="e.g., 1" value={batchCategory} onChange={(e) => setBatchCategory(e.target.value)} required />
                     <GlossyInput label="Comma-Separated Skills" placeholder="NumPy, Pandas, SciPy" value={batchCsv} onChange={(e) => setBatchCsv(e.target.value)} required />
-                    <GlossyButton type="submit" className="w-full">
+                    <GlossyButton type="submit" variant="secondary" className="crm-active-core w-full border">
                       Add Skills
                     </GlossyButton>
                   </form>
@@ -1716,7 +1721,7 @@ export function CustomAdminCRMClient({
                   <form onSubmit={handleIssueAccessCode} className="space-y-2.5">
                     <GlossyInput label="Raw Unlock Code" placeholder="ACCESS-USER-2026" value={accessRawCode} onChange={(e) => setAccessRawCode(e.target.value)} required />
                     <GlossyInput label="Course ID (Optional; blank = All Paid)" placeholder="Optional course ID" value={accessCourseId} onChange={(e) => setAccessCourseId(e.target.value)} />
-                    <GlossyButton variant="emerald" type="submit" className="w-full">Issue Hashed Access Code</GlossyButton>
+                    <GlossyButton variant="secondary" type="submit" className="crm-active-lms w-full border">Issue Hashed Access Code</GlossyButton>
                   </form>
                 </GlassCard>
               </div>
@@ -1822,7 +1827,7 @@ export function CustomAdminCRMClient({
                   <div className="flex flex-wrap items-center gap-2">
                     {selectedModel.model_name === "review" && (
                       <>
-                        <GlossyButton variant="emerald" onClick={() => void handleNamedBulkAction("approve_selected_reviews")} className="px-3 py-1.5 text-xs">
+                        <GlossyButton variant="secondary" onClick={() => void handleNamedBulkAction("approve_selected_reviews")} className="crm-active-lms border px-3 py-1.5 text-xs">
                           Approve ({selectedIds.length})
                         </GlossyButton>
                         <GlossyButton variant="secondary" onClick={() => void handleNamedBulkAction("hide_selected_reviews")} className="px-3 py-1.5 text-xs">
@@ -1832,7 +1837,7 @@ export function CustomAdminCRMClient({
                     )}
                     {selectedModel.model_name === "blogpost" && (
                       <>
-                        <GlossyButton variant="emerald" onClick={() => void handleNamedBulkAction("publish_selected_posts")} className="px-3 py-1.5 text-xs">
+                        <GlossyButton variant="secondary" onClick={() => void handleNamedBulkAction("publish_selected_posts")} className="crm-active-blog border px-3 py-1.5 text-xs">
                           Publish ({selectedIds.length})
                         </GlossyButton>
                         <GlossyButton variant="secondary" onClick={() => void handleNamedBulkAction("archive_selected_posts")} className="px-3 py-1.5 text-xs">
@@ -1915,7 +1920,7 @@ export function CustomAdminCRMClient({
                                   setSortCol(nextOrder);
                                   void openChangelist(selectedModel, searchQ, nextOrder, yearFilter, monthFilter, filterValues, 1, dayFilter);
                                 }}
-                                className="hover:text-[var(--accent-orange)]"
+                                className="hover:text-[var(--crm-hover)]"
                               >
                                 {col.replace(/_/g, " ")} {sortCol === col ? "↑" : sortCol === `-${col}` ? "↓" : ""}
                               </button>
@@ -2041,7 +2046,7 @@ export function CustomAdminCRMClient({
                             <button
                               type="button"
                               onClick={() => void openEditor(pk)}
-                              className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 font-medium text-[var(--text-heading)] transition hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)] hover:text-white"
+                              className="crm-hover-accent rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1 font-medium text-[var(--text-heading)] transition"
                             >
                               Change
                             </button>
@@ -2109,8 +2114,8 @@ export function CustomAdminCRMClient({
                   onClick={() => setEditorTab("form")}
                   className={`rounded-lg border px-3 py-1.5 transition ${
                     editorTab === "form"
-                      ? `${getAppActiveClass(selectedApp)} shadow-sm`
-                      : "border-transparent text-[var(--text-muted)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
+                      ? `${getAppActiveClass(selectedApp)}`
+                      : "crm-hover-accent border-transparent text-[var(--text-muted)]"
                   }`}
                 >
                   {selectedModel.model_name === "blogpost"
@@ -2123,8 +2128,8 @@ export function CustomAdminCRMClient({
                     onClick={() => setEditorTab("history")}
                     className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 transition ${
                       editorTab === "history"
-                        ? `${getAppActiveClass(selectedApp)} shadow-sm`
-                        : "border-transparent text-[var(--text-muted)] hover:bg-[oklch(62.7%_0.194_149.214)]/12 hover:text-[var(--text-heading)]"
+                        ? `${getAppActiveClass(selectedApp)}`
+                        : "crm-hover-accent border-transparent text-[var(--text-muted)]"
                     }`}
                   >
                     <History className="h-3.5 w-3.5" /> History
@@ -2142,7 +2147,7 @@ export function CustomAdminCRMClient({
                   (editingRecord._history as Array<{ id: number; action_time: string; user: string; change_message: string }>).map(
                     (h) => (
                       <div key={h.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5">
-                        <p className="font-semibold text-[var(--accent-orange)]">{h.user} • {new Date(h.action_time).toLocaleString()}</p>
+                        <p className="font-semibold" style={{ color: getAppAccentVar(selectedApp) }}>{h.user} • {new Date(h.action_time).toLocaleString()}</p>
                         <p className="text-[var(--text-prose)]">{h.change_message}</p>
                       </div>
                     )
@@ -2187,13 +2192,13 @@ export function CustomAdminCRMClient({
                   if (field.type === "image" || field.type === "file") {
                     const currentUrl = typeof rawVal === "string" ? rawVal : null;
                     return (
-                      <div key={field.name} className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-xs">
+                      <div key={field.name} className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs">
                         <span className="block font-medium text-[var(--text-muted)]">{field.label}</span>
                         {currentUrl && field.type === "image" && (
                           <img src={currentUrl} alt={field.label} className="h-20 w-20 rounded-lg object-cover" />
                         )}
                         {currentUrl && field.type === "file" && (
-                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-orange)] underline">
+                          <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: getAppAccentVar(selectedApp) }}>
                             View Current File
                           </a>
                         )}
@@ -2220,7 +2225,7 @@ export function CustomAdminCRMClient({
                     const m2mFilter = (m2mSearch[field.name] || "").toLowerCase();
                     const filteredOpts = opts.filter((o) => o.label.toLowerCase().includes(m2mFilter));
                     return (
-                      <div key={field.name} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-xs">
+                      <div key={field.name} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-medium text-[var(--text-muted)]">
                             {field.label} ({selectedM2mIds.length} selected)
@@ -2239,10 +2244,10 @@ export function CustomAdminCRMClient({
                             return (
                               <label
                                 key={opt.id}
-                                className={`flex items-center gap-2 rounded-md border px-2 py-1 text-[var(--text-prose)] transition ${
+                                className={`flex items-center gap-2 rounded-md border px-2 py-1 transition ${
                                   isChecked
-                                    ? getAppActiveClass(selectedApp)
-                                    : "border-transparent hover:border-[oklch(62.7%_0.194_149.214)] hover:bg-[oklch(62.7%_0.194_149.214)]/12"
+                                    ? `${getAppActiveClass(selectedApp)} font-medium`
+                                    : "crm-hover-accent border-transparent text-[var(--text-prose)]"
                                 }`}
                               >
                                 <input
@@ -2336,7 +2341,7 @@ export function CustomAdminCRMClient({
                   return (
                     <div key={inl.model_name} className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase text-[var(--accent-orange)]">{inl.verbose_name_plural}</h3>
+                        <h3 className="text-xs font-bold uppercase" style={{ color: getAppAccentVar(selectedApp) }}>{inl.verbose_name_plural}</h3>
                         <button
                           type="button"
                           onClick={() => {
@@ -2351,7 +2356,7 @@ export function CustomAdminCRMClient({
                               [inl.model_name]: [...currentRows, rowDefaults],
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] hover:border-orange-500"
+                          className="crm-hover-accent inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-heading)] transition"
                         >
                           <Plus className="h-3 w-3" /> Add Row
                         </button>
@@ -2393,7 +2398,7 @@ export function CustomAdminCRMClient({
                                         <img src={currentFileUrl} alt={inf.label} className="h-14 w-14 rounded object-cover" />
                                       )}
                                       {currentFileUrl && inf.type === "file" && (
-                                        <a href={currentFileUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-orange)] underline">
+                                        <a href={currentFileUrl} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: getAppAccentVar(selectedApp) }}>
                                           Current File
                                         </a>
                                       )}
@@ -2531,7 +2536,7 @@ export function CustomAdminCRMClient({
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  <GlossyButton type="submit" className="flex-1">Save Record</GlossyButton>
+                  <GlossyButton type="submit" variant="secondary" className={`${getAppActiveClass(selectedApp)} flex-1 border`}>Save Record</GlossyButton>
                   {!selectedModel.is_singleton && Boolean(editingRecord.id) && (
                     <GlossyButton
                       type="button"
@@ -2583,7 +2588,7 @@ export function CustomAdminCRMClient({
             onChange={(e) => setAdminConfirmPw(e.target.value)}
             required
           />
-          <GlossyButton type="submit" disabled={adminPwBusy} className="w-full">
+          <GlossyButton type="submit" variant="secondary" disabled={adminPwBusy} className={`${getAppActiveClass(selectedApp)} w-full border`}>
             {adminPwBusy ? "Updating Password..." : "Update Password"}
           </GlossyButton>
         </form>

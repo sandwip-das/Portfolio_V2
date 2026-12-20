@@ -94,9 +94,9 @@ export function ThemeToggle({ scope }: { scope: ThemeScope }) {
       onClick={handleToggle}
       aria-label={`Switch to ${currentMode === "dark" ? "Light" : "Dark"} mode`}
       title={`Switch to ${currentMode === "dark" ? "Light" : "Dark"} mode`}
-      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] transition hover:border-orange-500"
+      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-heading)] transition hover:border-[var(--crm-hover)] hover:bg-[var(--surface-subtle)]"
     >
-      {currentMode === "dark" ? <Sun className="h-4 w-4 text-orange-400" /> : <Moon className="h-4 w-4 text-slate-900" />}
+      {currentMode === "dark" ? <Sun className="h-4 w-4 text-orange-400" /> : <Moon className="h-4 w-4 text-slate-800" />}
     </button>
   );
 }

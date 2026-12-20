@@ -482,9 +482,10 @@ export function BlogPostStudio({
                   />
                   <GlossyButton
                     type="button"
+                    variant="secondary"
                     onClick={() => void handleCreateCategory()}
                     disabled={creatingCat || !newCategoryName.trim()}
-                    className="min-h-[32px] px-3 py-1 text-xs"
+                    className="crm-active-blog min-h-[32px] border px-3 py-1 text-xs"
                   >
                     {creatingCat ? "..." : "Add"}
                   </GlossyButton>
@@ -644,7 +645,7 @@ export function BlogPostStudio({
                   syncCursorParagraph();
                   inlineImageInputRef.current?.click();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 px-3 py-1.5 text-[11px] font-bold text-white shadow hover:opacity-95"
+                className="crm-active-blog inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition hover:brightness-110"
               >
                 <ImagePlus className="h-3.5 w-3.5" /> Insert Image / Screenshot (After P{cursorPara})
               </button>
@@ -683,7 +684,7 @@ export function BlogPostStudio({
           {imageRows.some((r) => !r._delete) && (
             <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-[var(--accent-orange)]">
+                <span className="text-xs font-bold uppercase tracking-wide text-[var(--crm-blog-accent)]">
                   Screenshots &amp; Article Images ({imageRows.filter((r) => !r._delete).length})
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">
@@ -717,7 +718,7 @@ export function BlogPostStudio({
                             <button
                               type="button"
                               onClick={() => handleUpdateImageRow(idx, { insert_after_paragraph: Math.max(1, paraNum - 1) })}
-                              className="rounded p-0.5 hover:bg-white/10"
+                              className="rounded p-0.5 text-[var(--text-heading)] hover:bg-[var(--surface-card)]"
                             >
                               <Minus className="h-3 w-3" />
                             </button>
@@ -725,7 +726,7 @@ export function BlogPostStudio({
                             <button
                               type="button"
                               onClick={() => handleUpdateImageRow(idx, { insert_after_paragraph: paraNum + 1 })}
-                              className="rounded p-0.5 hover:bg-white/10"
+                              className="rounded p-0.5 text-[var(--text-heading)] hover:bg-[var(--surface-card)]"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -965,7 +966,7 @@ export function BlogPostStudio({
         <div className={`lg:col-span-5 ${mobilePane === "write" ? "hidden lg:block" : ""}`}>
           <div className="sticky top-0 space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-pink-400">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-[var(--crm-blog-accent)]">
                 <Eye className="h-3.5 w-3.5" /> Live Reader Preview
               </span>
               <span className="text-[11px] text-[var(--text-muted)]">Exact layout shown on My Blog</span>
@@ -1032,9 +1033,10 @@ export function BlogPostStudio({
           </GlossyButton>
           <GlossyButton
             type="button"
+            variant="secondary"
             disabled={saving}
             onClick={() => void onSubmitPost("published")}
-            className="text-xs"
+            className="crm-active-blog border text-xs"
           >
             <Send className="h-3.5 w-3.5" />
             <span>{isEdit && formValues.status === "published" ? "Update Published Post" : "Publish Now"}</span>

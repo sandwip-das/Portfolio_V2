@@ -146,55 +146,83 @@ code, pre, .font-mono {
   box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-/* Custom Admin CRM: Rich multi-color Dark & Light backgrounds + crisp Light typography + oklch(62.7% 0.194 149.214) hover */
+/* Custom Admin CRM: Natural balanced Dark & Light surfaces + high-contrast selected app palettes (Core Rose, Blog Blue, LMS Emerald) */
 .crm-shell {
-  --bg-canvas: #05080a;
-  --surface-card: #0a1014;
-  --surface-subtle: #111a21;
-  --input-bg: #080d11;
-  --border-subtle: #1e2a33;
-  --text-heading: #e0e6ed;
-  --text-prose: #d4dde6;
-  --text-muted: #8a9ba8;
-  --crm-core-grad: linear-gradient(135deg, #f97316, #ec4899);
-  --crm-core-soft: rgba(249, 115, 22, 0.18);
-  --crm-core-border: rgba(249, 115, 22, 0.48);
-  --crm-core-accent: #fb923c;
-  --crm-blog-grad: linear-gradient(135deg, #00e58f, #0ea5e9);
-  --crm-blog-soft: rgba(0, 229, 143, 0.16);
-  --crm-blog-border: rgba(0, 229, 143, 0.45);
-  --crm-blog-accent: #00e58f;
-  --crm-lms-grad: linear-gradient(135deg, #10b981, #0d9488);
+  --bg-canvas: #0b1017;
+  --surface-card: #121a24;
+  --surface-subtle: #192433;
+  --input-bg: #0e151f;
+  --border-subtle: #283648;
+  --text-heading: #f1f5f9;
+  --text-prose: #e2e8f0;
+  --text-muted: #9fb0c3;
+  --accent-orange: #fb923c;
+  --accent-emerald: #34d399;
+  --accent-pink: #f472b6;
+  --accent-indigo: #818cf8;
+  --accent-rose: #fb7185;
+  --accent-cyan: #38bdf8;
+  --crm-core-active-bg: #e11d48;
+  --crm-core-active-border: #fb7185;
+  --crm-core-active-fg: #ffffff;
+  --crm-core-soft: rgba(244, 63, 94, 0.16);
+  --crm-core-border: rgba(251, 113, 133, 0.42);
+  --crm-core-accent: #fda4af;
+  --crm-blog-active-bg: #2563eb;
+  --crm-blog-active-border: #60a5fa;
+  --crm-blog-active-fg: #ffffff;
+  --crm-blog-soft: rgba(59, 130, 246, 0.18);
+  --crm-blog-border: rgba(96, 165, 250, 0.42);
+  --crm-blog-accent: #93c5fd;
+  --crm-lms-active-bg: #00e58f;
+  --crm-lms-active-border: #34d399;
+  --crm-lms-active-fg: #05080a;
   --crm-lms-soft: rgba(16, 185, 129, 0.18);
-  --crm-lms-border: rgba(16, 185, 129, 0.48);
-  --crm-lms-accent: #34d399;
-  --crm-hover-text: #ffffff;
+  --crm-lms-border: rgba(52, 211, 153, 0.42);
+  --crm-lms-accent: #6ee7b7;
+  --crm-hover: oklch(62.7% 0.194 149.214);
+  --crm-hover-soft: oklch(62.7% 0.194 149.214 / 0.14);
+  --crm-hover-text: #f1f5f9;
   background-color: var(--bg-canvas);
   background-image: none;
   color: var(--text-prose);
 }
 
 [data-theme="light"] .crm-shell {
-  --bg-canvas: #f4f7f9;
+  --bg-canvas: #f1f5f9;
   --surface-card: #ffffff;
-  --surface-subtle: #edf2f6;
-  --input-bg: #f8fafc;
+  --surface-subtle: #e7eef5;
+  --input-bg: #ffffff;
   --border-subtle: #cbd5e1;
-  --text-heading: #090d16;
+  --text-heading: #0f172a;
   --text-prose: #1e293b;
-  --text-muted: #334155;
-  --crm-core-grad: linear-gradient(135deg, #ea580c, #db2777);
-  --crm-core-soft: rgba(234, 88, 12, 0.12);
-  --crm-core-border: rgba(234, 88, 12, 0.42);
-  --crm-core-accent: #c2410c;
-  --crm-blog-grad: linear-gradient(135deg, #059669, #0284c7);
-  --crm-blog-soft: rgba(5, 150, 105, 0.12);
-  --crm-blog-border: rgba(5, 150, 105, 0.40);
-  --crm-blog-accent: #047857;
-  --crm-lms-grad: linear-gradient(135deg, #059669, #0f766e);
-  --crm-lms-soft: rgba(5, 150, 105, 0.12);
-  --crm-lms-border: rgba(5, 150, 105, 0.42);
-  --crm-lms-accent: #047857;
+  --text-muted: #3f4e63;
+  --accent-orange: #c2410c;
+  --accent-emerald: #047857;
+  --accent-pink: #be185d;
+  --accent-indigo: #4338ca;
+  --accent-rose: #be123c;
+  --accent-cyan: #0369a1;
+  --crm-core-active-bg: #be185d;
+  --crm-core-active-border: #9d174d;
+  --crm-core-active-fg: #ffffff;
+  --crm-core-soft: #fce7f3;
+  --crm-core-border: #f9a8d4;
+  --crm-core-accent: #9d174d;
+  --crm-blog-active-bg: #2563eb;
+  --crm-blog-active-border: #1d4ed8;
+  --crm-blog-active-fg: #ffffff;
+  --crm-blog-soft: #dbeafe;
+  --crm-blog-border: #93c5fd;
+  --crm-blog-accent: #1e40af;
+  --crm-lms-active-bg: #059669;
+  --crm-lms-active-border: #047857;
+  --crm-lms-active-fg: #ffffff;
+  --crm-lms-soft: #d1fae5;
+  --crm-lms-border: #6ee7b7;
+  --crm-lms-accent: #065f46;
+  --crm-hover: oklch(62.7% 0.194 149.214);
+  --crm-hover-soft: oklch(62.7% 0.194 149.214 / 0.12);
   --crm-hover-text: #065f46;
   background-color: var(--bg-canvas);
   background-image: none;
@@ -217,24 +245,27 @@ code, pre, .font-mono {
 }
 
 .crm-shell .crm-active-core {
-  background-image: var(--crm-core-grad);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 6px 18px -6px rgba(236, 72, 153, 0.45);
+  background-color: var(--crm-core-active-bg);
+  background-image: none;
+  border-color: var(--crm-core-active-border);
+  color: var(--crm-core-active-fg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
 .crm-shell .crm-active-blog {
-  background-image: var(--crm-blog-grad);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.45);
+  background-color: var(--crm-blog-active-bg);
+  background-image: none;
+  border-color: var(--crm-blog-active-border);
+  color: var(--crm-blog-active-fg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
 .crm-shell .crm-active-lms {
-  background-image: var(--crm-lms-grad);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 6px 18px -6px rgba(16, 185, 129, 0.45);
+  background-color: var(--crm-lms-active-bg);
+  background-image: none;
+  border-color: var(--crm-lms-active-border);
+  color: var(--crm-lms-active-fg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
 .crm-shell .crm-soft-core {
@@ -264,7 +295,7 @@ code, pre, .font-mono {
 .crm-shell .glass-surface {
   background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 28px -12px rgba(2, 6, 23, 0.55);
+  box-shadow: 0 4px 16px -6px rgba(2, 6, 23, 0.45);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
@@ -275,7 +306,7 @@ code, pre, .font-mono {
 [data-theme="light"] .crm-shell .glass-surface {
   background-color: var(--surface-card);
   border-color: var(--border-subtle);
-  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px -4px rgba(15, 23, 42, 0.06);
 }
 
 /* My Blog App (.blog-shell): Uses the LMS Color Combination cleanly on Blog's own editorial layout */
@@ -520,16 +551,38 @@ code, pre, .font-mono {
 .crm-shell .glossy-field:focus {
   outline: none;
   border-color: var(--crm-hover);
-  box-shadow: 0 0 0 2px oklch(62.7% 0.194 149.214 / 0.24);
+  box-shadow: 0 0 0 2px oklch(62.7% 0.194 149.214 / 0.22);
+}
+
+.crm-shell button.from-orange-500 {
+  background-image: none;
+  background-color: var(--crm-core-active-bg);
+  color: var(--crm-core-active-fg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+}
+
+.crm-shell ::placeholder {
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+
+[data-theme="light"] .crm-shell ::placeholder {
+  color: #475569;
+  opacity: 0.9;
 }
 
 .crm-shell input[type="checkbox"],
 .crm-shell input[type="radio"] {
-  accent-color: #ec4899;
+  accent-color: #059669;
+}
+
+.crm-shell select option {
+  background-color: var(--surface-card);
+  color: var(--text-heading);
 }
 
 .crm-shell select option:checked {
-  background-color: #db2777;
+  background-color: #2563eb;
   color: #ffffff;
 }
 
